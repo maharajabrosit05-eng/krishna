@@ -1,0 +1,247 @@
+<div class="container-fluid px-4 py-3">
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Counter Master">
+      <div actions class="d-flex align-items-center gap-2">
+        <select 
+          class="form-select form-select-sm shadow-none" 
+          style="min-width: 170px; height: 36px; font-weight: 500;" 
+          [(ngModel)]="selectedFilterBranch" 
+          (ngModelChange)="onFilterBranchChange()"
+          title="Filter by Branch"
+        >
+          <option value="ALL">All Branches</option>
+          <option *ngFor="let b of branches" [value]="b.Branch_Code">{{ b.Branch_Name }}</option>
+        </select>
+        <button class="btn btn-primary d-flex align-items-center gap-2" (click)="openAddModal()" style="font-size: 13px; padding: 6px 14px; font-weight: 500; white-space: nowrap; height: 36px;">
+          <span>+</span> Add Counter
+        </button>
+      </div>
+    </app-common-page-header>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table 
+        [data]="counters" 
+        [columns]="columns" 
+        [loading]="loading"
+        [variantPilot]="true"
+        (edit)="openEditModal($event)" 
+        (delete)="openDeleteModal($event)"
+      >
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- ===== ADD/EDIT MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showModal">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">{{ isEditMode ? 'Edit Counter' : 'Add New Counter' }}</h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <form #counterForm="ngForm" (ngSubmit)="saveCounter(counterForm)" appFormKeyboardUx>
+          <div class="modal-body p-4" style="max-height: calc(100vh - 180px); overflow-y: auto;">
+
+            <!-- Responsive multi-column grid -->
+            <div class="row g-3">
+              <!-- Counter Name -->
+              <div class="col-md-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="counterName">
+                  Counter Name <span class="text-danger">*</span>
+                </label>
+                <input 
+                  type="text" 
+                  id="counterName" 
+                  name="Counter_Name" 
+                  class="form-control" 
+                  placeholder="Enter Counter Name"
+                  [(ngModel)]="currentCounter.Counter_Name" 
+                  (blur)="validateCounterName()"
+                  (input)="nameErrorMessage = ''"
+                  [class.is-invalid]="!!nameErrorMessage"
+                  required 
+                  #nameField="ngModel" 
+                />
+                <div class="text-danger small mt-1" *ngIf="nameField.invalid && (nameField.dirty || nameField.touched)">
+                  Counter Name is required.
+                </div>
+                <div class="text-danger small mt-1" *ngIf="nameErrorMessage">
+                  {{ nameErrorMessage }}
+                </div>
+              </div>
+
+              <!-- Branch Code Dropdown -->
+              <div class="col-md-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="branchCode">
+                  Branch <span class="text-danger">*</span>
+                </label>
+                <select 
+                  id="branchCode" 
+                  name="Branch_Code" 
+                  class="form-select" 
+                  [(ngModel)]="currentCounter.Branch_Code" 
+                  (change)="onBranchChange(currentCounter.Branch_Code)"
+                  required 
+                  #branchField="ngModel"
+                >
+                  <option value="" disabled selected>Select Branch</option>
+                  <option *ngFor="let b of branches" [value]="b.Branch_Code">{{ b.Branch_Code }} - {{ b.Branch_Name }}</option>
+                </select>
+                <div class="text-danger small mt-1" *ngIf="branchField.invalid && (branchField.dirty || branchField.touched)">
+                  Branch is required.
+                </div>
+              </div>
+
+              <!-- Location Name -->
+              <!-- <div class="col-md-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="locationName">Location Name</label>
+                <input 
+                  type="text" 
+                  id="locationName" 
+                  name="Location_Name" 
+                  class="form-control" 
+                  placeholder="Location Name"
+                  [(ngModel)]="currentCounter.Location_Name" 
+                />
+              </div> -->
+
+              <!-- Counter Type Input -->
+              <!-- <div class="col-md-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="counterType">
+                  Counter Type <span class="text-danger">*</span>
+                </label>
+                <input 
+                  type="text" 
+                  id="counterType" 
+                  name="Counter_Type" 
+                  class="form-control" 
+                  placeholder="Enter Counter Type"
+                  [(ngModel)]="currentCounter.Counter_Type" 
+                  required 
+                  #typeField="ngModel"
+                />
+                <div class="text-danger small mt-1" *ngIf="typeField.invalid && (typeField.dirty || typeField.touched)">
+                  Counter Type is required.
+                </div>
+              </div> -->
+
+
+
+              <!-- Device Name -->
+              <!-- <div class="col-md-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="deviceName">Device Name</label>
+                <input 
+                  type="text" 
+                  id="deviceName" 
+                  name="Device_Name" 
+                  class="form-control" 
+                  placeholder="Enter Device Name"
+                  [(ngModel)]="currentCounter.Device_Name" 
+                />
+              </div> -->
+
+              <!-- Device ID -->
+              <!-- <div class="col-md-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="deviceId">Device ID</label>
+                <input 
+                  type="text" 
+                  id="deviceId" 
+                  name="Device_Id" 
+                  class="form-control" 
+                  placeholder="Enter Device ID"
+                  [(ngModel)]="currentCounter.Device_Id" 
+                />
+              </div> -->
+
+              <!-- Remarks -->
+              <div class="col-12">
+                <label class="form-label font-weight-500 text-secondary" for="remarks">Remarks</label>
+                <textarea 
+                  id="remarks" 
+                  name="Remarks" 
+                  class="form-control" 
+                  rows="2" 
+                  placeholder="Enter Remarks"
+                  [(ngModel)]="currentCounter.Remarks"
+                ></textarea>
+              </div>
+
+              <!-- Is Default Toggle Switch -->
+              <div class="col-md-6 col-12 d-flex align-items-center justify-content-between py-2 border-bottom border-light">
+                <span class="font-weight-500 text-secondary">Is Default</span>
+                <div class="form-check form-switch p-0 m-0">
+                  <input 
+                    class="form-check-input" 
+                    type="checkbox" 
+                    id="isDefault" 
+                    name="Is_Default"
+                    [checked]="currentCounter.Is_Default === 'Y'" 
+                    (change)="toggleDefaultState($event)" 
+                    style="cursor: pointer; float: none; margin: 0;"
+                  />
+                </div>
+              </div>
+
+              <!-- Is Active Toggle Switch -->
+              <div class="col-md-6 col-12 d-flex align-items-center justify-content-between py-2 border-bottom border-light">
+                <span class="font-weight-500 text-secondary">Is Active</span>
+                <div class="form-check form-switch p-0 m-0">
+                  <input 
+                    class="form-check-input" 
+                    type="checkbox" 
+                    id="isActive" 
+                    name="Is_Active"
+                    [checked]="currentCounter.Is_Active === 'A'" 
+                    (change)="toggleActiveState($event)" 
+                    style="cursor: pointer; float: none; margin: 0;"
+                  />
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" [disabled]="saving" style="background-color: #2563eb !important; border-color: #2563eb !important; padding: 6px 14px !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 4px !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              {{ saving ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save') }}
+            </button>
+            <button type="button" class="btn text-white d-flex align-items-center gap-2" (click)="closeModal()" style="background-color: #ef4444 !important; border-color: #ef4444 !important; padding: 6px 14px !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 4px !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              Close
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showModal"></div>
+
+  <!-- ===== DELETE CONFIRMATION MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showDeleteModal">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-danger">Delete Counter?</h5>
+          <button type="button" class="btn-close" (click)="closeDeleteModal()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="m-0 text-secondary">
+            Are you sure you want to delete Counter <strong>{{ counterToDelete?.Counter_Name }}</strong>?
+          </p>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-outline-primary" (click)="closeDeleteModal()">Cancel</button>
+          <button type="button" class="btn btn-danger text-white" (click)="confirmDelete()" [disabled]="deleting">
+            {{ deleting ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showDeleteModal"></div>
+
+</div>

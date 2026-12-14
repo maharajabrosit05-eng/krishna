@@ -1,0 +1,214 @@
+// Receipt Printer Settings Light Theme 3D Aesthetics
+
+.card-3d {
+  background: var(--bg-secondary, #ffffff) !important;
+  border-radius: 12px !important;
+  border: 1.5px solid var(--border-color, #cbd5e1) !important;
+  overflow: hidden;
+  /* Ultimate 4-sided 3D floating shadow - matching Business Configuration */
+  box-shadow: 
+    0 25px 50px rgba(0, 0, 0, 0.28), 
+    0 10px 25px rgba(0, 0, 0, 0.20), 
+    0 0 4px rgba(0, 0, 0, 0.35) !important;
+}
+
+.header-3d {
+  background: #ffffff !important; // Clean white header
+  color: #1e293b !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+}
+
+.header-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1e293b !important;
+}
+
+.section-3d {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  /* Ultimate 4-sided 3D floating shadow - matching Business Configuration */
+  box-shadow: 
+    0 25px 50px rgba(0, 0, 0, 0.28), 
+    0 10px 25px rgba(0, 0, 0, 0.20), 
+    0 0 4px rgba(0, 0, 0, 0.35) !important;
+  transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  &:hover {
+    transform: translateY(-3px) scale(1.002);
+    box-shadow: 
+      0 30px 55px rgba(0, 0, 0, 0.30), 
+      0 12px 22px rgba(0, 0, 0, 0.22), 
+      0 0 4px rgba(0, 0, 0, 0.35) !important;
+  }
+}
+
+::ng-deep {
+  .input-3d, .select-3d {
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+    border: 1.5px solid #cbd5e1 !important;
+    border-radius: 7px !important;
+    transition: all 0.2s ease-in-out;
+    font-size: 13px !important;
+    padding: 6px 12px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    /* Premium 4-sided shadow */
+    box-shadow: 
+      0 10px 20px rgba(0, 0, 0, 0.08), 
+      0 4px 8px rgba(0, 0, 0, 0.06), 
+      0 0 2px rgba(0, 0, 0, 0.1) !important;
+
+    &:focus {
+      border-color: #2563eb !important;
+      box-shadow: 
+        0 12px 24px rgba(37, 99, 235, 0.15), 
+        0 6px 12px rgba(37, 99, 235, 0.1), 
+        0 0 2px rgba(37, 99, 235, 0.2) !important;
+      outline: none;
+      transform: translateY(-1px);
+    }
+
+    option {
+      background-color: #ffffff !important;
+      color: #1e293b !important;
+      font-size: 13px !important;
+    }
+  }
+}
+
+.btn-save-gradient {
+  background: #2563eb !important; // Solid Royal Blue
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2) !important;
+  transition: all 0.2s ease-in-out;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #1d4ed8 !important;
+    box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3) !important;
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.15) !important;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.btn-test-print {
+  background: #475569 !important; // Solid Slate Grey for Test Print
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  box-shadow: 0 4px 10px rgba(71, 85, 105, 0.2) !important;
+  transition: all 0.2s ease-in-out;
+
+  &:hover {
+    transform: translateY(-1px);
+    background: #334155 !important;
+    box-shadow: 0 6px 14px rgba(71, 85, 105, 0.3) !important;
+  }
+
+  &:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(71, 85, 105, 0.15) !important;
+  }
+}
+
+.settings-back-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px !important;
+  border: 1.5px solid var(--border-color, #cbd5e1) !important;
+  background: var(--bg-secondary, #f8fafc) !important;
+  color: var(--text-primary, #1e293b) !important;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: var(--accent-color, #2563eb) !important;
+    border-color: var(--accent-color, #2563eb) !important;
+    color: #ffffff !important;
+    transform: translateX(-1px);
+  }
+}
+
+// 3D checked switch toggle matching light mode
+.switch-3d {
+  width: 40px !important;
+  height: 22px !important;
+  cursor: pointer;
+  background-color: #cbd5e1 !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+
+  &:checked {
+    background-color: #3b82f6 !important;
+    border-color: #2563eb !important;
+    box-shadow: 0 0 6px rgba(59, 130, 246, 0.3),
+                inset 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+  }
+}
+
+.font-weight-600 {
+  font-weight: 600 !important;
+}
+.font-weight-500 {
+  font-weight: 500 !important;
+}
+
+// Border rules for light theme
+.border-bottom {
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+.border-top {
+  border-top: 1px solid #f1f5f9 !important;
+}
+.border-light {
+  border-color: #f1f5f9 !important;
+}
+
+.toggle-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e9eef5;
+  gap: 12px;
+  transition: all 0.2s ease;
+  /* Premium 4-sided shadow */
+  box-shadow: 
+    0 10px 20px rgba(0, 0, 0, 0.08), 
+    0 4px 8px rgba(0, 0, 0, 0.06), 
+    0 0 2px rgba(0, 0, 0, 0.1) !important;
+
+  &:hover {
+    border-color: #2563eb;
+    transform: translateY(-1.5px);
+    box-shadow: 
+      0 12px 24px rgba(0, 0, 0, 0.12), 
+      0 6px 12px rgba(0, 0, 0, 0.08), 
+      0 0 2px rgba(0, 0, 0, 0.1) !important;
+  }
+}

@@ -1,0 +1,449 @@
+<div class="rc-matrix-card">
+  <div class="rc-matrix-header">
+    <div>
+      <h3 class="rc-title">Receipt Counter Multi-Station Routing</h3>
+      <p class="rc-subtitle">Configure independent thermal printers, IP addresses, paper size, and auto-cut for each checkout counter.</p>
+    </div>
+    <div class="rc-actions">
+      <button class="btn-save-all" (click)="onSaveAll()" [disabled]="isSaving">
+        <span *ngIf="isSaving" class="spinner"></span>
+        <span *ngIf="!isSaving">💾</span> Save All Counters
+      </button>
+    </div>
+  </div>
+
+  <div class="rc-table-container">
+    <table class="rc-table">
+      <thead>
+        <tr>
+          <th>Counter Station</th>
+          <th>Interface Type</th>
+          <th>Network IP & Port / Driver</th>
+          <th>Paper Size</th>
+          <th>Auto Cut</th>
+          <th>Status</th>
+          <th class="text-center">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let c of counters; trackBy: trackByCode">
+          <tr>
+            <td class="counter-name-cell">
+              <strong class="counter-name-text">{{ c.counterName }}</strong>
+              <div class="counter-code-sub">{{ c.counterCode }}</div>
+            </td>
+            <td>
+              <select class="form-select-sm" [(ngModel)]="c.connectionType">
+                <option *ngFor="let opt of interfaceOptions" [value]="opt">{{ opt }}</option>
+              </select>
+            </td>
+            <td>
+              <ng-container *ngIf="c.connectionType === 'Ethernet'">
+                <div class="ip-port-group">
+                  <input type="text" class="form-input-sm ip-field" placeholder="192.168.1.100" [(ngModel)]="c.ipAddress" />
+                  <span class="colon">:</span>
+                  <input type="number" class="form-input-sm port-field" placeholder="9100" [(ngModel)]="c.port" />
+                </div>
+              </ng-container>
+
+              <ng-container *ngIf="c.connectionType === 'Printer Driver'">
+                <select class="form-select-sm" [(ngModel)]="c.driverName">
+                  <option *ngIf="c.driverName && !printerList.includes(c.driverName)" [value]="c.driverName">{{ c.driverName }}</option>
+                  <option *ngFor="let p of printerList" [value]="p">{{ p }}</option>
+                </select>
+              </ng-container>
+
+              <ng-container *ngIf="c.connectionType === 'Bluetooth'">
+                <input type="text" class="form-input-sm" placeholder="BT Address / Name" [(ngModel)]="c.bluetoothAddress" />
+              </ng-container>
+            </td>
+            <td>
+              <select class="form-select-sm" [(ngModel)]="c.paperWidth">
+                <option *ngFor="let pw of paperWidthOptions" [value]="pw.value">{{ pw.label }}</option>
+              </select>
+            </td>
+            <td class="text-center">
+              <label class="toggle-switch">
+                <input type="checkbox" [(ngModel)]="c.autoCut" (ngModelChange)="onAutoCutChange(c)" />
+                <span class="slider"></span>
+              </label>
+            </td>
+            <td>
+              <button type="button" 
+                      class="status-toggle-badge"
+                      [class.active]="c.status === 'A' || c.status === 'Active'" 
+                      [class.deactive]="c.status === 'D' || c.status === 'Inactive'"
+                      (click)="toggleStatus(c)"
+                      title="Click to toggle Active (A) / Deactive (D)">
+                <span class="status-dot"></span>
+                {{ (c.status === 'D' || c.status === 'Inactive') ? 'Deactive (D)' : 'Active (A)' }}
+              </button>
+            </td>
+            <td class="text-center">
+              <div class="action-btn-group">
+                <button class="btn-test-receipt" (click)="onTestCounter(c)" title="Print a test receipt ticket to this counter">
+                  ⚡ Test Print
+                </button>
+                <button type="button" class="btn-toggle-drawer" (click)="toggleExpand(c)" [class.active]="c.isExpanded" title="Configure advanced hardware & cut commands">
+                  {{ c.isExpanded ? 'Hide ▲' : '⚙️ Advanced' }}
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Expandable Advanced Commands & Hardware Fine-Tuning Drawer (Per-Counter) -->
+          <tr *ngIf="c.isExpanded" class="advanced-drawer-row">
+            <td colspan="7" class="p-0">
+              <div class="advanced-card">
+                <div class="advanced-card-header">
+                  <div class="header-title">
+                    <svg class="header-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    <h4>Advanced Commands & Hardware Fine-Tuning ({{ c.counterName }})</h4>
+                  </div>
+                </div>
+
+                <div class="advanced-card-body">
+                  <div class="drawer-grid">
+                    <!-- Start Feed Length -->
+                    <div class="drawer-field">
+                      <label class="drawer-label">Start Feed Length</label>
+                      <input type="number" min="0" max="15" class="form-input-sm" [(ngModel)]="c.startFeedLength" placeholder="0" />
+                    </div>
+
+                    <!-- End Feed Length -->
+                    <div class="drawer-field">
+                      <label class="drawer-label">End Feed Length</label>
+                      <input type="number" min="0" max="15" class="form-input-sm" [(ngModel)]="c.endFeedLength" placeholder="2" />
+                    </div>
+
+                    <!-- End Command (Cutter) -->
+                    <div class="drawer-field">
+                      <label class="drawer-label">End Command (Cutter)</label>
+                      <select class="form-select-sm" [(ngModel)]="c.endCommand" (ngModelChange)="onEndCommandChange(c)">
+                        <option *ngFor="let opt of endCommandOptions" [value]="opt.value">{{ opt.label }}</option>
+                      </select>
+                    </div>
+
+                    <!-- Cash Drawer Command -->
+                    <div class="drawer-field">
+                      <label class="drawer-label">Cash Drawer Command</label>
+                      <select class="form-select-sm" [(ngModel)]="c.cashDrawerCommand">
+                        <option *ngFor="let opt of drawerCommandOptions" [value]="opt.value">{{ opt.label }}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="drawer-row-bottom">
+                    <!-- Test Print Custom Note -->
+                    <div class="drawer-field note-field w-100">
+                      <label class="drawer-label">Test Print Custom Note</label>
+                      <input type="text" class="form-input-sm note-input" [(ngModel)]="c.testPrintText" placeholder="e.g. Counter #1 Thermal Test" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </ng-container>
+
+        <tr *ngIf="counters.length === 0">
+          <td colspan="7" class="empty-state py-4 text-center">
+            <div class="d-flex flex-column align-items-center justify-content-center gap-2 py-3">
+              <span style="font-size: 26px;">🏪</span>
+              <span style="font-size: 13.5px; font-weight: 600; color: #475569;">
+                No counters found in Counter Master for this branch.
+              </span>
+              <span style="font-size: 12px; color: #94a3b8;">
+                Add billing counters in Counter Master to configure receipt thermal routing.
+              </span>
+              <a routerLink="/masters/counter" class="btn btn-sm btn-primary mt-2" style="font-size: 12px; font-weight: 500; padding: 6px 14px; border-radius: 6px;">
+                + Add Counter in Counter Master
+              </a>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- SECTION: MY PRINTERS (LOCAL) -->
+<!-- ========================================================================= -->
+<div class="bm-card mt-4">
+  <div class="bm-card-header d-flex align-items-center justify-content-between">
+    <div class="bm-header-title">
+      <svg class="bm-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+        <line x1="8" y1="21" x2="16" y2="21"></line>
+        <line x1="12" y1="17" x2="12" y2="21"></line>
+      </svg>
+      <h4>My Printers (Local)</h4>
+    </div>
+
+    <!-- Action buttons: Reconnect, Discover, Add -->
+    <div class="bm-header-actions d-flex align-items-center gap-2">
+      <button type="button" class="btn-bm-outline" (click)="discoverWindowsPrinters(false)" [disabled]="isDiscovering" title="Re-detect USB printers reconnected after replug">
+        <svg class="spin-icon" *ngIf="isDiscovering" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+        <svg *ngIf="!isDiscovering" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+        <span>Reconnect</span>
+      </button>
+
+      <button type="button" class="btn-bm-outline" (click)="discoverWindowsPrinters(true)" [disabled]="isDiscovering" title="Scan all local Windows Control Panel printers">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <span>Discover</span>
+      </button>
+
+      <button type="button" class="btn-bm-primary-sm" (click)="openAddPrinterModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <span>Add</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="bm-card-body">
+    <!-- Electron / Local Printers List -->
+    <div class="bm-printers-list" *ngIf="printerMasterList.length > 0">
+      <div class="printer-card-item" *ngFor="let p of printerMasterList" [class.is-active-default]="isDefaultPrinter(p)">
+        <div class="p-left">
+          <div class="p-avatar" [class.network]="getVal(p, 'Printer_Interface') === 'Ethernet'">
+            <svg *ngIf="getVal(p, 'Printer_Interface') !== 'Ethernet'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+            <svg *ngIf="getVal(p, 'Printer_Interface') === 'Ethernet'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+          </div>
+          <div class="p-info">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="p-title">{{ getVal(p, 'Printer_Name') }}</span>
+              <span class="badge-pill default" *ngIf="isDefaultPrinter(p)">Default</span>
+              <span class="badge-pill iface">{{ getVal(p, 'Printer_Interface') === 'Ethernet' ? 'Network' : (getVal(p, 'Port_Name') || 'USB / Driver') }}</span>
+              <span class="badge-pill width">{{ getVal(p, 'Paper_Size', '80mm') }}</span>
+              <span class="badge-pill" [class.online]="!p.Is_Offline" [class.offline]="!!p.Is_Offline">
+                <span class="dot"></span> {{ p.Is_Offline ? 'Offline' : 'Online' }}
+              </span>
+            </div>
+            <p class="p-address" *ngIf="getVal(p, 'Printer_Interface') === 'Ethernet'">
+              {{ getVal(p, 'IP_Address') }}:{{ getVal(p, 'Port_Number', 9100) }}
+            </p>
+          </div>
+        </div>
+
+        <div class="p-actions d-flex align-items-center gap-2">
+          <!-- Test Print -->
+          <button type="button" class="btn-action-test" (click)="testPrint(p)" [disabled]="isTesting">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span>Test Print</span>
+          </button>
+
+          <!-- Set Default -->
+          <button type="button" class="btn-action-default" *ngIf="!isDefaultPrinter(p)" (click)="setAsActivePrinter(p)">
+            Set Default
+          </button>
+
+          <!-- Delete from Master -->
+          <button type="button" class="btn-action-delete" (click)="deleteConfiguredPrinter(p)" title="Remove printer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div class="bm-empty-state" *ngIf="printerMasterList.length === 0">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+        <rect x="6" y="14" width="12" height="8"></rect>
+      </svg>
+      <p class="empty-title">No local printers configured</p>
+      <p class="empty-desc">Add a printer connected to this machine to begin printing.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- ADD LOCAL PRINTER MODAL -->
+<!-- ========================================================================= -->
+<div class="bm-modal-backdrop" *ngIf="showAddPrinterModal" (click)="closeAddPrinterModal()"></div>
+
+<div class="bm-modal-dialog" *ngIf="showAddPrinterModal" (click)="$event.stopPropagation()">
+  <div class="bm-modal-content">
+
+    <!-- Modal Header -->
+    <div class="bm-modal-header">
+      <h3 class="bm-modal-title">Add Local Printer</h3>
+      <button type="button" class="btn-bm-modal-close" (click)="closeAddPrinterModal()" title="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="bm-modal-body">
+
+      <!-- 1. Discovered Printers & Scan Button -->
+      <div class="discovered-section mb-3">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span class="bm-field-label">Discovered Printers</span>
+          <button type="button" class="btn-scan-action" (click)="scanModalPrinters()" [disabled]="isScanningModal">
+            <svg class="spin-icon" *ngIf="isScanningModal" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+            <svg *ngIf="!isScanningModal" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            <span>Scan</span>
+          </button>
+        </div>
+
+        <!-- Print service offline -->
+        <div class="discovered-dashed-box" *ngIf="printAgentOffline" style="cursor: default; text-align: left; line-height: 1.4;">
+          <span>
+            <b>Print service not running.</b> Start <b>BOT-Print-Service</b> on this computer (port 8081) or use the
+            SmartPOS desktop app, then click Scan. You can also type the printer name below.
+          </span>
+        </div>
+
+        <!-- Empty state dashed box -->
+        <div class="discovered-dashed-box" *ngIf="!printAgentOffline && modalDiscoveredPrinters.length === 0" (click)="scanModalPrinters()">
+          <span>Click Scan to find available printers</span>
+        </div>
+
+        <!-- Discovered Grid when found -->
+        <div class="discovered-grid" *ngIf="modalDiscoveredPrinters.length > 0">
+          <button type="button" class="discovered-grid-chip" 
+                  *ngFor="let dp of modalDiscoveredPrinters"
+                  [class.selected]="modalPrinter.address === dp.name"
+                  (click)="selectDiscoveredPrinter(dp)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+            <span class="truncate">{{ dp.name }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Display Name * -->
+      <div class="bm-form-field mb-3">
+        <label class="bm-field-label">Display Name <span class="text-danger">*</span></label>
+        <input type="text" class="bm-field-input" [(ngModel)]="modalPrinter.name" placeholder="e.g., Counter Printer, Bill Printer" />
+      </div>
+
+      <!-- 3. Connection Type (Network / USB) -->
+      <div class="bm-form-field mb-3">
+        <label class="bm-field-label">Connection Type</label>
+        <div class="connection-type-buttons">
+          <button type="button" class="conn-btn" [class.active]="modalPrinter.connectionType === 'network'" (click)="modalPrinter.connectionType = 'network'; modalPrinter.address = ''">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+            <span>Network</span>
+          </button>
+          <button type="button" class="conn-btn" [class.active]="modalPrinter.connectionType === 'usb'" (click)="modalPrinter.connectionType = 'usb'; modalPrinter.address = ''; scanModalPrinters()">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span>USB</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4A. If USB: Searchable "Select USB Printer *" Dropdown -->
+      <div class="bm-form-field mb-3" *ngIf="modalPrinter.connectionType === 'usb'">
+        <label class="bm-field-label">Select USB Printer <span class="text-danger">*</span></label>
+        <div class="searchable-dropdown-container">
+          <div class="dropdown-trigger" (click)="toggleUsbDropdown($event)">
+            <span [class.placeholder-text]="!modalPrinter.address">
+              {{ modalPrinter.address || '-- Select a printer --' }}
+            </span>
+            <svg class="chevron-icon" [class.rotated]="showUsbDropdown" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </div>
+
+          <div class="dropdown-popover" *ngIf="showUsbDropdown" (click)="$event.stopPropagation()">
+            <div class="search-input-wrapper">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" class="search-input" [(ngModel)]="usbSearchFilter" placeholder="Search..." autofocus />
+            </div>
+
+            <div class="printers-dropdown-list">
+              <div class="empty-list-msg" *ngIf="getFilteredUsbPrinters().length === 0">
+                No printers found matching "{{ usbSearchFilter }}"
+              </div>
+              <div class="dropdown-option-item" *ngFor="let p of getFilteredUsbPrinters()" 
+                   [class.selected]="modalPrinter.address === p"
+                   (click)="selectUsbPrinter(p)">
+                {{ p }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Manual printer name (Windows Devices & Printers-la irukura exact name) -->
+        <label class="bm-field-label mt-2">Or type printer name</label>
+        <input type="text" class="bm-field-input" [(ngModel)]="modalPrinter.address"
+               placeholder="Exact Windows printer name, e.g. POS-80C" />
+        <div style="font-size: 11px; color: #64748b; margin-top: 3px;">
+          Windows Settings → Printers &amp; scanners-la kaatura same name type pannunga, apram Test Print.
+        </div>
+      </div>
+
+      <!-- 4B. If Network: IP Address & Port -->
+      <div class="row g-2 mb-3" *ngIf="modalPrinter.connectionType === 'network'">
+        <div class="col-8">
+          <label class="bm-field-label">IP Address <span class="text-danger">*</span></label>
+          <input type="text" class="bm-field-input" [(ngModel)]="modalPrinter.address" placeholder="192.168.1.100" />
+        </div>
+        <div class="col-4">
+          <label class="bm-field-label">Port</label>
+          <input type="text" class="bm-field-input" [(ngModel)]="modalPrinter.port" placeholder="9100" />
+        </div>
+      </div>
+
+      <!-- 5. Paper Width & Printer Use -->
+      <div class="row g-3 mb-3">
+        <div class="col-6">
+          <label class="bm-field-label">Paper Width</label>
+          <select class="bm-field-select" [(ngModel)]="modalPrinter.paperWidth">
+            <option value="80mm-42">80mm — 3 inch (42 Cols / Touch POS)</option>
+            <option value="80mm-48">80mm — 3 inch (48 Cols / Standard)</option>
+            <option value="58mm">58mm — 2 inch (Compact)</option>
+            <option value="112mm">112mm — 4 inch (Wide)</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="bm-field-label">Printer Use</label>
+          <select class="bm-field-select" [(ngModel)]="modalPrinter.printerUse">
+            <option value="Receipt / Bill">Receipt / Bill</option>
+            <option value="KOT / Kitchen">KOT / Kitchen</option>
+            <option value="Barcode Label">Barcode Label</option>
+            <option value="All Purpose">All Purpose</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 6. Checkboxes: Auto-cut paper & Set as default printer -->
+      <div class="checkbox-group mb-2">
+        <label class="bm-checkbox-item">
+          <input type="checkbox" [(ngModel)]="modalPrinter.autoCut" />
+          <span class="checkbox-label">Auto-cut paper</span>
+        </label>
+        <label class="bm-checkbox-item">
+          <input type="checkbox" [(ngModel)]="modalPrinter.isDefault" />
+          <span class="checkbox-label">Set as default printer</span>
+        </label>
+      </div>
+
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="bm-modal-footer">
+      <button type="button" class="btn-footer-test" (click)="testPrintFromModal()" [disabled]="!modalPrinter.address || isTesting">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+        <span>{{ isTesting ? 'Testing...' : 'Test Print' }}</span>
+      </button>
+
+      <div class="footer-right-actions">
+        <button type="button" class="btn-footer-cancel" (click)="closeAddPrinterModal()">Cancel</button>
+        <button type="button" class="btn-footer-add" (click)="saveNewPrinter()" [disabled]="savingPrinterModal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <span>{{ savingPrinterModal ? 'Adding...' : 'Add Printer' }}</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

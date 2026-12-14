@@ -1,0 +1,160 @@
+<div class="container-fluid px-4 py-3">
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Raw Materials Master">
+      <button actions class="btn btn-primary d-flex align-items-center gap-2" (click)="openAddModal()"
+        style="font-size: 13px; padding: 6px 14px; font-weight: 500;">
+        <span>+</span> Add Raw Material
+      </button>
+    </app-common-page-header>
+
+    <!-- Category Filter Bar -->
+    <div class="card-body bg-light border-bottom py-2 px-3">
+      <div class="row g-2 align-items-center">
+        <div class="col-md-4 col-sm-6 col-12">
+          <label class="small text-muted mb-1 font-weight-500">Filter by Category</label>
+          <select class="form-select form-select-sm" [(ngModel)]="selectedCategoryFilter" (change)="filterByCategory()">
+            <option value="ALL">All Categories</option>
+            <option *ngFor="let c of categoryList" [value]="c.Category_Code">
+              {{ c.Category_Name }}
+            </option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table [data]="items" [columns]="columns" [loading]="loading" [variantPilot]="true"
+        (edit)="openEditModal($event)" (delete)="openDeleteModal($event)">
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- ===== ADD/EDIT MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showModal">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">{{ isEditMode ? 'Edit Raw Material' : 'Add Raw Material' }}</h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <form #itemForm="ngForm" (ngSubmit)="saveItem(itemForm)">
+          <div class="modal-body p-4">
+            <div class="row g-3">
+              <!-- Item Name -->
+              <div class="col-md-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="itemName">
+                  Item Name <span class="text-danger">*</span>
+                </label>
+                <input type="text" id="itemName" name="Item_Name" class="form-control"
+                  placeholder="e.g. Milk / Tea Powder / Sugar / Chicken" [(ngModel)]="currentItem.Item_Name" required
+                  #nameField="ngModel" />
+                <div class="text-danger small mt-1" *ngIf="nameField.invalid && (nameField.dirty || nameField.touched)">
+                  Item Name is required.
+                </div>
+              </div>
+
+              <!-- Base UOM (Unit of Measure) -->
+              <div class="col-md-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="uomCode">
+                  Base Unit (UOM) <span class="text-danger">*</span>
+                </label>
+                <select id="uomCode" name="UOM_Code" class="form-select" [(ngModel)]="currentItem.UOM_Code" required #uomField="ngModel">
+                  <option value="" disabled>Select Unit</option>
+                  <option *ngFor="let u of uomList" [value]="u.UOM_Code || u.uom_Code">
+                    {{ u.UOM_Name || u.uom_Name }}
+                  </option>
+                </select>
+                <div class="text-danger small mt-1" *ngIf="uomField.invalid && (uomField.dirty || uomField.touched)">
+                  UOM is required.
+                </div>
+              </div>
+
+              <!-- Category -->
+              <div class="col-md-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="categoryCode">
+                  Category
+                </label>
+                <select id="categoryCode" name="Category_Code" class="form-select" [(ngModel)]="currentItem.Category_Code">
+                  <option value="">No Category</option>
+                  <option *ngFor="let c of categoryList" [value]="c.Category_Code || c.category_Code">
+                    {{ c.Category_Name || c.category_Name }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Cost Price -->
+              <div class="col-md-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="costPrice">
+                  Standard Cost Price (₹)
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light text-secondary">₹</span>
+                  <input type="number" id="costPrice" name="Cost_Price" class="form-control text-end font-mono-data"
+                    placeholder="0.00" step="0.01" min="0" [(ngModel)]="currentItem.Cost_Price" />
+                </div>
+              </div>
+
+              <!-- Min Stock Alert Qty -->
+              <div class="col-md-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="minStockAlert">
+                  Low Stock Alert Threshold
+                </label>
+                <input type="number" id="minStockAlert" name="Min_Stock_Alert" class="form-control text-end font-mono-data"
+                  placeholder="5.00" step="0.1" min="0" [(ngModel)]="currentItem.Min_Stock_Alert" />
+                <div class="text-muted small mt-1">Alert triggers when live stock drops below this level.</div>
+              </div>
+
+              <!-- Is Active Switch -->
+              <div class="col-md-6 col-12 d-flex align-items-center justify-content-between py-2 border-top mt-3">
+                <span class="font-weight-500 text-secondary">Active Status</span>
+                <div class="form-check form-switch p-0 m-0">
+                  <input class="form-check-input" type="checkbox" id="isActive" name="Is_Active"
+                    [checked]="currentItem.Is_Active === 'A'" (change)="toggleActiveState($event)"
+                    style="cursor: pointer; float: none; margin: 0;" />
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" [disabled]="saving">
+              {{ saving ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save') }}
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="closeModal()">
+              Close
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showModal"></div>
+
+  <!-- ===== DELETE MODAL ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showDeleteModal">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header">
+          <h5 class="modal-title text-danger">Delete Raw Material?</h5>
+          <button type="button" class="btn-close" (click)="closeDeleteModal()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="m-0 text-secondary">
+            Are you sure you want to delete item <strong>{{ itemToDelete?.Item_Name }}</strong>?
+          </p>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-outline-secondary" (click)="closeDeleteModal()">Cancel</button>
+          <button type="button" class="btn btn-danger text-white" (click)="confirmDelete()" [disabled]="deleting">
+            {{ deleting ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showDeleteModal"></div>
+</div>

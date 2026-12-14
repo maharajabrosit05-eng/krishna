@@ -1,0 +1,431 @@
+<div class="container-fluid px-4 py-3">
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Branch Master">
+      <div actions class="d-flex align-items-center gap-2">
+        <!-- Columns Customization Dropdown -->
+        <div class="searchable-dropdown columns-dropdown" (click)="$event.stopPropagation()">
+          <button type="button" class="searchable-dropdown-trigger" (click)="toggleColumnsDropdown($event)"
+            title="Customize visible table columns">
+            <svg class="trigger-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <line x1="9" y1="3" x2="9" y2="21" />
+              <line x1="15" y1="3" x2="15" y2="21" />
+            </svg>
+            <span class="trigger-label">Columns</span>
+            <span class="badge bg-primary text-white" *ngIf="activeOptionalColumnsCount > 0"
+              style="font-size: 10.5px; padding: 2px 6px; border-radius: 10px; font-weight: 500;">
+              +{{ activeOptionalColumnsCount }}
+            </span>
+            <svg class="trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.5">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+
+          <div class="searchable-dropdown-menu columns-dropdown-menu shadow" *ngIf="isColumnsDropdownOpen"
+            (click)="$event.stopPropagation()">
+            <div class="columns-menu-header d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom">
+              <span class="columns-title">Columns ({{ activeOptionalColumnsCount }}/{{ optionalColumnsDef.length
+                }})</span>
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn-link-action text-primary" (click)="selectAllOptionalColumns()">Select
+                  All</button>
+                <span class="action-divider text-muted">•</span>
+                <button type="button" class="btn-link-action text-secondary"
+                  (click)="resetColumnsToDefault()">Reset</button>
+              </div>
+            </div>
+
+            <div class="dropdown-search-wrap">
+              <svg class="dropdown-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input type="text" class="dropdown-search-input" placeholder="Search columns..."
+                [(ngModel)]="columnsSearchQuery" />
+            </div>
+
+            <div class="dropdown-options-list" style="max-height: 260px;">
+              <div *ngFor="let opt of filteredOptionalColumns" class="dropdown-option columns-option"
+                [class.selected]="isOptionalColumnActive(opt.key)" (click)="toggleOptionalColumn(opt.key)">
+                <span class="column-name-text">{{ opt.label }}</span>
+                <input type="checkbox" class="form-check-input m-0 column-checkbox"
+                  [checked]="isOptionalColumnActive(opt.key)"
+                  (click)="$event.stopPropagation(); toggleOptionalColumn(opt.key)" />
+              </div>
+              <div class="dropdown-no-results" *ngIf="filteredOptionalColumns.length === 0">
+                No columns found
+              </div>
+            </div>
+
+            <div class="columns-menu-footer pt-2 mt-2 border-top d-flex align-items-center justify-content-between">
+              <span class="footer-note">Auto-saved to device</span>
+              <button type="button" class="btn btn-sm btn-primary done-btn"
+                (click)="isColumnsDropdownOpen = false">Done</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary d-flex align-items-center gap-2" (click)="openAddModal()"
+          style="font-size: 13px; padding: 6px 14px; font-weight: 500;">
+          <span>+</span> Add Branch
+        </button>
+      </div>
+    </app-common-page-header>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table [data]="branches" [columns]="columns" [loading]="loading" [variantPilot]="true"
+        [customTemplates]="{ Address: addressTpl, Header: headerTpl, Footer: footerTpl }" (edit)="openEditModal($event)" (delete)="openDeleteModal($event)">
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- Template for custom address truncation and hover tooltip -->
+  <ng-template #addressTpl let-row>
+    <span [title]="row.Address" class="text-truncate d-inline-block" style="max-width: 220px; vertical-align: middle;">
+      {{ row.Address }}
+    </span>
+  </ng-template>
+
+  <!-- Header / Footer multi-line text - truncated in the table with a hover tooltip -->
+  <ng-template #headerTpl let-row>
+    <span [title]="row.Header || ''" class="text-truncate d-inline-block" style="max-width: 220px; vertical-align: middle;">
+      {{ row.Header }}
+    </span>
+  </ng-template>
+  <ng-template #footerTpl let-row>
+    <span [title]="row.Footer || ''" class="text-truncate d-inline-block" style="max-width: 220px; vertical-align: middle;">
+      {{ row.Footer }}
+    </span>
+  </ng-template>
+
+  <!-- ===== ADD/EDIT MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showModal">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">{{ isEditMode ? 'Edit Branch' : 'Add New Branch' }}</h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <form #branchForm="ngForm" (ngSubmit)="saveBranch(branchForm)" appFormKeyboardUx>
+          <div class="modal-body p-4">
+
+            <!-- SECTION: Basic Details -->
+            <div class="form-section-header mb-3">
+              <span>Basic Details</span>
+            </div>
+
+            <div class="row mb-4">
+              <div class="col-12">
+                <div class="row g-3">
+                  <!-- Branch Name (Required) -->
+                  <div class="col-md-6">
+                    <label class="form-label font-weight-500 text-secondary" for="branchName">
+                      Branch Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" id="branchName" name="Branch_Name" class="form-control"
+                      placeholder="Enter Branch Name" [(ngModel)]="currentBranch.Branch_Name"
+                      (blur)="validateBranchName()" (input)="nameErrorMessage = ''"
+                      [class.is-invalid]="!!nameErrorMessage"
+                      required #nameField="ngModel" />
+                    <div class="text-danger small mt-1"
+                      *ngIf="nameField.invalid && (nameField.dirty || nameField.touched)">
+                      Branch Name is required.
+                    </div>
+                    <div class="text-danger small mt-1" *ngIf="nameErrorMessage">
+                      {{ nameErrorMessage }}
+                    </div>
+                  </div>
+
+                  <!-- Phone No (Optional) -->
+                  <div class="col-md-6">
+                    <label class="form-label font-weight-500 text-secondary" for="phoneNo">
+                      Phone Number
+                    </label>
+                    <input type="text" id="phoneNo" name="Phone_No" class="form-control"
+                      placeholder="Enter Phone Number" [(ngModel)]="currentBranch.Phone_No"
+                      (input)="onPhoneInput($event)" maxlength="20" #phoneField="ngModel" />
+                  </div>
+
+                  <!-- Mobile No (Optional) -->
+                  <div class="col-md-6">
+                    <label class="form-label font-weight-500 text-secondary" for="mobileNo">
+                      Mobile Number
+                    </label>
+                    <input type="text" id="mobileNo" name="Mobile_No" class="form-control"
+                      placeholder="Enter Mobile Number" [(ngModel)]="currentBranch.Mobile_No"
+                      (input)="onMobileInput($event)" maxlength="20" />
+                  </div>
+
+                  <!-- Email (Optional) -->
+                  <div class="col-md-6">
+                    <label class="form-label font-weight-500 text-secondary" for="email">
+                      Email Address
+                    </label>
+                    <input type="email" id="email" name="Email" class="form-control" [(ngModel)]="currentBranch.Email"
+                      email #emailField="ngModel" />
+                    <div class="text-danger small mt-1" *ngIf="emailField.invalid && emailField.touched">
+                      Please enter a valid email format.
+                    </div>
+                  </div>
+
+                  <!-- Website (Optional) -->
+                  <div class="col-md-6">
+                    <label class="form-label font-weight-500 text-secondary" for="website">
+                      Website
+                    </label>
+                    <input type="text" id="website" name="Website" class="form-control" placeholder="www.domain.com"
+                      [(ngModel)]="currentBranch.Website" />
+                  </div>
+
+                  <!-- Is Active Switch -->
+                  <div class="col-md-6 d-flex align-items-center justify-content-between py-2">
+                    <span class="font-weight-500 text-secondary">Is Active</span>
+                    <div class="form-check form-switch p-0 m-0">
+                      <input class="form-check-input" type="checkbox" id="isActive" name="Is_Active"
+                        [checked]="currentBranch.Is_Active === 'A'" (change)="toggleActiveState($event)"
+                        style="cursor: pointer; float: none; margin: 0;" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- SECTION: Address Details -->
+            <div class="form-section-header mb-3 mt-4">
+              <span>Address Details</span>
+            </div>
+
+            <div class="row g-3 mb-4">
+              <!-- Address (Optional) -->
+              <div class="col-md-12">
+                <label class="form-label font-weight-500 text-secondary" for="address">
+                  Address
+                </label>
+                <textarea id="address" name="Address" class="form-control" placeholder="Enter Street Address"
+                  [(ngModel)]="currentBranch.Address" #addressField="ngModel" style="height: 60px;"></textarea>
+              </div>
+
+              <!-- Pin Code (Optional) -->
+              <div class="col-md-4">
+                <label class="form-label font-weight-500 text-secondary" for="pinCode">
+                  Pin Code
+                </label>
+                <input type="text" id="pinCode" name="Pin_Code" class="form-control" placeholder="Enter Pin Code"
+                  [(ngModel)]="currentBranch.Pin_Code" (input)="onPincodeInput()" maxlength="6"
+                  #pinField="ngModel" />
+                <div class="text-danger small mt-1" *ngIf="pincodeErrorMessage">
+                  {{ pincodeErrorMessage }}
+                </div>
+              </div>
+
+              <!-- Country Name (Optional) -->
+              <div class="col-md-4">
+                <label class="form-label font-weight-500 text-secondary" for="countryName">
+                  Country Name
+                </label>
+                <input type="text" id="countryName" name="Country_Name" class="form-control"
+                  placeholder="Enter Country Name" [(ngModel)]="currentBranch.Country_Name"
+                  [readonly]="isPincodeAutoPopulated" #countryField="ngModel" />
+              </div>
+
+              <!-- State Name (Optional) -->
+              <div class="col-md-4">
+                <label class="form-label font-weight-500 text-secondary" for="stateName">
+                  State Name
+                </label>
+                <input type="text" id="stateName" name="State_Name" class="form-control" placeholder="Enter State Name"
+                  [(ngModel)]="currentBranch.State_Name" [readonly]="isPincodeAutoPopulated"
+                  #stateNameField="ngModel" />
+              </div>
+
+              <!-- State Code (Optional) -->
+              <div class="col-md-4">
+                <label class="form-label font-weight-500 text-secondary" for="stateCode">
+                  State Code
+                </label>
+                <input type="text" id="stateCode" name="State_Code" class="form-control" placeholder="Enter State Code"
+                  [(ngModel)]="currentBranch.State_Code" [readonly]="isStateCodeAutoPopulated"
+                  #stateCodeField="ngModel" />
+              </div>
+
+              <!-- District (Display only / Read-only) -->
+              <div class="col-md-4">
+                <label class="form-label font-weight-500 text-secondary" for="districtRef">
+                  District
+                </label>
+                <input type="text" id="districtRef" name="District_Ref" class="form-control"
+                  placeholder="District Reference" [(ngModel)]="districtRef" [readonly]="true" />
+              </div>
+
+              <!-- City (Optional) -->
+              <div class="col-md-4">
+                <label class="form-label font-weight-500 text-secondary" for="city">
+                  City
+                </label>
+                <input type="text" id="city" name="City" class="form-control" placeholder="Enter City Name"
+                  [(ngModel)]="currentBranch.City" #cityField="ngModel" />
+              </div>
+            </div>
+
+            <!-- SECTION: Receipt Header / Footer -->
+            <div class="form-section-header mb-3 mt-4">
+              <span>Receipt Header / Footer</span>
+            </div>
+
+            <div class="row g-3 mb-4">
+              <!-- Header (Optional) -->
+              <div class="col-12">
+                <label class="form-label font-weight-500 text-secondary" for="branchHeader">
+                  Header
+                </label>
+                <textarea id="branchHeader" name="Header" class="form-control" rows="6"
+                  placeholder="Enter Header text (multiple lines allowed - each line prints as a separate line on the bill)"
+                  [(ngModel)]="currentBranch.Header" maxlength="2000"
+                  style="min-height: 140px; resize: vertical; white-space: pre-wrap;"></textarea>
+                <div class="text-muted small mt-1 text-end">{{ (currentBranch.Header || '').length }} / 2000</div>
+              </div>
+
+              <!-- Footer (Optional) -->
+              <div class="col-12">
+                <label class="form-label font-weight-500 text-secondary" for="branchFooter">
+                  Footer
+                </label>
+                <textarea id="branchFooter" name="Footer" class="form-control" rows="6"
+                  placeholder="Enter Footer text (multiple lines allowed - each line prints as a separate line on the bill)"
+                  [(ngModel)]="currentBranch.Footer" maxlength="2000"
+                  style="min-height: 140px; resize: vertical; white-space: pre-wrap;"></textarea>
+                <div class="text-muted small mt-1 text-end">{{ (currentBranch.Footer || '').length }} / 2000</div>
+              </div>
+            </div>
+
+            <!-- SECTION: Tax / Registration Details -->
+            <div class="form-section-header mb-3 mt-4 d-flex align-items-center justify-content-between cursor-pointer"
+              (click)="addTaxDetails = !addTaxDetails; onTaxToggleChange()" [class.section-collapsed]="!addTaxDetails">
+              <div class="d-flex align-items-center">
+                <!-- Chevron Indicator -->
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                  stroke-linecap="round" stroke-linejoin="round" class="me-2 transition-transform"
+                  [style.transform]="addTaxDetails ? 'rotate(90deg)' : 'rotate(0deg)'">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+                <span>Tax / Registration Details</span>
+              </div>
+              <div class="form-check form-switch p-0 m-0 d-flex align-items-center gap-2"
+                (click)="$event.stopPropagation()">
+                <span class="font-weight-600 text-uppercase-tracked"
+                  style="font-size: 10px; letter-spacing: 0.05em; color: inherit; opacity: 0.85;">Include</span>
+                <input class="form-check-input" type="checkbox" id="addTaxDetails" name="AddTaxDetails"
+                  [(ngModel)]="addTaxDetails" (change)="onTaxToggleChange()"
+                  style="cursor: pointer; float: none; margin: 0; width: 34px; height: 18px;" />
+              </div>
+            </div>
+
+            <div class="row g-3" *ngIf="addTaxDetails">
+              <!-- GST UIN (Optional) -->
+              <div class="col-md-6">
+                <label class="form-label font-weight-500 text-secondary" for="gstUin">
+                  GST UIN
+                </label>
+                <input type="text" id="gstUin" name="GST_UIN" class="form-control font-mono-data"
+                  placeholder="Enter GST UIN" [(ngModel)]="currentBranch.GST_UIN" #gstField="ngModel" />
+              </div>
+
+              <!-- Service Tax No (Optional) -->
+              <div class="col-md-6">
+                <label class="form-label font-weight-500 text-secondary" for="serviceTaxNo">
+                  Service Tax No
+                </label>
+                <input type="text" id="serviceTaxNo" name="Service_Tax_No" class="form-control font-mono-data"
+                  placeholder="Enter Service Tax No" [(ngModel)]="currentBranch.Service_Tax_No"
+                  #staxField="ngModel" />
+              </div>
+
+              <!-- PAN No (Optional) -->
+              <div class="col-md-6">
+                <label class="form-label font-weight-500 text-secondary" for="panNo">
+                  PAN No
+                </label>
+                <input type="text" id="panNo" name="PAN_No" class="form-control font-mono-data"
+                  placeholder="Enter PAN No" [(ngModel)]="currentBranch.PAN_No" #panField="ngModel" />
+              </div>
+
+              <!-- CIN No (Optional) -->
+              <div class="col-md-6">
+                <label class="form-label font-weight-500 text-secondary" for="cinNo">
+                  CIN No
+                </label>
+                <input type="text" id="cinNo" name="CIN_No" class="form-control font-mono-data"
+                  placeholder="Enter CIN No" [(ngModel)]="currentBranch.CIN_No" #cinField="ngModel" />
+              </div>
+
+              <!-- FSSAI No (Optional) -->
+              <div class="col-md-6">
+                <label class="form-label font-weight-500 text-secondary" for="fssaiNo">
+                  FSSAI No
+                </label>
+                <input type="text" id="fssaiNo" name="FSSAI_No" class="form-control font-mono-data"
+                  placeholder="Enter FSSAI No" [(ngModel)]="currentBranch.FSSAI_No" />
+              </div>
+            </div>
+
+          </div>
+
+          <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" [disabled]="saving"
+              style="background-color: #2563eb !important; border-color: #2563eb !important; padding: 6px 14px !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 4px !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>
+              {{ saving ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save') }}
+            </button>
+            <button type="button" class="btn text-white d-flex align-items-center gap-2" (click)="closeModal()"
+              style="background-color: #ef4444 !important; border-color: #ef4444 !important; padding: 6px 14px !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 4px !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+              Close
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showModal"></div>
+
+  <!-- ===== DELETE CONFIRMATION MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showDeleteModal">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-danger">Delete Branch?</h5>
+          <button type="button" class="btn-close" (click)="closeDeleteModal()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="m-0 text-secondary">
+            Are you sure you want to delete branch <strong>{{ branchToDelete?.Branch_Name }}</strong>?
+          </p>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-outline-primary" (click)="closeDeleteModal()">Cancel</button>
+          <button type="button" class="btn btn-danger text-white" (click)="confirmDelete()" [disabled]="deleting">
+            {{ deleting ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showDeleteModal"></div>
+
+</div>

@@ -1,0 +1,195 @@
+.barcode-update-page {
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.main-card {
+  background: var(--bg-secondary, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+
+:host ::ng-deep {
+  app-common-page-header {
+    .actions-wrapper {
+      .header-action-btn {
+        color: #ffffff !important;
+        position: static !important;
+        overflow: visible !important;
+        display: inline-flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        white-space: nowrap !important;
+        width: auto !important;
+        line-height: normal !important;
+
+        &::after {
+          display: none !important;
+          content: none !important;
+        }
+
+        &.btn-outline-danger {
+          color: #dc2626 !important;
+          background-color: transparent !important;
+        }
+
+        &.btn-primary {
+          color: #ffffff !important;
+          background-color: var(--accent-color, #2563eb) !important;
+        }
+
+        span, svg {
+          display: inline-flex !important;
+          width: auto !important;
+          height: auto !important;
+          white-space: nowrap !important;
+          font-size: inherit !important;
+          font-weight: inherit !important;
+          line-height: inherit !important;
+        }
+      }
+    }
+  }
+}
+
+// ── Stat Badges ─────────────────────────────────────────────────────────────
+.stat-badge-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  padding: 0.75rem 1rem;
+  background: var(--bg-elevated, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    border-color: var(--accent-color, #2563eb);
+  }
+
+  &.active-tab {
+    border-color: var(--accent-color, #2563eb);
+    background: rgba(37, 99, 235, 0.04);
+    box-shadow: 0 0 0 1px var(--accent-color, #2563eb);
+  }
+
+  .stat-info {
+    display: flex;
+    flex-direction: column;
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-secondary, #64748b);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.025em;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+  }
+
+  .stat-icon {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.375rem;
+  }
+}
+
+// ── Table Styling ───────────────────────────────────────────────────────────
+.barcode-grid-table {
+  thead th {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary, #64748b);
+    padding: 0.75rem 0.85rem;
+    white-space: nowrap;
+    border-bottom: 2px solid var(--border-color, #e2e8f0);
+  }
+
+  tbody td {
+    padding: 0.65rem 0.85rem;
+    font-size: 0.875rem;
+    border-bottom: 1px solid var(--border-color, #f1f5f9);
+    vertical-align: middle;
+  }
+
+  tr.row-dirty {
+    background-color: rgba(16, 185, 129, 0.04) !important;
+  }
+}
+
+// ── Input Fields ────────────────────────────────────────────────────────────
+.input-cell-wrapper {
+  position: relative;
+  max-width: 170px;
+
+  input {
+    transition: all 0.15s ease;
+    font-size: 0.85rem;
+    padding: 0.3rem 0.6rem;
+
+    &:focus {
+      border-color: var(--accent-color, #2563eb);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+    }
+  }
+
+  &.is-changed input {
+    font-weight: 600;
+  }
+}
+
+
+@media (max-width: 575.98px) {
+  .barcode-update-page {
+    padding: 10px 10px !important;
+  }
+
+  .barcode-grid-table {
+    thead th,
+    tbody td {
+      padding: 5px 8px !important;
+      font-size: 12px !important;
+    }
+  }
+
+  .input-cell-wrapper {
+    max-width: none !important;
+    min-width: 110px;
+  }
+
+  .stat-badge-card {
+    padding: 0.5rem 0.75rem;
+
+    .stat-label {
+      font-size: 0.68rem;
+    }
+
+    .stat-value {
+      font-size: 1.05rem;
+    }
+
+    .stat-icon {
+      width: 28px;
+      height: 28px;
+    }
+  }
+}

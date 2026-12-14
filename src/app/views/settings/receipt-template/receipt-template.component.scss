@@ -1,0 +1,577 @@
+/* ===== RECEIPT TEMPLATE DETAILS 3D VIBRANT BLUE THEME ===== */
+
+.container-fluid {
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  background-color: var(--bg-primary);
+  min-height: calc(100vh - 60px);
+
+  &.print-layout-mode {
+    min-height: auto !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background-color: transparent !important;
+  }
+}
+
+.print-layout-mode {
+  min-height: auto !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background-color: transparent !important;
+
+  .main-settings-card {
+    min-height: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: transparent !important;
+  }
+
+  .card-body {
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: auto !important;
+    height: auto !important;
+    background: transparent !important;
+  }
+
+  .row {
+    margin: 0 !important;
+  }
+
+  .col-12 {
+    padding: 0 !important;
+  }
+
+  .receipt-preview-outer-wrap {
+    min-height: auto !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: auto !important;
+  }
+
+  .receipt-paper-sim {
+    min-height: auto !important;
+  }
+}
+
+/* Card elevated with 3D shadow (Borders Removed) */
+.main-settings-card {
+  background: var(--bg-secondary, #ffffff) !important;
+  border-radius: 12px !important;
+  border: 1.5px solid var(--border-color, #cbd5e1) !important;
+  overflow: hidden;
+  /* Ultimate 4-sided 3D floating shadow - matching Business Configuration */
+  box-shadow: 
+    0 25px 50px rgba(0, 0, 0, 0.28), 
+    0 10px 25px rgba(0, 0, 0, 0.20), 
+    0 0 4px rgba(0, 0, 0, 0.35) !important;
+  margin-top: 12px;
+}
+
+.header-row {
+  background: #ffffff !important;
+  border-bottom: none !important;
+  padding: 16px 20px !important;
+  border-top-left-radius: 16px !important;
+  border-top-right-radius: 16px !important;
+  
+  .header-title {
+    color: #1a202c;
+    font-family: 'Sora', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* 3D Action Save Button - Gradient Blue */
+.btn-save {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  padding: 10px 32px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  border: 1px solid #1e40af !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -2px 0 rgba(0, 0, 0, 0.15) !important;
+  transition: all 100ms ease;
+  cursor: pointer;
+
+  &:hover {
+    background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.15) !important;
+  }
+  
+  &:active {
+    transform: translateY(1px);
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.15) !important;
+  }
+  
+  &:disabled {
+    background: #cbd5e1 !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+}
+
+/* 3D Inset Inputs & Dropdowns styling */
+.custom-select, .custom-input {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 7px !important;
+  padding: 10px 14px !important;
+  font-size: 13.5px !important;
+  outline: none !important;
+  transition: all 0.2s ease-in-out;
+  /* Premium 4-sided shadow */
+  box-shadow: 
+    0 10px 20px rgba(0, 0, 0, 0.08), 
+    0 4px 8px rgba(0, 0, 0, 0.06), 
+    0 0 2px rgba(0, 0, 0, 0.1) !important;
+
+  &:focus {
+    border-color: #2563eb !important;
+    box-shadow: 
+      0 12px 24px rgba(37, 99, 235, 0.15), 
+      0 6px 12px rgba(37, 99, 235, 0.1), 
+      0 0 2px rgba(37, 99, 235, 0.2) !important;
+    outline: none;
+    transform: translateY(-1px);
+  }
+}
+
+.selector-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  
+  .select-label {
+    font-size: 11px;
+    margin-left: 2px;
+    color: #718096;
+  }
+}
+
+/* 3D Panel Cards for Left and Right columns */
+.settings-left-pane {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  padding: 24px !important;
+  /* Ultimate 4-sided 3D floating shadow - matching Business Configuration */
+  box-shadow: 
+    0 25px 50px rgba(0, 0, 0, 0.28), 
+    0 10px 25px rgba(0, 0, 0, 0.20), 
+    0 0 4px rgba(0, 0, 0, 0.35) !important;
+}
+
+.settings-right-pane {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  padding: 24px !important;
+  /* Ultimate 4-sided 3D floating shadow - matching Business Configuration */
+  box-shadow: 
+    0 25px 50px rgba(0, 0, 0, 0.28), 
+    0 10px 25px rgba(0, 0, 0, 0.20), 
+    0 0 4px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Switch & Toggles Style */
+.toggle-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  font-size: 13.5px;
+  color: #1e293b;
+  padding: 10px 14px !important;
+  border-radius: 8px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e9eef5 !important;
+  transition: all 0.2s ease;
+  margin-bottom: 8px !important;
+  /* Premium 4-sided shadow */
+  box-shadow: 
+    0 10px 20px rgba(0, 0, 0, 0.08), 
+    0 4px 8px rgba(0, 0, 0, 0.06), 
+    0 0 2px rgba(0, 0, 0, 0.1) !important;
+
+  &:hover {
+    border-color: #2563eb !important;
+    transform: translateY(-1.5px);
+    box-shadow: 
+      0 12px 24px rgba(0, 0, 0, 0.12), 
+      0 6px 12px rgba(0, 0, 0, 0.08), 
+      0 0 2px rgba(0, 0, 0, 0.1) !important;
+  }
+  
+  span {
+    font-family: 'Sora', sans-serif !important;
+    font-weight: 600 !important;
+    color: #1e293b !important;
+  }
+  
+  .form-check-input {
+    margin-left: 0 !important;
+    float: none !important;
+    width: 42px;
+    height: 22px;
+    cursor: pointer;
+    background-color: #cbd5e1;
+    border-color: #cbd5e1;
+    margin-top: 0;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1) !important;
+    transition: all 120ms ease;
+
+    &:checked {
+      background-color: #2563eb !important;
+      border-color: #2563eb !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25), inset 0 1px 0 rgba(255,255,255,0.2) !important;
+    }
+
+    &:focus {
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
+    }
+  }
+}
+
+/* Section Header Labels & Divider Lines (Borders Removed, Font Sora) */
+.settings-section {
+  margin-top: 24px;
+  
+  .section-title-label {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #2563eb !important;
+    padding-bottom: 6px;
+    margin-bottom: 16px;
+    border-bottom: none !important;
+    font-family: 'Sora', sans-serif;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* ===== RECEIPT PAPER PREVIEW CONTAINER ===== */
+.receipt-preview-outer-wrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.receipt-paper-sim {
+  position: relative;
+  width: 576px !important;
+  min-width: 576px !important;
+  max-width: 576px !important;
+  zoom: 0.6;
+  margin: 0 auto;
+  background: #ffffff;
+  color: #000000 !important;
+  padding: 16px 12px;
+  min-height: 600px;
+  border: 1.5px solid #000000 !important;
+  border-radius: 12px;
+  font-family: 'Roboto Mono', 'Courier New', 'Consolas', 'Nirmala UI', monospace !important;
+  font-weight: bold !important;
+  line-height: 1.25 !important;
+  box-shadow: none !important;
+
+  /* Global resets for printer view simulation */
+  * {
+    font-family: 'Roboto Mono', 'Courier New', 'Consolas', 'Nirmala UI', monospace !important;
+    color: #000000 !important;
+    font-weight: bold !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  p {
+    margin: 0 !important;
+    margin-bottom: 0px !important;
+    padding: 0 !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Style all horizontal lines inside simulation as high contrast dashed separators */
+  hr {
+    border: none !important;
+    border-top: 1.5px dashed #000000 !important;
+    margin: 4px 0 !important;
+    opacity: 1 !important;
+    height: 0 !important;
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .header-row {
+    padding: 12px !important;
+  }
+  
+  .settings-left-pane,
+  .settings-right-pane {
+    padding: 12px 8px !important;
+  }
+
+  .receipt-paper-sim {
+    zoom: 0.44 !important;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 420px) {
+  .receipt-paper-sim {
+    zoom: 0.5 !important;
+  }
+}
+
+@media (min-width: 421px) and (max-width: 575.98px) {
+  .receipt-paper-sim {
+    zoom: 0.58 !important;
+  }
+}
+
+/* Center-aligned customer info details */
+.receipt-customer-section {
+  text-align: center !important;
+  font-family: 'Roboto Mono', 'Courier New', 'Consolas', 'Nirmala UI', monospace !important;
+  line-height: 1.25 !important;
+  margin: 2px 0 !important;
+}
+
+/* Receipt Branding Elements */
+.brand-logo-section {
+  margin-bottom: 2px !important;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.receipt-brand-name {
+  font-family: 'Roboto Mono', 'Courier New', 'Consolas', 'Nirmala UI', monospace !important;
+  font-size: 17px;
+  font-weight: bold !important;
+  text-align: center !important;
+  margin: 2px 0 !important;
+  letter-spacing: -0.01em;
+}
+
+.lh-1-3 {
+  line-height: 1.25 !important;
+}
+.lh-1-2 {
+  line-height: 1.15 !important;
+}
+
+/* Tables styling & perfect grid column alignment */
+.receipt-items-table {
+  border-collapse: collapse;
+  margin: 3px 0 !important;
+  font-size: 13.5px;
+  width: 100%;
+  
+  th, td {
+    padding: 1px 2px !important;
+    font-family: 'Roboto Mono', 'Courier New', 'Consolas', 'Nirmala UI', monospace !important;
+    font-size: 13.5px;
+    text-align: left !important;
+    font-weight: 600 !important;
+  }
+
+  .text-end, th.text-end, td.text-end {
+    text-align: right !important;
+  }
+
+  .text-center, th.text-center, td.text-center {
+    text-align: center !important;
+  }
+
+  th {
+    font-weight: bold !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+
+  .block-name {
+    display: block;
+    word-break: break-word;
+  }
+}
+
+/* Totals Summary Grid */
+.totals-table {
+  font-size: 13.5px;
+  width: 100%;
+  margin: 3px 0 !important;
+  
+  td {
+    padding: 1px 2px !important;
+    font-family: 'Roboto Mono', 'Courier New', 'Consolas', 'Nirmala UI', monospace !important;
+    font-size: 13.5px;
+    font-weight: 600 !important;
+  }
+}
+
+.grand-total-preview {
+  font-size: 16px;
+  font-weight: bold !important;
+  border-top: 3px double #000000 !important;
+  border-bottom: 3px double #000000 !important;
+  padding: 1px 0 !important;
+
+  th, td {
+    font-size: 16px;
+    font-weight: bold !important;
+    padding: 1px 2px !important;
+  }
+}
+
+/* Barcode Simulation lines */
+.preview-barcode-placeholder {
+  .barcode-lines {
+    width: 150px;
+    height: 38px;
+    background: repeating-linear-gradient(
+      90deg,
+      #000,
+      #000 2px,
+      transparent 2px,
+      transparent 5px,
+      #000 5px,
+      #000 8px
+    );
+  }
+}
+
+/* ===== PRINT LAYOUT STYLE OVERRIDES ===== */
+@media print {
+  body, html, .print-layout-mode {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  
+  .container-fluid {
+    background: transparent !important;
+    min-height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .main-settings-card {
+    display: block !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  
+  .header-row,
+  .settings-left-pane,
+  .section-title {
+    display: none !important;
+  }
+
+  .settings-right-pane,
+  .col-12 {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .receipt-paper-sim {
+    border: none !important;
+    box-shadow: none !important;
+    width: 70mm !important;
+    max-width: 70mm !important;
+    margin: 0 auto !important;
+    padding: 4mm 2mm !important;
+    display: block !important;
+    box-sizing: border-box !important;
+    zoom: 1 !important;
+  }
+  .invoice-a4-sim {
+    border: none !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  @page {
+    margin: 0;
+  }
+}
+
+::ng-deep body.print-layout-mode {
+  .sidebar, .header, .c-header, .c-sidebar, app-header, app-sidebar, .app-sidebar, .app-header, .footer, c-sidebar, c-header, .c-sidebar-nav {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+  .wrapper {
+    padding-left: 0 !important;
+    padding-top: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    min-height: auto !important;
+  }
+  .body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+}
+
+.settings-back-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px !important;
+  border: 1.5px solid var(--border-color, #cbd5e1) !important;
+  background: var(--bg-secondary, #f8fafc) !important;
+  color: var(--text-primary, #1e293b) !important;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: var(--accent-color, #2563eb) !important;
+    border-color: var(--accent-color, #2563eb) !important;
+    color: #ffffff !important;
+    transform: translateX(-1px);
+  }
+}
+
+.bill-preview-host {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  transform-origin: top center;
+
+  .thermal-preview-paper {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10) !important;
+    border-radius: 2px !important;
+    border: none !important;
+  }
+}

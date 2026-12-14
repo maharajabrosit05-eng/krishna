@@ -1,0 +1,168 @@
+<div class="kot-matrix-card">
+  <div class="kot-matrix-header">
+    <div>
+      <h3 class="kot-title">KOT Multi-Kitchen Station Routing</h3>
+      <p class="kot-subtitle">Configure independent thermal printers, IP addresses, buzzer alerts, and auto-cut for each kitchen station.</p>
+    </div>
+    <div class="kot-actions">
+      <button class="btn-save-all" (click)="onSaveAll()" [disabled]="isSaving">
+        <span *ngIf="isSaving" class="spinner"></span>
+        <span *ngIf="!isSaving">💾</span> Save All Stations
+      </button>
+    </div>
+  </div>
+
+  <div class="kot-table-container">
+    <table class="kot-table">
+      <thead>
+        <tr>
+          <th>Kitchen Station</th>
+          <th>Interface Type</th>
+          <th>Network IP & Port / Driver</th>
+          <th>Paper Size</th>
+          <th>Buzzer</th>
+          <th>Auto Cut</th>
+          <th>Status</th>
+          <th class="text-center">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let s of stations; trackBy: trackByCode">
+          <tr>
+            <td class="station-name-cell">
+              <strong class="station-name-text">{{ s.kitchenName }}</strong>
+            </td>
+            <td>
+              <select class="form-select-sm" [(ngModel)]="s.connectionType">
+                <option *ngFor="let opt of interfaceOptions" [value]="opt">{{ opt }}</option>
+              </select>
+            </td>
+            <td>
+              <ng-container *ngIf="s.connectionType === 'Ethernet'">
+                <div class="ip-port-group">
+                  <input type="text" class="form-input-sm ip-field" placeholder="192.168.1.100" [(ngModel)]="s.ipAddress" />
+                  <span class="colon">:</span>
+                  <input type="number" class="form-input-sm port-field" placeholder="9100" [(ngModel)]="s.port" />
+                </div>
+              </ng-container>
+
+              <ng-container *ngIf="s.connectionType === 'Printer Driver'">
+                <select class="form-select-sm" [(ngModel)]="s.driverName">
+                  <option *ngIf="s.driverName && !printerList.includes(s.driverName)" [value]="s.driverName">{{ s.driverName }}</option>
+                  <option *ngFor="let p of printerList" [value]="p">{{ p }}</option>
+                </select>
+              </ng-container>
+
+              <ng-container *ngIf="s.connectionType === 'Bluetooth'">
+                <input type="text" class="form-input-sm" placeholder="BT Address / Name" [(ngModel)]="s.bluetoothAddress" />
+              </ng-container>
+            </td>
+            <td>
+              <select class="form-select-sm" [(ngModel)]="s.paperWidth">
+                <option *ngFor="let pw of paperWidthOptions" [value]="pw">{{ pw }}</option>
+              </select>
+            </td>
+            <td class="text-center">
+              <label class="toggle-switch">
+                <input type="checkbox" [(ngModel)]="s.buzzerEnabled" />
+                <span class="slider"></span>
+              </label>
+            </td>
+            <td class="text-center">
+              <label class="toggle-switch">
+                <input type="checkbox" [(ngModel)]="s.autoCut" (ngModelChange)="onAutoCutChange(s)" />
+                <span class="slider"></span>
+              </label>
+            </td>
+            <td>
+              <button type="button" 
+                      class="status-toggle-badge"
+                      [class.active]="s.status === 'A' || s.status === 'Active'" 
+                      [class.deactive]="s.status === 'D' || s.status === 'Inactive'"
+                      (click)="toggleStatus(s)"
+                      title="Click to toggle Active (A) / Deactive (D)">
+                <span class="status-dot"></span>
+                {{ (s.status === 'D' || s.status === 'Inactive') ? 'Deactive (D)' : 'Active (A)' }}
+              </button>
+            </td>
+            <td class="text-center">
+              <div class="action-btn-group">
+                <button class="btn-test-kot" (click)="onTestStation(s)" title="Print a test ticket to this kitchen station">
+                  ⚡ Test KOT
+                </button>
+                <button type="button" class="btn-toggle-drawer" (click)="toggleExpand(s)" [class.active]="s.isExpanded" title="Configure advanced hardware & cut commands">
+                  {{ s.isExpanded ? 'Hide ▲' : '⚙️ Advanced' }}
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Expandable Advanced Commands & Hardware Fine-Tuning Drawer (Per-Kitchen) -->
+          <tr *ngIf="s.isExpanded" class="advanced-drawer-row">
+            <td colspan="8" class="p-0">
+              <div class="advanced-card">
+                <div class="advanced-card-header">
+                  <div class="header-title">
+                    <svg class="header-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    <h4>Advanced Commands & Hardware Fine-Tuning</h4>
+                  </div>
+                </div>
+
+                <div class="advanced-card-body">
+                  <div class="drawer-grid">
+                    <!-- Start Feed Length -->
+                    <div class="drawer-field">
+                      <label class="drawer-label">Start Feed Length</label>
+                      <input type="number" min="0" max="15" class="form-input-sm" [(ngModel)]="s.startFeedLength" placeholder="0" />
+                    </div>
+
+                    <!-- End Feed Length -->
+                    <div class="drawer-field">
+                      <label class="drawer-label">End Feed Length</label>
+                      <input type="number" min="0" max="15" class="form-input-sm" [(ngModel)]="s.endFeedLength" placeholder="2" />
+                    </div>
+
+                    <!-- End Command (Cutter) -->
+                    <div class="drawer-field">
+                      <label class="drawer-label">End Command (Cutter)</label>
+                      <select class="form-select-sm" [(ngModel)]="s.endCommand" (ngModelChange)="onEndCommandChange(s)">
+                        <option *ngFor="let opt of endCommandOptions" [value]="opt.value">{{ opt.label }}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="drawer-row-bottom">
+                    <!-- Test Print Custom Note -->
+                    <div class="drawer-field note-field w-100">
+                      <label class="drawer-label">Test Print Custom Note</label>
+                      <input type="text" class="form-input-sm note-input" [(ngModel)]="s.testPrintText" placeholder="e.g. Counter #1 Thermal Test" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </ng-container>
+        <tr *ngIf="stations.length === 0">
+          <td colspan="8" class="empty-state py-4 text-center">
+            <div class="d-flex flex-column align-items-center justify-content-center gap-2 py-3">
+              <span style="font-size: 26px;">👨‍🍳</span>
+              <span style="font-size: 13.5px; font-weight: 600; color: #475569;">
+                No kitchens found in Kitchen Master for this branch.
+              </span>
+              <span style="font-size: 12px; color: #94a3b8;">
+                Add kitchen stations in Kitchen Master to configure KOT thermal routing.
+              </span>
+              <a routerLink="/masters/kitchen" class="btn btn-sm btn-primary mt-2" style="font-size: 12px; font-weight: 500; padding: 6px 14px; border-radius: 6px;">
+                + Add Kitchen in Kitchen Master
+              </a>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

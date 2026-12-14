@@ -1,0 +1,398 @@
+<div class="container-fluid px-4 py-3 sec-config-page">
+  <div class="card shadow-sm border-0 rounded-3 sec-card">
+
+    <!-- ── Page Header ──────────────────────────────────── -->
+    <div class="sec-header d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 p-3 border-bottom">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn sec-back-btn" routerLink="/settings" title="Back to Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <div>
+          <h4 class="mb-0 sec-page-title">Staff & Security Settings</h4>
+        </div>
+      </div>
+      <button type="button" class="btn sec-save-btn d-flex align-items-center justify-content-center gap-2"
+        [disabled]="saving" (click)="save()">
+        <svg *ngIf="!saving" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+          <polyline points="17 21 17 13 7 13 7 21" />
+          <polyline points="7 3 7 8 15 8" />
+        </svg>
+        <span class="spinner-border spinner-border-sm" *ngIf="saving"></span>
+        {{ saving ? 'Saving…' : 'Save Changes' }}
+      </button>
+    </div>
+
+    <!-- ── Loading ──────────────────────────────────────── -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-success" role="status"></div>
+      <p class="text-secondary mt-2 small">Loading configurations…</p>
+    </div>
+
+    <!-- ── Main Body ─────────────────────────────────────── -->
+    <div *ngIf="!loading" class="p-4 sec-body">
+      <form>
+        <div class="row g-4">
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 1 — User Roles & Permissions (C1)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="sec-section-card">
+              <!-- Section Header -->
+              <div class="sec-section-header d-flex align-items-center gap-2">
+                <div class="sec-section-icon roles-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="sec-section-title mb-0">User Roles & Permissions</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="sec-section-body">
+                <div class="row g-3">
+
+                  <!-- Cashier Max Discount -->
+                  <div class="col-md-6 col-12">
+                    <label class="sec-field-label d-block mb-1" for="cashierMaxDisc">Cashier Discount Limit<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control sec-input text-end" id="cashierMaxDisc"
+                        placeholder="5" min="0" max="100"
+                        [(ngModel)]="security.Cashier_Max_Discount_Pct" name="Cashier_Max_Discount_Pct"
+                        style="min-width:0;" />
+                      <span class="input-group-text sec-input-addon">%</span>
+                    </div>
+                  </div>
+
+                  <!-- Manager Max Discount -->
+                  <div class="col-md-6 col-12">
+                    <label class="sec-field-label d-block mb-1" for="managerMaxDisc">Manager Discount Limit<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control sec-input text-end" id="managerMaxDisc"
+                        placeholder="20" min="0" max="100"
+                        [(ngModel)]="security.Manager_Max_Discount_Pct" name="Manager_Max_Discount_Pct"
+                        style="min-width:0;" />
+                      <span class="input-group-text sec-input-addon">%</span>
+                    </div>
+                  </div>
+
+                  <!-- Admin toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="sec-toggle-row">
+                      <div>
+                        <span class="sec-field-label">Admin Full Access</span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input sec-toggle" type="checkbox" disabled checked
+                          [(ngModel)]="security.Admin_Full_Access" name="Admin_Full_Access"
+                          id="adminAccess" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Waiter toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="sec-toggle-row">
+                      <div>
+                        <span class="sec-field-label">Waiter View Orders Only<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input sec-toggle" type="checkbox"
+                          [(ngModel)]="security.Waiter_View_Only" name="Waiter_View_Only"
+                          id="waiterViewOnly" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Permissions Matrix Table -->
+                  <div class="col-12 mt-4">
+                    <label class="sec-field-label d-block mb-2">Role Permissions Matrix<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="table-responsive sec-matrix-wrapper border rounded-3">
+                      <table class="table table-hover align-middle mb-0 sec-matrix-table">
+                        <thead>
+                          <tr class="table-light">
+                            <th scope="col" style="min-width: 150px;">Operational Right</th>
+                            <th scope="col" class="text-center" style="width: 120px;">Cashier</th>
+                            <th scope="col" class="text-center" style="width: 120px;">Waiter</th>
+                            <th scope="col" class="text-center" style="width: 120px;">Manager</th>
+                            <th scope="col" class="text-center" style="width: 120px;">Admin</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>
+                              <span class="font-weight-600 d-block small">Can Void KOT</span>
+                            </td>
+                            <td class="text-center">
+                              <input class="form-check-input sec-checkbox" type="checkbox"
+                                [(ngModel)]="security.Void_KOT_Cashier" name="Void_KOT_Cashier" />
+                            </td>
+                            <td class="text-center">
+                              <input class="form-check-input sec-checkbox" type="checkbox"
+                                [(ngModel)]="security.Void_KOT_Waiter" name="Void_KOT_Waiter" />
+                            </td>
+                            <td class="text-center">
+                              <input class="form-check-input sec-checkbox" type="checkbox"
+                                [(ngModel)]="security.Void_KOT_Manager" name="Void_KOT_Manager" />
+                            </td>
+                            <td class="text-center">
+                              <input class="form-check-input sec-checkbox" type="checkbox" disabled checked
+                                [(ngModel)]="security.Void_KOT_Admin" name="Void_KOT_Admin" />
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <span class="font-weight-600 d-block small">Can Cancel Bill</span>
+                            </td>
+                            <td class="text-center">
+                              <input class="form-check-input sec-checkbox" type="checkbox"
+                                [(ngModel)]="security.Cancel_Bill_Cashier" name="Cancel_Bill_Cashier" />
+                            </td>
+                            <td class="text-center">
+                              <input class="form-check-input sec-checkbox" type="checkbox"
+                                [(ngModel)]="security.Cancel_Bill_Waiter" name="Cancel_Bill_Waiter" />
+                            </td>
+                            <td class="text-center">
+                              <input class="form-check-input sec-checkbox" type="checkbox"
+                                [(ngModel)]="security.Cancel_Bill_Manager" name="Cancel_Bill_Manager" />
+                            </td>
+                            <td class="text-center">
+                              <input class="form-check-input sec-checkbox" type="checkbox" disabled checked
+                                [(ngModel)]="security.Cancel_Bill_Admin" name="Cancel_Bill_Admin" />
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <span class="font-weight-600 d-block small">Can Access Reports</span>
+                            </td>
+                            <td class="text-center">
+                              <input class="form-check-input sec-checkbox" type="checkbox"
+                                [(ngModel)]="security.Access_Reports_Cashier" name="Access_Reports_Cashier" />
+                            </td>
+                            <td class="text-center">
+                              <input class="form-check-input sec-checkbox" type="checkbox"
+                                [(ngModel)]="security.Access_Reports_Waiter" name="Access_Reports_Waiter" />
+                            </td>
+                            <td class="text-center">
+                              <input class="form-check-input sec-checkbox" type="checkbox"
+                                [(ngModel)]="security.Access_Reports_Manager" name="Access_Reports_Manager" />
+                            </td>
+                            <td class="text-center">
+                              <input class="form-check-input sec-checkbox" type="checkbox" disabled checked
+                                [(ngModel)]="security.Access_Reports_Admin" name="Access_Reports_Admin" />
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 2 — Session & Security (C2)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="sec-section-card">
+              <!-- Section Header -->
+              <div class="sec-section-header d-flex align-items-center gap-2">
+                <div class="sec-section-icon session-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="sec-section-title mb-0">Session & Security</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="sec-section-body">
+                <div class="row g-3">
+
+                  <!-- Manager PIN toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="sec-toggle-row">
+                      <div>
+                        <span class="sec-field-label">Manager PIN verification for sensitive actions<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input sec-toggle" type="checkbox"
+                          [(ngModel)]="security.Require_Manager_PIN" name="Require_Manager_PIN"
+                          id="requirePIN" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Override price toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="sec-toggle-row">
+                      <div>
+                        <span class="sec-field-label">Override Price Needs Manager Approval<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input sec-toggle" type="checkbox"
+                          [(ngModel)]="security.Override_Price_Needs_Approval" name="Override_Price_Needs_Approval"
+                          id="overridePriceApproval" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Day-end closing toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="sec-toggle-row">
+                      <div>
+                        <span class="sec-field-label">Enforce Day-End Closing Procedure<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input sec-toggle" type="checkbox"
+                          [(ngModel)]="security.Day_End_Closing_Procedure" name="Day_End_Closing_Procedure"
+                          id="dayEndProcedure" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Cancellation reason toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="sec-toggle-row">
+                      <div>
+                        <span class="sec-field-label">Require Reason for KOT/Bill Cancellation<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input sec-toggle" type="checkbox"
+                          [(ngModel)]="security.Require_Reason_For_Cancellation" name="Require_Reason_For_Cancellation"
+                          id="requireReasonCancel" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Auto logout duration -->
+                  <div class="col-md-6 col-12">
+                    <label class="sec-field-label d-block mb-1" for="autoLogoutMinutes">Auto Logout After Inactivity<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control sec-input text-end" id="autoLogoutMinutes"
+                        placeholder="30" min="1" max="1440"
+                        [(ngModel)]="security.Auto_Logout_Minutes" name="Auto_Logout_Minutes"
+                        style="min-width:0;" />
+                      <span class="input-group-text sec-input-addon">minutes</span>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 3 — Shift Management (C3)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="sec-section-card">
+              <!-- Section Header -->
+              <div class="sec-section-header d-flex align-items-center gap-2">
+                <div class="sec-section-icon shift-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="sec-section-title mb-0">Shift Management</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="sec-section-body">
+                <div class="row g-3">
+
+                  <!-- Cash drawer reconciliation toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="sec-toggle-row">
+                      <div>
+                        <span class="sec-field-label">Cash Drawer Reconciliation at Shift End<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input sec-toggle" type="checkbox"
+                          [(ngModel)]="security.Cash_Drawer_Reconciliation" name="Cash_Drawer_Reconciliation"
+                          id="cashDrawerReconciliation" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Sales report per shift toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="sec-toggle-row">
+                      <div>
+                        <span class="sec-field-label">Generate Sales Report per Shift<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input sec-toggle" type="checkbox"
+                          [(ngModel)]="security.Sales_Report_Per_Shift" name="Sales_Report_Per_Shift"
+                          id="salesReportShift" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Petty Cash tracking toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="sec-toggle-row">
+                      <div>
+                        <span class="sec-field-label">Petty Cash Tracking per Shift<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input sec-toggle" type="checkbox"
+                          [(ngModel)]="security.Petty_Cash_Tracking" name="Petty_Cash_Tracking"
+                          id="pettyCashTracking" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Shift schedules configuration checkbox list -->
+                  <div class="col-md-6 col-12">
+                    <label class="sec-field-label d-block mb-2">Active Shift Hours Schedules<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="d-flex flex-wrap gap-3 mt-1">
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input sec-checkbox" type="checkbox" id="shiftMorning"
+                          [(ngModel)]="security.Shift_Morning_Active" name="Shift_Morning_Active" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="shiftMorning">Morning</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input sec-checkbox" type="checkbox" id="shiftEvening"
+                          [(ngModel)]="security.Shift_Evening_Active" name="Shift_Evening_Active" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="shiftEvening">Evening</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input sec-checkbox" type="checkbox" id="shiftNight"
+                          [(ngModel)]="security.Shift_Night_Active" name="Shift_Night_Active" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="shiftNight">Night</label>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /row -->
+      </form>
+    </div><!-- /body -->
+  </div><!-- /card -->
+</div>

@@ -1,0 +1,830 @@
+<!-- ══════════════════════════════════════════════════════════════════════════
+     THERMAL DESIGNER — Left pane (Settings & Controls)
+     Exact Billman match: Business Templates → Style Presets → Store Header
+     → Logo → Item Table → Columns → Totals → Footer & UPI QR
+     ══════════════════════════════════════════════════════════════════════════ -->
+
+<!-- ── SECTION: Receipt Templates (Business Templates) ── -->
+<div class="ps-section">
+  <div class="ps-section-hdr" (click)="toggleSection('templates')">
+    <span class="ps-section-icon">☰</span>
+    <span>Receipt Templates: {{ layout.paperSize }} Roll</span>
+    <span class="ps-hint-icon" title="Billman-style business templates for quick setup">ⓘ</span>
+    <button class="ps-create-btn" (click)="$event.stopPropagation(); createNewDesign()">
+      ✦ Create your own design <span class="ps-badge">NEW</span>
+    </button>
+    <span class="ps-chevron" [class.open]="openSections['templates']">▾</span>
+  </div>
+
+  @if (openSections['templates']) {
+    <div class="ps-section-body">
+      <!-- Restaurant Business Template Card -->
+      <div class="ps-template-cards">
+        @for (tmpl of businessTemplates; track tmpl.id) {
+          <div class="ps-template-card"
+               [class.selected]="layout.businessTemplate === tmpl.id"
+               (click)="selectBusinessTemplate(tmpl.id)">
+            <div class="ps-template-preview">
+              <!-- Mini receipt preview thumbnail -->
+              <div class="tmpl-mini-receipt">
+                <div class="tmpl-mini-hdr">{{ tmpl.title.substring(0,10) }}</div>
+                <div class="tmpl-mini-row"></div>
+                <div class="tmpl-mini-row short"></div>
+                <div class="tmpl-mini-divider"></div>
+                <div class="tmpl-mini-total"></div>
+              </div>
+            </div>
+            <div class="ps-template-info">
+              <div class="ps-template-name">{{ tmpl.title }}</div>
+              <div class="ps-template-desc">{{ tmpl.subtitle }}</div>
+              @if (tmpl.badge) {
+                <span class="ps-template-badge">{{ tmpl.badge }}</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<!-- ── SECTION: Thermal Receipt Design (Style Presets) ── -->
+<div class="ps-section">
+  <div class="ps-section-hdr" (click)="toggleSection('styles')">
+    <span class="ps-section-icon">☰</span>
+    <span>Thermal Receipt Design</span>
+    <span class="ps-hint-icon" title="Choose the overall visual style of the thermal receipt">ⓘ</span>
+    <span class="ps-chevron" [class.open]="openSections['styles']">▾</span>
+  </div>
+
+  @if (openSections['styles']) {
+    <div class="ps-section-body">
+      <div class="ps-presets-grid">
+        @for (preset of stylePresets; track preset.id) {
+          <div class="ps-preset-card"
+               [class.selected]="layout.stylePreset === preset.id"
+               (click)="selectStylePreset(preset.id)">
+            <div class="ps-preset-mini-divider">{{ getPresetDividerSample(preset.divider) }}</div>
+            <div class="ps-preset-name">{{ preset.name }}</div>
+            <div class="ps-preset-desc">{{ preset.desc }}</div>
+          </div>
+        }
+      </div>
+
+      <!-- Typography & Font Controls (Exact Billman) -->
+      <div class="ps-typography-controls mt-4">
+        <!-- Row 1: Font Size (Volume Slider) & Font Weight with Clickable Tick Points -->
+        <div class="ps-typo-grid">
+          <!-- Font Size Column -->
+          <div class="ps-typo-col">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="ps-label mb-0">
+                <span class="typo-icon">T</span> Font Size
+              </span>
+              <span class="ps-slider-val-badge">
+                {{ fontSizeDisplay }}
+              </span>
+            </div>
+            <input type="range" class="ps-range"
+                   min="9" max="18" step="0.5"
+                   [value]="currentFontSizePx"
+                   (input)="onFontSizeSliderChange($event)" />
+          </div>
+
+          <!-- Font Weight Column -->
+          <div class="ps-typo-col">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="ps-label mb-0">
+                <span class="typo-icon">T</span> Font Weight
+                <span class="ps-hint-icon" title="Overall boldness of thermal receipt font (5 Levels: Light to Heavy)">ⓘ</span>
+              </span>
+              <span class="ps-slider-val-badge">
+                {{ fontWeightDisplay }}
+              </span>
+            </div>
+            <input type="range" class="ps-range"
+                   min="1" max="5" step="1"
+                   [value]="currentFontWeightStep"
+                   (input)="onFontWeightSliderChange($event)" />
+          </div>
+        </div>
+
+        <!-- Row 2: Font Style (Left) & Font Family (Right) - Perfect 2-Column Alignment -->
+        <div class="ps-typo-grid mt-3">
+          <div class="ps-typo-col">
+            <span class="ps-label mb-1">
+              <span class="typo-icon">T</span> Font Style <span class="ps-hint-icon" title="Spacing and letter proportion">ⓘ</span>
+            </span>
+            <div class="ps-seg-btns">
+              <button class="ps-seg"
+                      [class.active]="layout.typography?.fontStyle === 'standard' || !layout.typography?.fontStyle"
+                      (click)="updateTypography('fontStyle', 'standard')">Standard</button>
+              <button class="ps-seg"
+                      [class.active]="layout.typography?.fontStyle === 'small_wide'"
+                      (click)="updateTypography('fontStyle', 'small_wide')">Small &amp; wide</button>
+              <button class="ps-seg"
+                      [class.active]="layout.typography?.fontStyle === 'big_print'"
+                      (click)="updateTypography('fontStyle', 'big_print')">Big print</button>
+              <button class="ps-seg"
+                      [class.active]="layout.typography?.fontStyle === 'typewriter'"
+                      (click)="updateTypography('fontStyle', 'typewriter')">Typewriter</button>
+            </div>
+          </div>
+
+          <div class="ps-typo-col">
+            <span class="ps-label mb-1">
+              <span class="typo-icon">T</span> Font Family <span class="ps-hint-icon" title="22 top thermal monospace and receipt fonts">ⓘ</span>
+            </span>
+            <select class="ps-select w-100"
+                    [ngModel]="layout.typography?.fontFamily || 'native'"
+                    (ngModelChange)="updateTypography('fontFamily', $event)">
+              @for (f of fontFamilies; track f.id) {
+                <option [value]="f.id">{{ f.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <!-- Row 4: Narrow image prints checkbox -->
+        <label class="ps-checkbox-row mt-3">
+          <input type="checkbox"
+                 [ngModel]="layout.typography?.narrowImagePrints || false"
+                 (ngModelChange)="updateTypography('narrowImagePrints', $event)" />
+          <span>Narrow image prints (older printers) <span class="ps-hint-icon" title="Scales graphics slightly down for 58mm / older thermal heads">ⓘ</span></span>
+        </label>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- ── SECTION: Store Header (Read-Only from Branch Master, Drag & Drop + 1/0 Toggle) ── -->
+<div class="ps-section">
+  <div class="ps-section-hdr" (click)="toggleSection('storeHeader')">
+    <span class="ps-section-icon">☰</span>
+    <span>Store Header (Branch Master)</span>
+    <span class="ps-hint-icon" title="Values come live from Branch Master (Read-Only). Only 1/0 print toggles and order save in template.">ⓘ</span>
+    <span class="ps-chevron" [class.open]="openSections['storeHeader']">▾</span>
+  </div>
+
+  @if (openSections['storeHeader']) {
+    <div class="ps-section-body">
+      <div class="ps-bh-topbar">
+        <span class="ps-bh-info">
+          <span class="badge-readonly">READ-ONLY</span>
+          <span>Drag to reorder (Center Aligned) • Empty / NULL fields auto-disabled</span>
+        </span>
+        <div class="ps-pill-group">
+          <span class="ps-pill-label">Phone Label</span>
+          @for (lbl of phoneLabelOptions; track lbl) {
+            <button type="button"
+                    class="ps-micro-pill"
+                    [class.active]="layout.header?.phoneLabel === lbl"
+                    (click)="updateHeader('phoneLabel', lbl)">{{ lbl }}</button>
+          }
+        </div>
+      </div>
+
+      <div cdkDropList (cdkDropListDropped)="dropBranchHeaderField($event)" class="ps-column-list mt-2">
+        @for (row of branchHeaderRows; track trackByHeaderFieldId($index, row); let i = $index) {
+          <div class="ps-column-row ps-bh-row"
+               [class.fixed-col]="row.isFooter"
+               [class.is-empty]="!row.hasData"
+               cdkDrag
+               [cdkDragDisabled]="!!row.isFooter">
+            <!-- Drag handle -->
+            @if (!row.isFooter) {
+              <span class="ps-drag-handle" cdkDragHandle title="Drag to reorder">⠿</span>
+            } @else {
+              <span class="ps-drag-placeholder" title="Bottom Footer position">🔒</span>
+            }
+
+            <!-- Order number -->
+            <span class="ps-col-num" [class.dimmed]="!row.hasData">{{ i + 1 }}</span>
+
+            <!-- Field name + Section tag + Read-only Branch Master Value -->
+            <div class="ps-bh-meta">
+              <div class="ps-bh-title-line">
+                <span class="ps-col-name">{{ row.label }}</span>
+                <span class="ps-bh-sec-badge">{{ row.sectionLabel }}</span>
+              </div>
+              @if (row.hasData) {
+                <div class="ps-bh-val" [title]="row.rawValue">{{ row.rawValue }}</div>
+              } @else {
+                <div class="ps-bh-empty">No data in Branch Master (NULL)</div>
+              }
+            </div>
+
+            <!-- Toggle 1 / 0 (Auto disabled if NULL in DB) -->
+            @if (row.hasData) {
+              <button type="button"
+                      class="ps-col-toggle"
+                      [class.on]="row.enabled === 1"
+                      (click)="toggleBranchHeaderField(row)">
+                {{ row.enabled === 1 ? 'On ✓' : 'Off' }}
+              </button>
+            } @else {
+              <button type="button"
+                      class="ps-col-toggle disabled"
+                      disabled
+                      title="Add value in Branch Master to enable">
+                Empty
+              </button>
+            }
+
+            <!-- Up/Down arrows -->
+            @if (!row.isFooter) {
+              <div class="ps-col-arrows">
+                <button type="button" class="ps-arrow" (click)="moveBranchHeaderField(i, -1)" title="Move up">▲</button>
+                <button type="button" class="ps-arrow" (click)="moveBranchHeaderField(i, 1)" title="Move down">▼</button>
+              </div>
+            } @else {
+              <span class="ps-col-badge always-last">Footer</span>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="ps-label mt-2" style="font-weight:400; font-size:11px;">
+        Details : Masters → Branch Master → Edit Branch.
+      </div>
+    </div>
+  }
+</div>
+
+<!-- ── SECTION: Store Logo ── -->
+<div class="ps-section">
+  <div class="ps-section-hdr" (click)="toggleSection('logo')">
+    <span class="ps-section-icon">☰</span>
+    <span>Store Logo</span>
+    <span class="ps-chevron" [class.open]="openSections['logo']">▾</span>
+  </div>
+
+  @if (openSections['logo']) {
+    <div class="ps-section-body">
+      <!-- Logo Upload Zone -->
+      <div class="ps-logo-upload-area">
+        @if ((layout.logo.dataUrl || layout.logo.logoUrl) && ((layout.logo.dataUrl || layout.logo.logoUrl)!.length > 10)) {
+          <div class="ps-logo-preview-wrap">
+            <img [src]="layout.logo.dataUrl || layout.logo.logoUrl" class="ps-logo-thumb" alt="Logo" />
+            <div class="ps-logo-actions">
+              <label class="ps-btn ps-btn-secondary ps-btn-sm" [class.disabled]="isUploadingLogo">
+                <span>{{ isUploadingLogo ? '⏳ Uploading...' : '🔄 Change Logo' }}</span>
+                <input type="file" class="ps-hidden-file" accept="image/png,image/jpeg,image/bmp,image/webp"
+                       [disabled]="isUploadingLogo"
+                       (change)="onLogoFileSelected($event)" />
+              </label>
+              <button class="ps-btn ps-btn-danger ps-btn-sm" [disabled]="isUploadingLogo" (click)="removeLogo()">Remove</button>
+            </div>
+          </div>
+        } @else {
+          <label class="ps-logo-dropzone" [class.disabled]="isUploadingLogo">
+            <span class="ps-logo-drop-icon">🖼</span>
+            <span>{{ isUploadingLogo ? 'Uploading to Cloudflare R2...' : 'Drop a PNG / JPG here or' }}</span>
+            <span class="ps-btn ps-btn-primary ps-btn-sm">{{ isUploadingLogo ? 'Please wait...' : 'Upload Logo' }}</span>
+            <input type="file" class="ps-hidden-file" accept="image/png,image/jpeg,image/bmp,image/webp"
+                   [disabled]="isUploadingLogo"
+                   (change)="onLogoFileSelected($event)" />
+          </label>
+        }
+        <label class="ps-checkbox-row">
+          <input type="checkbox" [ngModel]="layout.logo.enabled"
+                 (ngModelChange)="updateLogo('enabled', $event)" />
+          <span>Print logo on receipts</span>
+        </label>
+      </div>
+
+      <!-- Size sliders -->
+      @if (layout.logo.enabled) {
+        <div class="ps-slider-group">
+          <!-- Size: Width (Left) & Height (Right) in 2-Column Grid -->
+          <div class="ps-slider-row mb-1">
+            <span class="ps-slider-label">Size <span class="ps-hint-icon" title="Logo size as percentage of paper width and aspect proportion">ⓘ</span></span>
+            <button class="ps-reset-link" (click)="resetLogoSize()">↺ Reset</button>
+          </div>
+
+          <div class="ps-slider-grid-2col">
+            <!-- Left: Width -->
+            <div class="ps-slider-grid-item">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="ps-slider-sublabel">Width</span>
+                <span class="ps-slider-mini-badge">
+                  {{ layout.logo.widthPercent }}%
+                </span>
+              </div>
+              <input type="range" class="ps-range" min="15" max="100" step="5"
+                     [value]="layout.logo.widthPercent"
+                     (input)="updateLogo('widthPercent', +$any($event.target).value)" />
+            </div>
+
+            <!-- Right: Height -->
+            <div class="ps-slider-grid-item">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="ps-slider-sublabel">Height</span>
+                <span class="ps-slider-mini-badge">
+                  {{ layout.logo.heightPercent }}%
+                </span>
+              </div>
+              <input type="range" class="ps-range" min="20" max="200" step="5"
+                     [value]="layout.logo.heightPercent"
+                     (input)="updateLogo('heightPercent', +$any($event.target).value)" />
+            </div>
+          </div>
+
+          <!-- Position / Alignment & Shop Details Beside Logo Side-by-Side -->
+          <div class="ps-slider-row mt-3">
+            <span class="ps-slider-label">Position <span class="ps-hint-icon" title="Horizontal alignment of logo on receipt">ⓘ</span></span>
+          </div>
+
+          <div class="ps-position-grid-2col">
+            <!-- Left: Align Segmented Buttons -->
+            <div class="ps-align-col">
+              <span class="ps-slider-sublabel mb-1 d-block">Align</span>
+              <div class="ps-seg-btns">
+                @for (align of ['left','center','right']; track align) {
+                  <button class="ps-seg"
+                          [class.active]="layout.logo.alignment === align"
+                          (click)="onLogoAlignChange(align)">
+                    {{ align === 'left' ? '⇤ Left' : align === 'center' ? '↔ Centre' : 'Right ⇥' }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Right: Shop details beside logo Checkbox -->
+            <div class="ps-beside-col">
+              <label class="ps-checkbox-row mb-0" [class.disabled-row]="layout.logo.alignment === 'center'">
+                <input type="checkbox"
+                       [disabled]="layout.logo.alignment === 'center'"
+                       [ngModel]="layout.logo.detailsBesideLogo"
+                       (ngModelChange)="updateLogo('detailsBesideLogo', $event)" />
+                <div class="d-flex flex-column">
+                  <span class="font-semibold text-sm">Shop details beside the logo</span>
+                  <span class="ps-muted text-xs">
+                    @if (layout.logo.alignment === 'center') {
+                      (Choose Left or Right above to use this)
+                    } @else if (layout.logo.alignment === 'left') {
+                      Details print to the right of logo
+                    } @else {
+                      Details print to the left of logo
+                    }
+                  </span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Nudge across -->
+          <div class="ps-slider-item mt-2">
+            <span class="ps-slider-sublabel">Nudge across <span class="ps-hint-icon" title="Fine adjustment in mm to align logo precisely with paper roll margin">ⓘ</span></span>
+            <input type="range" class="ps-range" min="-10" max="15" step="1"
+                   [ngModel]="layout.logo.nudgeMm"
+                   (ngModelChange)="updateLogo('nudgeMm', $event)" />
+            <span class="ps-range-val">{{ layout.logo.nudgeMm > 0 ? '+' : '' }}{{ layout.logo.nudgeMm }} mm</span>
+          </div>
+          <div class="ps-range-limits"><span>-10mm</span><span>+15mm</span></div>
+
+          <!-- Space above & Space below 2-Column Grid -->
+          <div class="ps-slider-grid-2col mt-2">
+            <!-- Left: Space above -->
+            <div class="ps-slider-grid-item">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="ps-slider-sublabel">Space above</span>
+                <span class="ps-slider-mini-badge">{{ layout.logo.spaceAbove }} {{ layout.logo.spaceAbove === 1 ? 'line' : 'lines' }}</span>
+              </div>
+              <input type="range" class="ps-range w-100" min="0" max="10" step="1"
+                     [ngModel]="layout.logo.spaceAbove"
+                     (ngModelChange)="updateLogo('spaceAbove', $event)" />
+              <div class="ps-range-limits"><span>0 lines</span><span>10 lines</span></div>
+            </div>
+
+            <!-- Right: Space below -->
+            <div class="ps-slider-grid-item">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="ps-slider-sublabel">Space below</span>
+                <span class="ps-slider-mini-badge">{{ layout.logo.spaceBelow }} {{ layout.logo.spaceBelow === 1 ? 'line' : 'lines' }}</span>
+              </div>
+              <input type="range" class="ps-range w-100" min="0" max="10" step="1"
+                     [ngModel]="layout.logo.spaceBelow"
+                     (ngModelChange)="updateLogo('spaceBelow', $event)" />
+              <div class="ps-range-limits"><span>0 lines</span><span>10 lines</span></div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- ── SECTION: Bill Info & Meta Details (Drag & Drop + Slots) ── -->
+<div class="ps-section">
+  <div class="ps-section-hdr" (click)="toggleSection('metaFields')">
+    <span class="ps-section-icon">☰</span>
+    <span>Bill Info &amp; Order Details</span>
+    <span class="ps-chevron" [class.open]="openSections['metaFields']">▾</span>
+  </div>
+
+  @if (openSections['metaFields']) {
+    <div class="ps-section-body">
+      <div cdkDropList (cdkDropListDropped)="dropMetaField($event)" class="ps-column-list">
+        @for (field of layout.metaFields; track field.id; let i = $index) {
+          @if (field.id !== 'captain' && field.id !== 'outstanding') {
+          <div class="ps-column-row"
+               [class.fixed-col]="field.isFixed"
+               cdkDrag
+               [cdkDragDisabled]="field.isFixed">
+            <!-- Drag handle -->
+            @if (!field.isFixed) {
+              <span class="ps-drag-handle" cdkDragHandle title="Drag to reorder">⠿</span>
+            } @else {
+              <span class="ps-drag-placeholder">🔒</span>
+            }
+
+            <!-- Order number -->
+            @if (!field.isFixed) {
+              <span class="ps-col-num">{{ i }}</span>
+            }
+
+            <!-- Field label -->
+            <span class="ps-col-name">{{ field.label }}</span>
+
+            <!-- Slot selector: Left / Right -->
+            <div class="ps-slot-toggle-group">
+              <button type="button"
+                      class="ps-slot-btn"
+                      [class.active]="field.slot === 'left'"
+                      (click)="setMetaFieldSlot(field, 'left')"
+                      title="Print on the Left side">
+                Left
+              </button>
+              <button type="button"
+                      class="ps-slot-btn"
+                      [class.active]="field.slot === 'right'"
+                      (click)="setMetaFieldSlot(field, 'right')"
+                      title="Print on the Right side">
+                Right
+              </button>
+            </div>
+
+            <!-- Status / Toggle ON/OFF -->
+            @if (field.isFixed) {
+              <span class="ps-col-badge always-first">Always first</span>
+            } @else {
+              <button class="ps-col-toggle"
+                      [class.on]="field.enabled"
+                      (click)="toggleMetaField(field)">
+                {{ field.enabled ? 'On ✓' : 'Off' }}
+              </button>
+            }
+
+            <!-- Up/Down arrows -->
+            @if (!field.isFixed) {
+              <div class="ps-col-arrows">
+                <button class="ps-arrow" (click)="moveMetaFieldUp(i)" title="Move up">▲</button>
+                <button class="ps-arrow" (click)="moveMetaFieldDown(i)" title="Move down">▼</button>
+              </div>
+            }
+          </div>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<!-- ── SECTION: Item Table Options ── -->
+<div class="ps-section">
+  <div class="ps-section-hdr" (click)="toggleSection('itemTable')">
+    <span class="ps-section-icon">☰</span>
+    <span>Item Table Options</span>
+    <span class="ps-chevron" [class.open]="openSections['itemTable']">▾</span>
+  </div>
+
+  @if (openSections['itemTable']) {
+    <div class="ps-section-body">
+      <!-- Column Font Weights -->
+      <div class="ps-col-font-table">
+        @for (colKey of ['Rate','MRP','Discount','Tax','Amount']; track colKey) {
+          <div class="ps-col-font-row">
+            <span class="ps-col-font-label">{{ colKey }}</span>
+            <div class="ps-seg-btns">
+              @for (opt of fontOptions; track opt.value) {
+                <button class="ps-seg"
+                        [class.active]="getColFont(colKey) === opt.value"
+                        (click)="setColFont(colKey, opt.value)">
+                  {{ opt.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Item row size -->
+      <div class="ps-field-row mt-3">
+        <span class="ps-label">
+          ITEM ROW SIZE <span class="ps-hint-icon" title="Controls row height and padding for item lines">ⓘ</span>
+        </span>
+        <div class="ps-seg-btns">
+          @for (s of rowSizeOptions; track s) {
+            <button class="ps-seg"
+                    [class.active]="layout.items.rowSize === s"
+                    (click)="updateItems('rowSize', s)">
+              {{ s === 'extralarge' ? 'Extra large' : (s | titlecase) }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Long item names -->
+      <div class="ps-field-row mt-3">
+        <span class="ps-label">
+          LONG ITEM NAMES <span class="ps-hint-icon" title="How to handle item names that exceed column width">ⓘ</span>
+        </span>
+        <div class="ps-seg-btns">
+          @for (opt of longNameOptions; track opt.value) {
+            <button class="ps-seg"
+                    [class.active]="layout.items.longItemNames === opt.value"
+                    (click)="updateItems('longItemNames', opt.value)">
+              {{ opt.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Checkboxes -->
+      <label class="ps-checkbox-row mt-3">
+        <input type="checkbox" [ngModel]="layout.items.boldHeaders"
+               (ngModelChange)="updateItems('boldHeaders', $event)" />
+        <span>Bold headers <span class="ps-hint-icon" title="Print column headers in bold">ⓘ</span></span>
+      </label>
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.items.showUnitWithQty"
+               (ngModelChange)="updateItems('showUnitWithQty', $event)" />
+        <span>Show unit with quantity <span class="ps-hint-icon" title='Prints unit e.g. "2 pcs" instead of just "2"'>ⓘ</span></span>
+      </label>
+
+      <!-- Space between items -->
+      <div class="ps-field-row mt-3">
+        <span class="ps-label">
+          SPACE BETWEEN ITEMS <span class="ps-hint-icon" title="Vertical spacing between item rows">ⓘ</span>
+        </span>
+        <div class="ps-seg-btns">
+          @for (s of spacingOptions; track s) {
+            <button class="ps-seg"
+                    [class.active]="layout.items.spaceBetweenItems === s"
+                    (click)="updateItems('spaceBetweenItems', s)">
+              {{ s | titlecase }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- ── SECTION: Column Order (Drag & Drop) ── -->
+<div class="ps-section">
+  <div class="ps-section-hdr" (click)="toggleSection('columns')">
+    <span class="ps-section-icon">☰</span>
+    <span>Column Order &amp; Visibility</span>
+    <span class="ps-chevron" [class.open]="openSections['columns']">▾</span>
+  </div>
+
+  @if (openSections['columns']) {
+    <div class="ps-section-body">
+      <div cdkDropList (cdkDropListDropped)="dropColumn($event)" class="ps-column-list">
+        @for (col of layout.items.columns; track col.id; let i = $index) {
+          <div class="ps-column-row"
+               [class.fixed-col]="col.isFixed"
+               cdkDrag
+               [cdkDragDisabled]="col.isFixed">
+            <!-- Drag handle -->
+            @if (!col.isFixed) {
+              <span class="ps-drag-handle" cdkDragHandle title="Drag to reorder">⠿</span>
+            } @else {
+              <span class="ps-drag-placeholder">🔒</span>
+            }
+
+            <!-- Order number (only for movable cols) -->
+            @if (!col.isFixed) {
+              <span class="ps-col-num">{{ i }}</span>
+            }
+
+            <!-- Col name -->
+            <span class="ps-col-name">{{ col.label }}</span>
+
+            <!-- Status label -->
+            @if (col.isFixed && col.fixedPosition === 'first') {
+              <span class="ps-col-badge always-first">Always first</span>
+            } @else if (col.isFixed && col.fixedPosition === 'last') {
+              <span class="ps-col-badge always-last">Always last</span>
+            } @else if (col.id === 'qty') {
+              <span class="ps-col-badge always-printed">Always printed</span>
+            } @else {
+              <!-- Toggle ON/OFF -->
+              <button class="ps-col-toggle"
+                      [class.on]="col.enabled"
+                      (click)="toggleColumn(col)">
+                {{ col.enabled ? 'On ✓' : 'Off' }}
+              </button>
+            }
+
+            <!-- Up/Down arrows for non-fixed, non-qty cols -->
+            @if (!col.isFixed && col.id !== 'qty') {
+              <div class="ps-col-arrows">
+                <button class="ps-arrow" (click)="moveColumnUp(i)" title="Move up">▲</button>
+                <button class="ps-arrow" (click)="moveColumnDown(i)" title="Move down">▼</button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<!-- ── SECTION: Totals ── -->
+<div class="ps-section">
+  <div class="ps-section-hdr" (click)="toggleSection('totals')">
+    <span class="ps-section-icon">☰</span>
+    <span>Totals &amp; Summary</span>
+    <span class="ps-chevron" [class.open]="openSections['totals']">▾</span>
+  </div>
+
+  @if (openSections['totals']) {
+    <div class="ps-section-body ps-totals-grid">
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.totals.showTotalItems"
+               (ngModelChange)="updateTotals('showTotalItems', $event)" />
+        <span>Total Items count</span>
+      </label>
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.totals.showTotalQty"
+               (ngModelChange)="updateTotals('showTotalQty', $event)" />
+        <span>Total Qty</span>
+      </label>
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.totals.showItemDiscount"
+               (ngModelChange)="updateTotals('showItemDiscount', $event)" />
+        <span>Item Discount line</span>
+      </label>
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.totals.showRoundOff"
+               (ngModelChange)="updateTotals('showRoundOff', $event)" />
+        <span>Round Off</span>
+      </label>
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.totals.showSavingsBadge"
+               (ngModelChange)="updateTotals('showSavingsBadge', $event)" />
+        <span>You Saved badge</span>
+      </label>
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.totals.showAmountInWords"
+               (ngModelChange)="updateTotals('showAmountInWords', $event)" />
+        <span>Amount in Words</span>
+      </label>
+      <!-- ✅ FIX: Added Tax Breakdown (CGST/SGST) toggle -->
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="$any(layout.totals).showTaxBreakdown !== false"
+               (ngModelChange)="updateTotals('showTaxBreakdown', $event)" />
+        <span>Tax Breakdown (CGST/SGST)</span>
+      </label>
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.totals.showPaymentBreakdown"
+               (ngModelChange)="updateTotals('showPaymentBreakdown', $event)" />
+        <span>Payment Breakdown</span>
+      </label>
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.totals.showOldBalance"
+               (ngModelChange)="updateTotals('showOldBalance', $event)" />
+        <span>Old Balance</span>
+      </label>
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.totals.showTotalDue"
+               (ngModelChange)="updateTotals('showTotalDue', $event)" />
+        <span>Total Due</span>
+      </label>
+    </div>
+  }
+</div>
+
+<!-- ── SECTION: Footer & UPI QR ── -->
+<div class="ps-section">
+  <div class="ps-section-hdr" (click)="toggleSection('footer')">
+    <span class="ps-section-icon">☰</span>
+    <span>Footer &amp; UPI QR</span>
+    <span class="ps-chevron" [class.open]="openSections['footer']">▾</span>
+  </div>
+
+  @if (openSections['footer']) {
+    <div class="ps-section-body">
+      <!-- UPI QR toggle -->
+      <div class="ps-toggle-row">
+        <span class="ps-toggle-label">
+          Dynamic QR Code
+          <span class="ps-hint-icon" title="Generates live QR code from UPI ID and bill amount">ⓘ</span>
+        </span>
+        <label class="ps-switch">
+          <input type="checkbox" [ngModel]="layout.footer.showUpiQr"
+                 (ngModelChange)="updateFooter('showUpiQr', $event)" />
+          <span class="ps-switch-slider"></span>
+        </label>
+      </div>
+
+      @if (layout.footer.showUpiQr) {
+        <div class="ps-upi-fields">
+          <div class="ps-field-group">
+            <label class="ps-label">UPI ID</label>
+            <input class="ps-input" type="text" [ngModel]="layout.footer.upiId"
+                   (ngModelChange)="updateFooter('upiId', $event)"
+                   placeholder="yourshop@upi" />
+          </div>
+          <div class="ps-field-group">
+            <label class="ps-label">Payee Name</label>
+            <input class="ps-input" type="text" [ngModel]="layout.footer.upiPayeeName"
+                   (ngModelChange)="updateFooter('upiPayeeName', $event)"
+                   placeholder="Your Shop Name" />
+          </div>
+        </div>
+      }
+
+      <div class="ps-field-group mt-2">
+        <label class="ps-label">Thank You Message</label>
+        <!-- ✅ FIX: ON/OFF toggle for Thank You Message -->
+        <div class="ps-toggle-row" style="margin-bottom:6px;">
+          <span class="ps-toggle-label" style="font-size:12px;">Show Thank You</span>
+          <label class="ps-switch">
+            <input type="checkbox" [ngModel]="$any(layout.footer).showThankYou !== false"
+                   (ngModelChange)="updateFooter('showThankYou', $event)" />
+            <span class="ps-switch-slider"></span>
+          </label>
+        </div>
+        @if ($any(layout.footer).showThankYou !== false) {
+          <input class="ps-input" type="text" [ngModel]="layout.footer.thankYouMessage"
+                 (ngModelChange)="updateFooter('thankYouMessage', $event)"
+                 placeholder="Thank you for your purchase!" />
+        }
+      </div>
+
+      <div class="ps-field-group mt-2">
+        <label class="ps-label">Terms &amp; Conditions</label>
+        <!-- ✅ FIX: ON/OFF toggle for Terms & Conditions -->
+        <div class="ps-toggle-row" style="margin-bottom:6px;">
+          <span class="ps-toggle-label" style="font-size:12px;">Show Terms</span>
+          <label class="ps-switch">
+            <input type="checkbox" [ngModel]="$any(layout.footer).showTerms !== false"
+                   (ngModelChange)="updateFooter('showTerms', $event)" />
+            <span class="ps-switch-slider"></span>
+          </label>
+        </div>
+        @if ($any(layout.footer).showTerms !== false) {
+          <textarea class="ps-textarea" rows="3" [ngModel]="layout.footer.termsAndConditions"
+                    (ngModelChange)="updateFooter('termsAndConditions', $event)"
+                    placeholder="Goods once sold cannot be returned. E. & O. E.">
+          </textarea>
+        }
+      </div>
+
+      <div class="ps-field-group mt-2">
+        <label class="ps-label">Custom Footer Text</label>
+        <!-- ✅ FIX: ON/OFF toggle for Custom Footer -->
+        <div class="ps-toggle-row" style="margin-bottom:6px;">
+          <span class="ps-toggle-label" style="font-size:12px;">Show Custom Footer</span>
+          <label class="ps-switch">
+            <input type="checkbox" [ngModel]="$any(layout.footer).showCustomFooter !== false"
+                   (ngModelChange)="updateFooter('showCustomFooter', $event)" />
+            <span class="ps-switch-slider"></span>
+          </label>
+        </div>
+        @if ($any(layout.footer).showCustomFooter !== false) {
+          <input class="ps-input" type="text" [ngModel]="layout.footer.customFooterText"
+                 (ngModelChange)="updateFooter('customFooterText', $event)"
+                 placeholder="Visit us again! www.yourstore.com" />
+        }
+      </div>
+
+      <label class="ps-checkbox-row mt-2">
+        <input type="checkbox" [ngModel]="layout.footer.showPoweredBy"
+               (ngModelChange)="updateFooter('showPoweredBy', $event)" />
+        <span>Show "Powered by" line</span>
+      </label>
+    </div>
+  }
+</div>
+
+<!-- ── Sticky bottom action bar ── -->
+<div class="ps-action-bar">
+  <button class="ps-btn ps-btn-outline" (click)="onReset()">
+    ↺ Reset
+  </button>
+  <button class="ps-btn ps-btn-secondary" (click)="onApplyToAll()">
+    ✦ Apply to All
+  </button>
+  <button class="ps-btn ps-btn-primary" [disabled]="isSaving" (click)="onSave()">
+    @if (isSaving) {
+      <span class="ps-spinner"></span> Saving...
+    } @else {
+      💾 Save Changes
+    }
+  </button>
+</div>

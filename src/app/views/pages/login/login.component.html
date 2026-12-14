@@ -1,0 +1,333 @@
+<div class="login-page-wrapper">
+  <!-- Floating Background Elements & SVGs -->
+  <div class="bg-decorative-circle bg-decorative-circle--1"></div>
+  <div class="bg-decorative-circle bg-decorative-circle--2"></div>
+  <div class="bg-floating-dots"></div>
+
+  <!-- Premium Floating SVGs -->
+  <div class="floating-shape floating-shape--triangle">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round"
+      stroke-linejoin="round">
+      <polygon points="12 2 22 22 2 22"></polygon>
+    </svg>
+  </div>
+  <div class="floating-shape floating-shape--circle">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2">
+      <circle cx="12" cy="12" r="10"></circle>
+    </svg>
+  </div>
+  <div class="floating-shape floating-shape--cross">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2.5"
+      stroke-linecap="round">
+      <line x1="12" y1="5" x2="12" y2="19"></line>
+      <line x1="5" y1="12" x2="19" y2="12"></line>
+    </svg>
+  </div>
+  <div class="floating-shape floating-shape--sparkle">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round"
+      stroke-linejoin="round">
+      <path d="M12 2v20M2 12h20M12 2l4 4-4 4-4-4 4-4z"></path>
+    </svg>
+  </div>
+
+  <!-- Two Column Grid Container -->
+  <div class="login-grid-container">
+
+    <!-- LEFT COLUMN: Brand & Features -->
+    <div class="login-left-section">
+      <!-- Logo Block -->
+      <div class="login-brand-logo">
+        <div class="logo-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+        </div>
+        <div class="logo-text-block">
+          <span class="brand-name">Smart<span>POS</span></span>
+          <span class="brand-tagline">Restaurant Management</span>
+        </div>
+      </div>
+
+      <!-- Welcome Headers -->
+      <div class="welcome-header">
+        <h1 class="welcome-title">Welcome <span>Back!</span></h1>
+        <p class="welcome-subtitle">Sign in to continue to your dashboard</p>
+      </div>
+
+      <!-- Live Animated Billing Counter Scene Showcase -->
+      <div class="login-scene-showcase">
+        <div class="scene-frame">
+          <object type="image/svg+xml" data="assets/images/smartpos-login-scene.svg" class="scene-svg-object"
+            aria-label="SmartPOS Live Billing Counter Animation">
+            <img src="assets/images/smartpos-login-scene.svg" alt="SmartPOS Counter Animation"
+              class="scene-svg-fallback" />
+          </object>
+        </div>
+      </div>
+
+      <!-- Compact Feature Highlights Row -->
+      <div class="features-pill-row">
+        <div class="feature-pill">
+          <div class="pill-icon-box pill-icon-box--blue">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+          </div>
+          <span class="pill-text">Secure & Reliable</span>
+        </div>
+        <div class="feature-pill">
+          <div class="pill-icon-box pill-icon-box--green">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </div>
+          <span class="pill-text">Smart Analytics</span>
+        </div>
+        <div class="feature-pill">
+          <div class="pill-icon-box pill-icon-box--orange">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </div>
+          <span class="pill-text">Faster Operations</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Premium Login Card -->
+    <div class="login-right-section">
+      <div class="login-premium-card-wrapper">
+        <div class="login-premium-card" [class.animate-shake]="shakeCard">
+
+          <!-- Header Lock Badge -->
+          <div class="card-security-badge">
+            <div class="circular-badge">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Title -->
+          <div class="card-title-block">
+            <h2 class="card-main-title">Login</h2>
+            <p class="card-subtitle">Sign in to your account</p>
+          </div>
+
+          <!-- Credentials Form -->
+          <form #loginForm="ngForm" (ngSubmit)="onSubmit(loginForm)">
+
+            <!-- General Form Error Label -->
+            <div *ngIf="formError" class="mb-3 p-3 rounded-3 text-center"
+              style="background-color: #fef2f2; border: 1px solid #fee2e2; color: #ef4444; font-size: 0.875rem; font-weight: 500;">
+              ⚠️ {{ formError }}
+            </div>
+
+            <!-- Username Input -->
+            <div class="premium-form-group">
+              <div class="input-container-3d" [class.focused]="usernameFocused" [class.error-border]="usernameError">
+                <span class="input-icon-left">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                </span>
+                <input #usernameInput type="text" autoComplete="username" class="form-control-raw"
+                  placeholder="Username" name="username" [(ngModel)]="username" (ngModelChange)="onUsernameChanged()"
+                  (focus)="usernameFocused = true" (blur)="onUsernameBlur()" (keydown.enter)="onUsernameEnter($event)"
+                  required />
+              </div>
+              <span *ngIf="usernameError" class="validation-error-label">
+                {{ usernameError }}
+              </span>
+            </div>
+
+
+            <!-- Password Input -->
+            <div class="premium-form-group">
+              <div class="input-container-3d" [class.focused]="passwordFocused" [class.error-border]="passwordError">
+                <span class="input-icon-left">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                </span>
+                <input [type]="passwordVisible ? 'text' : 'password'" autoComplete="current-password"
+                  class="form-control-raw" placeholder="Password" name="password" [(ngModel)]="password"
+                  (focus)="passwordFocused = true" (blur)="passwordFocused = false"
+                  (keydown.enter)="onPasswordEnter($event, loginForm)" required />
+                <button type="button" class="password-toggle-btn" (mousedown)="togglePasswordVisibility($event)"
+                  tabindex="-1" [attr.aria-label]="passwordVisible ? 'Hide password' : 'Show password'"
+                  [title]="passwordVisible ? 'Hide password' : 'Show password'">
+                  <!-- Eye Open: Click to Show -->
+                  <svg *ngIf="!passwordVisible" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <!-- Eye Off / Slashed: Click to Hide -->
+                  <svg *ngIf="passwordVisible" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path
+                      d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                    </path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                </button>
+              </div>
+              <span *ngIf="passwordError" class="validation-error-label">
+                {{ passwordError }}
+              </span>
+            </div>
+
+            <!-- Branch Selection Dropdown (Custom Elegant Dropdown - Branch Code Hidden) -->
+            <div class="premium-form-group">
+              <div class="custom-dropdown-container">
+                <div class="input-container-3d custom-select-trigger"
+                  [class.focused]="branchFocused || isBranchDropdownOpen" [class.error-border]="branchError"
+                  (click)="toggleBranchDropdown($event)" title="Select Outlet / Branch">
+                  <span class="input-icon-left">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                      <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                  </span>
+                  <span class="custom-select-value" [class.placeholder]="!selectedBranch">
+                    {{ selectedBranchDisplayName }}
+                  </span>
+                  <span class="dropdown-chevron-custom" [class.rotated]="isBranchDropdownOpen">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </span>
+                </div>
+
+                <!-- Custom Floating Dropdown Menu -->
+                <div class="custom-dropdown-panel animate-dropdown" *ngIf="isBranchDropdownOpen"
+                  (click)="$event.stopPropagation()">
+                  <div class="dropdown-options-list">
+                    <div *ngIf="branches.length === 0" class="custom-dropdown-option disabled">
+                      <div class="option-left">
+                        <span class="option-name">{{ loadingBranches ? 'Loading…' : (username.trim() ? 'No branch for
+                          this user' : 'Enter username first') }}</span>
+                      </div>
+                    </div>
+                    <div *ngFor="let b of branches" class="custom-dropdown-option"
+                      [class.selected]="b.Branch_Code === selectedBranch" (click)="selectBranch(b, $event)">
+                      <div class="option-left">
+                        <span class="option-icon">🏪</span>
+                        <span class="option-name">{{ b.Restaurant_Name || b.Branch_Name }}</span>
+                      </div>
+                      <span class="option-check" *ngIf="b.Branch_Code === selectedBranch">✓</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <input type="hidden" name="selectedBranch" [(ngModel)]="selectedBranch" required />
+              <span *ngIf="branchError" class="validation-error-label">
+                {{ branchError }}
+              </span>
+            </div>
+
+
+
+            <!-- Financial Year Selection Dropdown (Custom Elegant Dropdown) -->
+            <div class="premium-form-group">
+              <div class="custom-dropdown-container">
+                <div class="input-container-3d"
+                  [class.custom-select-trigger]="showFinancialYearDropdown"
+                  [class.focused]="financialYearFocused || isFinancialYearDropdownOpen"
+                  [class.error-border]="financialYearError" (click)="toggleFinancialYearDropdown($event)"
+                  [title]="showFinancialYearDropdown ? 'Select Financial Year' : 'Financial Year'">
+                  <span class="input-icon-left">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                  </span>
+                  <span class="custom-select-value" [class.placeholder]="!selectedFinancialYear">
+                    {{ selectedFinancialYearDisplayName }}
+                  </span>
+                  <span *ngIf="showFinancialYearDropdown" class="dropdown-chevron-custom" [class.rotated]="isFinancialYearDropdownOpen">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </span>
+                </div>
+
+                <!-- Custom Floating Dropdown Menu -->
+                <div class="custom-dropdown-panel animate-dropdown" *ngIf="showFinancialYearDropdown && isFinancialYearDropdownOpen"
+                  (click)="$event.stopPropagation()">
+                  <div class="dropdown-options-list">
+                    <div *ngFor="let fy of financialYears" class="custom-dropdown-option"
+                      [class.selected]="(fy.FinancialYear || fy.financialYear) === selectedFinancialYear"
+                      (click)="selectFinancialYear(fy, $event)">
+                      <div class="option-left">
+                        <span class="option-icon">📅</span>
+                        <span class="option-name">{{ fy.FinancialYear || fy.financialYear }}</span>
+                        <span class="fy-status-badge" [class.active]="(fy.fStatus || '').toUpperCase() === 'A'">
+                          {{ (fy.fStatus || '').toUpperCase() === 'A' ? 'Active' : 'Closed' }}
+                        </span>
+                      </div>
+                      <span class="option-check"
+                        *ngIf="(fy.FinancialYear || fy.financialYear) === selectedFinancialYear">✓</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <input type="hidden" name="selectedFinancialYear" [(ngModel)]="selectedFinancialYear" required />
+              <span *ngIf="financialYearError" class="validation-error-label">
+                {{ financialYearError }}
+              </span>
+            </div>
+
+            <!-- Remember me row (Forgot password removed) -->
+            <div class="options-row-flex">
+              <label class="custom-checkbox-wrapper">
+                <input type="checkbox" name="rememberMe" [(ngModel)]="rememberMe" />
+                <div class="checkbox-box">
+                  <svg viewBox="0 0 24 24">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+                Remember me
+              </label>
+            </div>
+
+            <div class="submit-action-block">
+              <button class="premium-btn-submit" type="submit" [disabled]="loading">
+                <span *ngIf="!loading">Login</span>
+                <span *ngIf="!loading" class="btn-arrow-icon">→</span>
+
+                <span *ngIf="loading">Signing in...</span>
+                <div *ngIf="loading" class="spinner-dots">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

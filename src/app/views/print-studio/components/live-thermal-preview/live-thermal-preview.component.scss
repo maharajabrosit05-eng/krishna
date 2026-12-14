@@ -1,0 +1,721 @@
+// live-thermal-preview.component.scss
+// Right sticky panel — thermal receipt simulator (Exact Billman 1-to-1)
+
+.ltp-container {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid var(--border-color, #E2E8F0);
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  height: calc(100vh - 44px);
+  position: -webkit-sticky;
+  position: sticky;
+  top: 16px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+
+  @media (max-width: 1399.98px) {
+    height: auto;
+    min-height: 520px;
+    max-height: 850px;
+    position: static;
+  }
+}
+
+// ── Top Controls Section (Paper / Slip / Preview as) ─────────────────────────
+.ltp-card {
+  background: #ffffff;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--border-color, #E8ECF4);
+  flex-shrink: 0;
+}
+
+.ltp-card-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+
+  .ltp-card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text, #0F172A);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ltp-print-icon {
+    background: none;
+    border: none;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--text-muted, #64748B);
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: background 0.12s;
+
+    &:hover { background: #F1F5F9; color: var(--primary, #2563EB); }
+  }
+}
+
+.ltp-control-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+
+  &.ltp-modes {
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 2px;
+  }
+
+  @media (max-width: 575.98px) {
+    flex-wrap: wrap;
+    gap: 6px;
+
+    .ltp-ctrl-label {
+      width: 100%;
+      margin-bottom: 2px;
+    }
+  }
+}
+
+.ltp-ctrl-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted, #64748B);
+  width: 58px;
+  flex-shrink: 0;
+}
+
+.ltp-seg-grp {
+  display: inline-flex;
+  border: 1px solid var(--border-color, #D1D5DB);
+  border-radius: 5px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.ltp-seg {
+  padding: 2.5px 8.5px;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  border: none;
+  background: #ffffff;
+  cursor: pointer;
+  border-right: 1px solid var(--border-color, #E5E7EB);
+  color: #374151;
+  transition: all 0.12s ease;
+
+  &:last-child { border-right: none; }
+  &:hover { background: #F8FAFC; color: #111827; }
+  &.active {
+    background: var(--primary, #2563EB);
+    color: #ffffff;
+    font-weight: 600;
+  }
+}
+
+.ltp-mode-pills {
+  display: inline-flex;
+  border: 1px solid var(--border-color, #D1D5DB);
+  border-radius: 5px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.ltp-mode-pill {
+  padding: 2.5px 10px;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  border: none;
+  border-right: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 0;
+  cursor: pointer;
+  background: #ffffff;
+  color: #374151;
+  transition: all 0.12s ease;
+
+  &:last-child { border-right: none; }
+  &:hover { background: #F8FAFC; color: #111827; }
+  &.active {
+    background: var(--primary, #2563EB);
+    color: #ffffff;
+    font-weight: 600;
+  }
+}
+
+// ── Viewport: scrolls internally with fixed outer card ───────────────────────
+.ltp-viewport {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+  background: #F4F6F9;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 0;
+
+  @media (max-width: 575.98px) {
+    padding: 12px 8px;
+  }
+}
+
+// ── Single Source of Truth Bill Preview Host ──
+.bill-preview-host {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  transform-origin: top center;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+
+  .thermal-preview-paper {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10);
+    border-radius: 2px;
+  }
+}
+
+// ── Thermal receipt paper simulation ────────────────────────────────────────
+.thermal-preview-paper {
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  padding: 12px 14px;
+  font-family: 'Consolas', 'Courier Prime', 'Lucida Console', monospace;
+  font-size: var(--r-base-fs, 11px);
+  font-weight: var(--r-font-weight, 600);
+  line-height: 1.45;
+  color: #111111;
+  overflow: hidden;
+  align-self: flex-start;
+  min-height: 220px;
+  transition: all 0.15s ease;
+  max-width: 100%;
+  box-sizing: border-box;
+
+  // Preset variants
+  &.preset-compact { line-height: 1.3; padding: 6px 10px; }
+  &.preset-elegant { letter-spacing: 0.02em; line-height: 1.55; }
+  &.preset-lined { th, td { border-bottom: 1px solid #111; } }
+  &.preset-bordered { border: 2px solid #111; padding: 10px 12px; }
+  &.preset-star { border: none; }
+  &.preset-double-hdr .tp-store-name { font-size: calc(var(--r-base-fs, 11px) * 1.45); border-bottom: 2px solid #111; padding-bottom: 4px; }
+  &.preset-b2b { font-size: calc(var(--r-base-fs, 11px) * 0.92); }
+  &.preset-logo-hero .tp-logo-row { margin-bottom: 12px; }
+  &.preset-dotted .tp-divider { letter-spacing: 2px; }
+  &.preset-flourish { letter-spacing: 0.02em; }
+  &.preset-dense { line-height: 1.25; }
+  &.preset-celebration .tp-store-name { letter-spacing: 1px; font-weight: 800; }
+  &.preset-underline { border-bottom: 2px solid #111; }
+  &.reprint-mode { opacity: 0.95; }
+
+  // ── Typography Font Weights (Vivid 5-Level Ink Depth) ──
+  &.font-wt-300 {
+    font-weight: 300 !important;
+    -webkit-text-stroke: 0 !important;
+    opacity: 0.88;
+    .tp-store-name, .tp-bold, th, .tp-total-row.tp-bold, .tp-item-title {
+      font-weight: 500 !important;
+      -webkit-text-stroke: 0 !important;
+    }
+  }
+
+  &.font-wt-400 {
+    font-weight: 400 !important;
+    -webkit-text-stroke: 0 !important;
+    opacity: 1;
+    .tp-store-name, .tp-bold, th, .tp-total-row.tp-bold, .tp-item-title {
+      font-weight: 600 !important;
+      -webkit-text-stroke: 0 !important;
+    }
+  }
+
+  &.font-wt-500 {
+    font-weight: 500 !important;
+    -webkit-text-stroke: 0.22px currentColor !important;
+    opacity: 1;
+    .tp-store-name, .tp-bold, th, .tp-total-row.tp-bold, .tp-item-title {
+      font-weight: 700 !important;
+      -webkit-text-stroke: 0.35px currentColor !important;
+    }
+  }
+
+  &.font-wt-700 {
+    font-weight: 700 !important;
+    -webkit-text-stroke: 0.45px currentColor !important;
+    opacity: 1;
+    .tp-store-name, .tp-bold, th, .tp-total-row.tp-bold, .tp-item-title {
+      font-weight: 800 !important;
+      -webkit-text-stroke: 0.6px currentColor !important;
+    }
+  }
+
+  &.font-wt-900 {
+    font-weight: 900 !important;
+    -webkit-text-stroke: 0.75px currentColor !important;
+    opacity: 1;
+    .tp-store-name, .tp-bold, th, .tp-total-row.tp-bold, .tp-item-title {
+      font-weight: 900 !important;
+      -webkit-text-stroke: 0.95px currentColor !important;
+    }
+  }
+
+  // ── Typography Font Styles ──
+  &.font-st-standard { letter-spacing: 0; }
+  &.font-st-wide { letter-spacing: 0.8px; }
+  &.font-st-big {
+    letter-spacing: 0.4px;
+    font-weight: 700 !important;
+  }
+  &.font-st-typewriter {
+    font-family: 'Special Elite', 'Courier Prime', 'Courier New', Courier, monospace !important;
+    letter-spacing: 0.35px;
+  }
+
+  // ── Typography Font Families ──
+  &.font-fm-native { font-family: 'Consolas', 'Courier Prime', monospace; }
+  &.font-fm-mono { font-family: 'Courier New', monospace; }
+  &.font-fm-sans { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+}
+
+// ── Receipt elements ────────────────────────────────────────────────────────
+.tp-store-name {
+  font-size: calc(var(--r-base-fs, 11px) * 1.35);
+  font-weight: 700;
+  margin: 4px 0 2px 0;
+  letter-spacing: 0.02em;
+}
+
+.tp-tagline { font-size: calc(var(--r-base-fs, 11px) * 0.95); margin: 2px 0; color: #333; }
+.tp-address { font-size: calc(var(--r-base-fs, 11px) * 0.9); margin: 2px 0; color: #444; }
+.tp-phone   { font-size: calc(var(--r-base-fs, 11px) * 0.9); margin: 2px 0; color: #444; }
+.tp-gstin   { font-size: calc(var(--r-base-fs, 11px) * 0.9); margin: 2px 0; color: #444; }
+
+.tp-center { text-align: center; }
+.tp-right  { text-align: right; }
+.tp-bold   { font-weight: 700; }
+
+.tp-divider {
+  display: block;
+  width: 100%;
+  font-size: var(--r-base-fs, 11px);
+  overflow: hidden;
+  white-space: nowrap;
+  letter-spacing: 0;
+  margin: 3px 0;
+  color: #111;
+  line-height: 1.1;
+
+  &.tp-bold { font-weight: 700; }
+}
+
+.tp-bill-meta {
+  font-size: calc(var(--r-base-fs, 11px) * 0.9);
+  margin: 4px 0;
+
+  & > div { margin: 1.5px 0; }
+  .tp-label { color: #555; }
+
+  .tp-bill-meta-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    line-height: 1.25;
+
+    &.justify-between {
+      justify-content: space-between;
+    }
+    &.align-left {
+      justify-content: flex-start;
+    }
+    &.align-right {
+      justify-content: flex-end;
+    }
+
+    .tp-meta-left {
+      text-align: left;
+    }
+    .tp-meta-right {
+      text-align: right;
+    }
+  }
+
+  .tp-reprint-stamp {
+    text-align: center;
+    font-weight: 700;
+    font-size: var(--r-base-fs, 11px);
+    border: none;
+    padding: 2px 0;
+    margin: 4px 0;
+    letter-spacing: 0.05em;
+  }
+}
+
+// ── Items Table ────────────────────────────────────────────────────────────
+.tp-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--r-base-fs, 11px);
+  margin: 4px 0;
+
+  th, td {
+    padding: 2.5px 2px;
+    vertical-align: top;
+    font-size: inherit;
+  }
+
+  &.lined {
+    th, td { border-top: 1px dashed #ccc; }
+  }
+
+  th { font-weight: 700; }
+
+  // Row Size Variants
+  &.row-size-small th, &.row-size-small td { padding: 1px 2px; line-height: 1.15; }
+  &.row-size-normal th, &.row-size-normal td { padding: 2.5px 2px; line-height: 1.25; }
+  &.row-size-large th, &.row-size-large td { padding: 5px 2px; line-height: 1.45; }
+  &.row-size-extralarge th, &.row-size-extralarge td { padding: 8px 2px; line-height: 1.65; }
+
+  // Space Between Items
+  &.space-compact tbody tr:not(:last-child) td { padding-bottom: 2px; }
+  &.space-small tbody tr:not(:last-child) td { padding-bottom: 5px; }
+  &.space-medium tbody tr:not(:last-child) td { padding-bottom: 9px; }
+  &.space-large tbody tr:not(:last-child) td { padding-bottom: 15px; }
+
+  // Long Item Names
+  &.long-shorten .col-item-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 130px;
+    display: inline-block;
+    vertical-align: bottom;
+  }
+  &.long-wrap .col-item-name {
+    white-space: normal;
+    word-break: break-word;
+    display: inline-block;
+  }
+  &.long-wrap_below .col-item-name {
+    white-space: normal;
+    word-break: break-word;
+    display: block;
+    margin-bottom: 2px;
+  }
+}
+
+// Column Font Weights
+.col-font-default { }
+.col-font-normal  { font-weight: 400 !important; }
+.col-font-bold    { font-weight: 700 !important; }
+.col-font-big     { font-size: 1.2em !important; font-weight: 500 !important; }
+.col-font-big_bold{ font-size: 1.2em !important; font-weight: 700 !important; }
+
+.tp-items-summary {
+  display: flex;
+  justify-content: space-between;
+  font-size: calc(var(--r-base-fs, 11px) * 0.95);
+  margin: 3px 0;
+}
+
+// ── Totals ───────────────────────────────────────────────────────────────────
+.tp-totals { margin: 4px 0; }
+
+.tp-total-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--r-base-fs, 11px);
+  margin: 2px 0;
+
+  &.tp-big { font-size: calc(var(--r-base-fs, 11px) * 1.25); font-weight: 700; }
+}
+
+.tp-savings {
+  text-align: center;
+  font-size: calc(var(--r-base-fs, 11px) * 0.95);
+  font-weight: 600;
+  margin: 4px 0;
+}
+
+.tp-words {
+  font-size: calc(var(--r-base-fs, 11px) * 0.85);
+  font-style: italic;
+  text-align: center;
+  margin: 4px 0;
+  word-break: break-word;
+}
+
+// ── Logo ─────────────────────────────────────────────────────────────────────
+.tp-logo-row {
+  display: flex;
+  width: 100%;
+  margin: 4px 0;
+
+  &.logo-align-center {
+    justify-content: center;
+    text-align: center;
+    .tp-logo-img { transform-origin: top center; }
+  }
+  &.logo-align-right  {
+    justify-content: flex-end;
+    text-align: right;
+    .tp-logo-img { transform-origin: top right; }
+  }
+  &.logo-align-left   {
+    justify-content: flex-start;
+    text-align: left;
+    .tp-logo-img { transform-origin: top left; }
+  }
+}
+
+.tp-logo-img {
+  max-width: 100%;
+  display: block;
+  object-fit: fill;
+  image-rendering: auto;
+  transition: width 0.12s ease, height 0.12s ease;
+
+  &.beside {
+    // dynamically sized via width.px and height.px
+  }
+}
+
+// Shop details beside logo layout
+.tp-header-beside-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 4px 0;
+
+  .tp-beside-logo-cell {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .tp-beside-gap {
+    flex: none;
+    width: 8px;
+  }
+
+  .tp-beside-details-cell {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+
+    .tp-store-name {
+      font-size: calc(var(--r-base-fs, 11px) * 1.35);
+      line-height: 1.2;
+      margin-bottom: 2px;
+    }
+
+    .tp-tagline, .tp-address, .tp-phone, .tp-gstin {
+      font-size: calc(var(--r-base-fs, 11px) * 0.92);
+      line-height: 1.25;
+    }
+  }
+}
+
+// ── UPI QR ────────────────────────────────────────────────────────────────────
+.tp-upi-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0;
+
+  .tp-qr-box {
+    border: 1px solid #888;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .tp-qr-placeholder {
+    font-size: 10px;
+    color: #666;
+    font-weight: 700;
+  }
+
+  .tp-upi-label {
+    font-size: 10px;
+    color: #333;
+  }
+}
+
+// ── Footer ───────────────────────────────────────────────────────────────────
+.tp-footer-msg  { font-size: 10px; margin: 4px 0; text-align: center; }
+.tp-terms       { font-size: 9px; color: #555; margin: 4px 0; white-space: pre-wrap; text-align: center; }
+.tp-custom-footer { font-size: 10px; margin: 4px 0; }
+.tp-powered-by  { font-size: 9px; color: #888; margin: 4px 0; }
+.tp-kot-hdr     { font-size: 14px; font-weight: 700; margin: 4px 0; }
+.tp-kot-note    { font-size: 9px; color: #666; font-style: italic; }
+
+// ── Bottom Section (Billman Ditto) ───────────────────────────────────────────
+.ltp-bottom-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 18px 12px;
+  border-top: 1px solid var(--border-color, #E8ECF4);
+  background: #ffffff;
+  flex-shrink: 0;
+
+  .ltp-preview-note {
+    font-size: 11px;
+    color: var(--text-muted, #64748B);
+    text-align: center;
+  }
+
+  .ltp-print-sample-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 16px;
+    background: #ffffff;
+    color: var(--text, #1E293B);
+    border: 1px solid var(--border-color, #CBD5E1);
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+      background: #F8FAFC;
+      border-color: var(--primary, #2563EB);
+      color: var(--primary, #2563EB);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
+
+// Spinner
+.ps-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(37,99,235,0.3);
+  border-top-color: var(--primary, #2563EB);
+  border-radius: 50%;
+  animation: ps-spin 0.7s linear infinite;
+}
+@keyframes ps-spin { to { transform: rotate(360deg); } }
+
+.tp-twoline-table {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 3px 0;
+
+  .tp-twoline-hdr {
+    width: 100%;
+    .tp-twoline-hdr-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      font-size: var(--r-base-fs, 11px);
+    }
+  }
+
+  .tp-twoline-num-cols {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    max-width: 78%;
+
+    .tp-num-col {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      flex: 1;
+      min-width: 0;
+
+      &:last-child {
+        text-align: right;
+      }
+    }
+  }
+
+  .tp-twoline-row {
+    padding: 3px 0;
+    border-bottom: 1px dashed rgba(0, 0, 0, 0.08);
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    .tp-item-title {
+      font-size: calc(var(--r-base-fs, 11px) * 1.02);
+      margin-bottom: 2px;
+      word-break: break-word;
+      line-height: 1.3;
+    }
+
+    .tp-item-num-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      font-size: var(--r-base-fs, 11px);
+
+      .tp-item-extra {
+        color: #555;
+        font-size: calc(var(--r-base-fs, 11px) * 0.9);
+        white-space: nowrap;
+      }
+    }
+  }
+
+  // Row Size Variants
+  &.row-size-small .tp-twoline-row { padding: 1px 0; }
+  &.row-size-normal .tp-twoline-row { padding: 3px 0; }
+  &.row-size-large .tp-twoline-row { padding: 6px 0; }
+  &.row-size-extralarge .tp-twoline-row { padding: 10px 0; }
+
+  // Space Between Items
+  &.space-compact .tp-twoline-row { margin-bottom: 1px; }
+  &.space-small .tp-twoline-row { margin-bottom: 4px; }
+  &.space-medium .tp-twoline-row { margin-bottom: 8px; }
+  &.space-large .tp-twoline-row { margin-bottom: 14px; }
+}
+
+// 58mm Narrow paper specific optimizations
+.thermal-preview-paper.paper-58mm {
+  padding: 8px 8px;
+  line-height: 1.35;
+
+  .tp-twoline-num-cols {
+    gap: 4px;
+    max-width: 82%;
+  }
+
+  .tp-total-row {
+    font-size: calc(var(--r-base-fs, 11px) * 0.98);
+  }
+}

@@ -1,0 +1,28 @@
+<div class="hub-page">
+      
+      <!-- Back to Categories Header -->
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <a routerLink="/reports" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1">
+          <span>←</span> Back to Hub
+        </a>
+      </div>
+
+      <div class="hub-grid">
+        <div
+          *ngFor="let sub of subcategories; let i = index"
+          class="hub-card"
+          [style.--c]="sub.borderColor"
+          [style.animation-delay]="(i * 30) + 'ms'"
+          (click)="navigateToReport(sub.id)"
+          [title]="sub.name"
+        >
+          <!-- App-icon style gradient square -->
+          <div class="app-icon" [style.background]="sub.gradient">
+            <span [innerHTML]="sub.icon"></span>
+          </div>
+
+          <!-- Module label -->
+          <span class="module-name">{{ sub.name }}</span>
+        </div>
+      </div>
+    </div>

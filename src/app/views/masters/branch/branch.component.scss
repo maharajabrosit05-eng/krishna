@@ -1,0 +1,112 @@
+.toast {
+  background-color: #fff !important;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(36, 28, 24, 0.15);
+  min-width: 250px;
+}
+
+.toast.bg-success {
+  border-left: 4px solid #2f6f4e !important;
+}
+
+.toast.bg-danger {
+  border-left: 4px solid #b23a2e !important;
+}
+
+::ng-deep .container-lg:has(app-branch),
+::ng-deep c-container:has(app-branch) {
+  max-width: 100% !important;
+}
+
+:host {
+  .card {
+    background-color: var(--bg-secondary) !important;
+    border: 1px solid var(--border-color) !important;
+  }
+
+  .card-header {
+    background-color: var(--bg-secondary) !important;
+  }
+
+  h3.text-primary {
+    font-size: 20px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    color: var(--text-primary) !important;
+  }
+
+  p.text-secondary {
+    font-size: 12px !important;
+  }
+
+  .btn-primary {
+    font-size: 13px !important;
+    padding: 6px 14px !important;
+    font-weight: 500 !important;
+  }
+}
+
+.form-section-header {
+  background-color: #f0f5ff; // very light blue
+  border-left: 4px solid var(--accent-color, #2563eb);
+  padding: 8px 12px;
+  font-family: 'Sora', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-color, #2563eb);
+  border-radius: 4px;
+  letter-spacing: -0.01em;
+  transition: opacity 0.2s ease-in-out, background-color 0.2s ease-in-out;
+  user-select: none;
+
+  &.section-collapsed {
+    opacity: 0.75;
+  }
+}
+
+.transition-transform {
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:host-context([data-theme="dark"]) {
+  .form-section-header {
+    background-color: #1e293b; // darker blue-gray for dark theme
+    color: var(--accent-color, #3b82f6);
+  }
+}
+
+::ng-deep {
+  .modal-dialog.modal-lg {
+    max-width: 860px !important;
+  }
+
+  .modal-content {
+    max-height: 90vh !important;
+    display: flex;
+    flex-direction: column;
+    
+    form {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-grow: 1;
+    }
+  }
+
+  .modal-body {
+    overflow-y: auto !important;
+    flex-grow: 1;
+    max-height: calc(90vh - 130px) !important;
+  }
+
+  .table-responsive {
+    overflow-x: auto !important;
+  }
+
+  .variant-table {
+    min-width: 100% !important;
+    th, td {
+      white-space: nowrap !important;
+    }
+  }
+}

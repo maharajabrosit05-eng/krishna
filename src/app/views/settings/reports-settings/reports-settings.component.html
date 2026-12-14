@@ -1,0 +1,250 @@
+<div class="container-fluid px-4 py-3 rpt-config-page">
+  <div class="card shadow-sm border-0 rounded-3 rpt-card">
+
+    <!-- ── Page Header ──────────────────────────────────── -->
+    <div class="rpt-header d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 p-3 border-bottom">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn rpt-back-btn" routerLink="/settings" title="Back to Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <div>
+          <h4 class="mb-0 rpt-page-title">Reports & Analytics</h4>
+        </div>
+      </div>
+      <button type="button" class="btn rpt-save-btn d-flex align-items-center justify-content-center gap-2"
+        [disabled]="saving" (click)="save()">
+        <svg *ngIf="!saving" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+          <polyline points="17 21 17 13 7 13 7 21" />
+          <polyline points="7 3 7 8 15 8" />
+        </svg>
+        <span class="spinner-border spinner-border-sm" *ngIf="saving"></span>
+        {{ saving ? 'Saving…' : 'Save Changes' }}
+      </button>
+    </div>
+
+    <!-- ── Loading ──────────────────────────────────────── -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-danger" role="status"></div>
+      <p class="text-secondary mt-2 small">Loading configurations…</p>
+    </div>
+
+    <!-- ── Main Body ─────────────────────────────────────── -->
+    <div *ngIf="!loading" class="p-4 rpt-body">
+      <form>
+        <div class="row g-4">
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 1 — Day-End Reports (G1)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="rpt-section-card">
+              <!-- Section Header -->
+              <div class="rpt-section-header d-flex align-items-center gap-2">
+                <div class="rpt-section-icon eod-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                    <polyline points="10 9 9 9 8 9" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="rpt-section-title mb-0">Day-End (EOD) Reports</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="rpt-section-body">
+                <div class="row g-3">
+
+                  <!-- Auto generate EOD toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="rpt-toggle-row">
+                      <div>
+                        <span class="rpt-field-label">Auto-Generate EOD Report<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input rpt-toggle" type="checkbox"
+                          [(ngModel)]="reports.Auto_Generate_EOD_Report" name="Auto_Generate_EOD_Report"
+                          id="autoGenEOD" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Compare with previous day toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="rpt-toggle-row">
+                      <div>
+                        <span class="rpt-field-label">Compare With Previous Day<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input rpt-toggle" type="checkbox"
+                          [(ngModel)]="reports.Compare_With_Previous_Day" name="Compare_With_Previous_Day"
+                          id="comparePreviousDay" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Auto-print EOD summary toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="rpt-toggle-row">
+                      <div>
+                        <span class="rpt-field-label">Auto-Print EOD Summary Invoice<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input rpt-toggle" type="checkbox"
+                          [(ngModel)]="reports.Auto_Print_EOD_Summary" name="Auto_Print_EOD_Summary"
+                          id="autoPrintEOD" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Send email report to -->
+                  <div class="col-md-6 col-12">
+                    <label class="rpt-field-label d-block mb-1" for="emailTo">Email Report Delivery Address<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <input type="email" class="form-control rpt-input" id="emailTo"
+                      placeholder="e.g. manager@restaurant.com"
+                      [(ngModel)]="reports.Send_Email_Report_To" name="Send_Email_Report_To" />
+                  </div>
+
+                  <!-- Report metrics inclusion checkboxes -->
+                  <div class="col-12 mt-2">
+                    <label class="rpt-field-label d-block mb-2">Metrics Included in EOD Report<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="d-flex flex-wrap gap-4 mt-1">
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input rpt-checkbox" type="checkbox" id="incSales"
+                          [(ngModel)]="reports.Include_Sales" name="Include_Sales" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="incSales">Sales Volume Summary</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input rpt-checkbox" type="checkbox" id="incTax"
+                          [(ngModel)]="reports.Include_Tax" name="Include_Tax" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="incTax">Tax & GST Breakdown</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input rpt-checkbox" type="checkbox" id="incDiscount"
+                          [(ngModel)]="reports.Include_Discount" name="Include_Discount" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="incDiscount">Discounts Applied</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input rpt-checkbox" type="checkbox" id="incCancel"
+                          [(ngModel)]="reports.Include_Cancellations" name="Include_Cancellations" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="incCancel">Void/Cancelled KOTs</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input rpt-checkbox" type="checkbox" id="incStaff"
+                          [(ngModel)]="reports.Include_Staff_Wise" name="Include_Staff_Wise" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="incStaff">Staff-wise Sales</label>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 2 — Sales Dashboard Config (G2)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="rpt-section-card">
+              <!-- Section Header -->
+              <div class="rpt-section-header d-flex align-items-center gap-2">
+                <div class="rpt-section-icon dashboard-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10" />
+                    <line x1="12" y1="20" x2="12" y2="4" />
+                    <line x1="6" y1="20" x2="6" y2="14" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="rpt-section-title mb-0">Sales Dashboard Preferences</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="rpt-section-body">
+                <div class="row g-3">
+
+                  <!-- Show graphs toggle -->
+                  <div class="col-md-12 col-12">
+                    <div class="rpt-toggle-row">
+                      <div>
+                        <span class="rpt-field-label">Display Sales Trend Graphs<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input rpt-toggle" type="checkbox"
+                          [(ngModel)]="reports.Show_Graphs" name="Show_Graphs"
+                          id="showGraphs" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Date range default dropdown -->
+                  <div class="col-md-6 col-12">
+                    <label class="rpt-field-label d-block mb-1" for="dateRange">Default Dashboard Range<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <select class="form-select rpt-input" id="dateRange"
+                      [(ngModel)]="reports.Default_Date_Range" name="Default_Date_Range">
+                      <option value="TODAY">Today's Sales</option>
+                      <option value="WEEK">This Week (7 days)</option>
+                      <option value="MONTH">This Month (30 days)</option>
+                    </select>
+                  </div>
+
+                  <!-- Refresh interval dropdown -->
+                  <div class="col-md-6 col-12">
+                    <label class="rpt-field-label d-block mb-1" for="refreshInterval">Dashboard Refresh Loop<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <select class="form-select rpt-input" id="refreshInterval"
+                      [(ngModel)]="reports.Dashboard_Refresh_Interval" name="Dashboard_Refresh_Interval">
+                      <option value="MANUAL">Manual — Refresh only on click</option>
+                      <option value="5MIN">Every 5 Minutes</option>
+                      <option value="15MIN">Every 15 Minutes</option>
+                    </select>
+                  </div>
+
+                  <!-- KPIs to show checkboxes -->
+                  <div class="col-12 mt-2">
+                    <label class="rpt-field-label d-block mb-2">Dashboard Key Performance Indicators (KPIs)<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="d-flex flex-wrap gap-4 mt-1">
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input rpt-checkbox" type="checkbox" id="kpiRev"
+                          [(ngModel)]="reports.KPI_Show_Revenue" name="KPI_Show_Revenue" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="kpiRev">Total Revenue</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input rpt-checkbox" type="checkbox" id="kpiOrders"
+                          [(ngModel)]="reports.KPI_Show_Orders" name="KPI_Show_Orders" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="kpiOrders">Orders Count</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input rpt-checkbox" type="checkbox" id="kpiAvg"
+                          [(ngModel)]="reports.KPI_Show_Avg_Order_Value" name="KPI_Show_Avg_Order_Value" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="kpiAvg">Average Order Value (AOV)</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input rpt-checkbox" type="checkbox" id="kpiTop"
+                          [(ngModel)]="reports.KPI_Show_Top_Items" name="KPI_Show_Top_Items" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="kpiTop">Top Selling Items</label>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /row -->
+      </form>
+    </div><!-- /body -->
+  </div><!-- /card -->
+</div>

@@ -1,0 +1,140 @@
+<div class="container-fluid px-4 py-3">
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Kitchen Master">
+      <div actions class="d-flex align-items-center gap-2">
+        <select 
+          class="form-select form-select-sm shadow-none" 
+          style="min-width: 170px; height: 36px; font-weight: 500;" 
+          [(ngModel)]="selectedFilterBranch" 
+          (ngModelChange)="onFilterBranchChange()"
+          title="Filter by Branch"
+        >
+          <option value="ALL">All Branches</option>
+          <option *ngFor="let b of branches" [value]="b.Branch_Code">{{ b.Branch_Name }}</option>
+        </select>
+        <button class="btn btn-primary d-flex align-items-center gap-2" (click)="openAddModal()" style="font-size: 13px; padding: 6px 14px; font-weight: 500; white-space: nowrap; height: 36px;">
+          <span>+</span> Add Kitchen
+        </button>
+      </div>
+    </app-common-page-header>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table 
+        [data]="kitchens" 
+        [columns]="columns" 
+        [loading]="loading"
+        [variantPilot]="true"
+        (edit)="openEditModal($event)" 
+        (delete)="openDeleteModal($event)"
+      >
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- ===== ADD/EDIT MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showModal">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">{{ isEditMode ? 'Edit Kitchen' : 'Add New Kitchen' }}</h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <form #kitchenForm="ngForm" (ngSubmit)="saveKitchen(kitchenForm)" appFormKeyboardUx>
+          <div class="modal-body p-4">
+
+            <!-- Branch Selection Dropdown -->
+            <div class="mb-3">
+              <label class="form-label font-weight-500 text-secondary" for="kitchenBranch">
+                Branch <span class="text-danger">*</span>
+              </label>
+              <select 
+                id="kitchenBranch" 
+                name="Branch_Code" 
+                class="form-select" 
+                [(ngModel)]="currentKitchen.Branch_Code" 
+                required 
+                #branchField="ngModel"
+              >
+                <option value="" disabled selected>Select Branch</option>
+                <option *ngFor="let b of branches" [value]="b.Branch_Code">{{ b.Branch_Name }}</option>
+              </select>
+              <div class="text-danger small mt-1" *ngIf="branchField.invalid && (branchField.dirty || branchField.touched)">
+                Branch selection is required.
+              </div>
+            </div>
+
+            <!-- Kitchen Name Input -->
+            <div class="mb-3">
+              <label class="form-label font-weight-500 text-secondary" for="kitchenName">
+                Kitchen Name <span class="text-danger">*</span>
+              </label>
+              <input 
+                type="text" 
+                id="kitchenName" 
+                name="Kitchen_Name" 
+                class="form-control" 
+                placeholder="Enter Kitchen Name"
+                [(ngModel)]="currentKitchen.Kitchen_Name" 
+                required 
+                #nameField="ngModel" 
+              />
+              <div class="text-danger small mt-1" *ngIf="nameField.invalid && (nameField.dirty || nameField.touched)">
+                Kitchen Name is required.
+              </div>
+            </div>
+
+            <!-- Status Checkbox -->
+            <div class="form-check form-switch mb-3">
+              <input 
+                class="form-check-input" 
+                type="checkbox" 
+                id="isActive" 
+                [checked]="currentKitchen.Is_Active === 'A'" 
+                (change)="toggleActiveState($event)"
+              />
+              <label class="form-check-label font-weight-500 text-secondary" for="isActive">Active Status</label>
+            </div>
+
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="saving">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="kitchenForm.invalid || saving">
+              <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+              {{ saving ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showModal"></div>
+
+  <!-- ===== DELETE MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showDeleteModal">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-danger">Delete Kitchen</h5>
+          <button type="button" class="btn-close" (click)="closeDeleteModal()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="mb-0 text-secondary">
+            Are you sure you want to delete kitchen <strong>"{{ kitchenToDelete?.Kitchen_Name }}"</strong>?
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeDeleteModal()" [disabled]="deleting">Cancel</button>
+          <button type="button" class="btn btn-danger" (click)="confirmDelete()" [disabled]="deleting">
+            <span *ngIf="deleting" class="spinner-border spinner-border-sm me-1"></span>
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showDeleteModal"></div>
+</div>

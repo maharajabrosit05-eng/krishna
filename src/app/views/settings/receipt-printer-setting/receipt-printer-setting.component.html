@@ -1,0 +1,206 @@
+<div class="container-fluid px-3 py-2 px-sm-4 py-sm-3" style="font-family: 'Sora', sans-serif !important;">
+  <div class="card shadow-sm border-0 rounded-3 card-3d">
+    <!-- Header Block -->
+    <div class="card-header bg-header d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center p-3 gap-2 border-0 header-3d">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn settings-back-btn" routerLink="/settings/hub" title="Back to Settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <h5 class="mb-0 text-dark header-title font-weight-700">Receipt Printer Settings</h5>
+      </div>
+      
+      <!-- Till Select and Actions -->
+      <div class="d-flex flex-wrap align-items-center gap-2 gap-sm-3">
+        <div class="d-flex align-items-center gap-2">
+          <label class="text-dark mb-0 font-weight-600 text-nowrap" style="font-size: 13px;">Select Till:</label>
+          <select class="form-select select-3d" style="min-width: 170px; height: 38px; font-size: 13px;" 
+                  [(ngModel)]="tillCode" (change)="selectTill(tillCode)">
+            <option *ngFor="let t of tillList" [value]="getVal(t, 'Till_Code')">{{ getVal(t, 'Custom_Label') }}</option>
+          </select>
+        </div>
+        
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-test-print d-flex align-items-center justify-content-center gap-2" 
+                  style="height: 38px; min-width: 110px; font-size: 13px; padding: 0 14px;" (click)="testPrint()">
+            <span>⚡</span> <span>Test Print</span>
+          </button>
+          <button type="button" class="btn btn-save-gradient d-flex align-items-center justify-content-center gap-2" 
+                  style="height: 38px; min-width: 90px; font-size: 13px; padding: 0 16px;" [disabled]="saving" (click)="saveSettings()">
+            <span *ngIf="!saving">💾</span>
+            <span *ngIf="saving" class="spinner-border spinner-border-sm"></span>
+            <span>{{ saving ? 'Saving...' : 'Save' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Body Section -->
+    <div class="card-body bg-white p-3 p-sm-4 rounded-bottom-3 content-3d">
+      <!-- Loading Overlay -->
+      <div *ngIf="loading" class="d-flex justify-content-center align-items-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <span class="ms-3 text-primary font-weight-500 small">Loading settings...</span>
+      </div>
+
+      <!-- Main Form Content -->
+      <div *ngIf="!loading">
+        <div class="row g-3 g-sm-4">
+          <!-- Column 1: Core Configuration -->
+          <div class="col-md-6 col-12">
+            <div class="section-3d p-3 p-sm-4">
+              <h6 class="mb-3 text-primary font-weight-700 border-bottom border-light pb-2" style="font-size: 14px;">Hardware Connection</h6>
+              
+              <!-- Printer Width -->
+              <div class="mb-3">
+                <label class="form-label font-weight-600 text-secondary small mb-1">Printer Width *</label>
+                <select class="form-select input-3d" style="height: 38px; font-size: 13px;" [(ngModel)]="receipt.Printer_Width">
+                  <option *ngFor="let w of printWidthList" [value]="getVal(w, 'Pixel')">{{ getVal(w, 'Printer_Width') }}</option>
+                </select>
+              </div>
+
+              <!-- Print Interface -->
+              <div class="mb-3">
+                <label class="form-label font-weight-600 text-secondary small mb-1">Print Interface *</label>
+                <select class="form-select input-3d" style="height: 38px; font-size: 13px;" 
+                        [(ngModel)]="receipt.Printer_Interface" (change)="selectInterface(receipt.Printer_Interface)">
+                  <option *ngFor="let i of interfaceList" [value]="getVal(i, 'Printer_Interface')">{{ getVal(i, 'Printer_Interface') }}</option>
+                </select>
+              </div>
+
+              <!-- Select Printer Dropdown (Dynamic from Master) -->
+              <div class="mb-3">
+                <label class="form-label font-weight-600 text-secondary small mb-1">Select Printer Device *</label>
+                <select class="form-select input-3d" style="height: 38px; font-size: 13px;" 
+                        [(ngModel)]="selectedPrinterCode" (change)="onPrinterMasterSelect(selectedPrinterCode)">
+                  <option value="">-- Choose Printer --</option>
+                  <option *ngFor="let p of getFilteredPrinters(receipt.Printer_Interface)" [value]="getVal(p, 'Printer_Code')">
+                    {{ getVal(p, 'Printer_Name') }} ({{ getVal(p, 'Paper_Size') }})
+                  </option>
+                </select>
+              </div>
+
+              <!-- Printer Name (Driver) -->
+              <div class="mb-3" *ngIf="showDriver">
+                <label class="form-label font-weight-600 text-secondary small mb-1">Printer Name (Driver Name)</label>
+                <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;" 
+                       placeholder="e.g. EPSON TM-T88VI" [(ngModel)]="receipt.Printer_Name" readonly disabled>
+              </div>
+
+              <!-- Ethernet IP & Port -->
+              <div class="row g-2 g-sm-3 mb-3" *ngIf="showEthernet">
+                <div class="col-sm-8 col-12">
+                  <label class="form-label font-weight-600 text-secondary small mb-1">IP Address</label>
+                  <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;" 
+                         placeholder="e.g. 192.168.1.100" [(ngModel)]="receipt.IP_Address" readonly disabled>
+                </div>
+                <div class="col-sm-4 col-12">
+                  <label class="form-label font-weight-600 text-secondary small mb-1">Port Number</label>
+                  <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;" 
+                         placeholder="9100" [(ngModel)]="receipt.Port_Number" readonly disabled>
+                </div>
+              </div>
+
+              <!-- Bluetooth Name & Address -->
+              <div class="row g-2 g-sm-3 mb-3" *ngIf="showBluetooth">
+                <div class="col-sm-6 col-12">
+                  <label class="form-label font-weight-600 text-secondary small mb-1">Bluetooth Name</label>
+                  <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;" 
+                         placeholder="BT-Printer" [(ngModel)]="receipt.Bluetooth_Name" readonly disabled>
+                </div>
+                <div class="col-sm-6 col-12">
+                  <label class="form-label font-weight-600 text-secondary small mb-1">Bluetooth Address</label>
+                  <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;" 
+                         placeholder="00:11:22:33:44:55" [(ngModel)]="receipt.Bluetooth_Add" readonly disabled>
+                </div>
+              </div>
+
+              <!-- Toggle: Print as Image -->
+              <div class="col-12 mb-3">
+                <div class="toggle-card-row">
+                  <div>
+                    <span class="font-weight-600 text-secondary d-block" style="font-size: 13px;">Print as Image</span>
+                    <small class="text-muted text-secondary" style="font-size: 11.5px;">Print receipt in graphic mode</small>
+                  </div>
+                  <div class="form-check form-switch p-0 m-0">
+                    <input class="form-check-input switch-3d" type="checkbox" style="min-width: 40px; min-height: 22px;"
+                           [checked]="receipt.Print_As_Image === '1'" (change)="CheckItem($event)">
+                  </div>
+                </div>
+              </div>
+
+              <!-- No of Prints (Copies) -->
+              <div class="mb-3">
+                <label class="form-label font-weight-600 text-secondary small mb-1">No. of Prints (Copies)</label>
+                <input type="number" class="form-control input-3d" style="height: 38px; font-size: 13px;" 
+                       [(ngModel)]="receipt.No_Of_Print" min="1" max="100">
+              </div>
+
+              <!-- Test Print Text -->
+              <div class="mb-1">
+                <label class="form-label font-weight-600 text-secondary small mb-1">Test Print Text (Optional)</label>
+                <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;" 
+                       placeholder="Type test message to print" [(ngModel)]="receipt.Test_Print_Text">
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 2: Layout & Commands Settings -->
+          <div class="col-md-6 col-12">
+            <div class="section-3d p-3 p-sm-4">
+              <h6 class="mb-3 text-primary font-weight-700 border-bottom border-light pb-2" style="font-size: 14px;">Layout & Commands</h6>
+              
+              <!-- Feed Length (Start / End) -->
+              <div class="row g-2 g-sm-3 mb-3">
+                <div class="col-6">
+                  <label class="form-label font-weight-600 text-secondary small mb-1">Start Feed Length</label>
+                  <input type="text" class="form-control input-3d text-end" style="height: 38px; font-size: 13px;" 
+                         maxlength="2" [(ngModel)]="receipt.Start_Feed_Length">
+                </div>
+                <div class="col-6">
+                  <label class="form-label font-weight-600 text-secondary small mb-1">End Feed Length</label>
+                  <input type="text" class="form-control input-3d text-end" style="height: 38px; font-size: 13px;" 
+                         maxlength="2" [(ngModel)]="receipt.End_Feed_Length">
+                </div>
+              </div>
+
+              <!-- Image Print Command -->
+              <div class="mb-3">
+                <label class="form-label font-weight-600 text-secondary small mb-1">Image Print Command *</label>
+                <select class="form-select input-3d" style="height: 38px; font-size: 13px;" [(ngModel)]="receipt.Image_Print_Command">
+                  <option *ngFor="let img of imgCommandList" [value]="getVal(img, 'Command_Name')">{{ getVal(img, 'Command_Name') }}</option>
+                </select>
+              </div>
+
+              <!-- Start & End Commands -->
+              <div class="row g-2 g-sm-3 mb-3">
+                <div class="col-6">
+                  <label class="form-label font-weight-600 text-secondary small mb-1">Start Command</label>
+                  <select class="form-select input-3d" style="height: 38px; font-size: 13px;" [(ngModel)]="receipt.Start_Command">
+                    <option *ngFor="let s of startCommandList" [value]="getVal(s, 'Command_Name')">{{ getVal(s, 'Command_Name') }}</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label font-weight-600 text-secondary small mb-1">End Command (Cutter)</label>
+                  <select class="form-select input-3d" style="height: 38px; font-size: 13px;" [(ngModel)]="receipt.End_Command">
+                    <option *ngFor="let e of endCommandList" [value]="getVal(e, 'Command_Name')">{{ getVal(e, 'Command_Name') }}</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Cash Drawer Command -->
+              <div class="mb-1">
+                <label class="form-label font-weight-600 text-secondary small mb-1">Cash Drawer Command *</label>
+                <select class="form-select input-3d" style="height: 38px; font-size: 13px;" [(ngModel)]="receipt.Cash_Drawer_Command">
+                  <option *ngFor="let d of drawerCommandList" [value]="getVal(d, 'Command_Name')">{{ getVal(d, 'Command_Name') }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

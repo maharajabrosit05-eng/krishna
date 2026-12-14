@@ -1,0 +1,32 @@
+<!-- ===== TOAST CONTAINER ===== -->
+<div class="toast-container" style="z-index: 2200;">
+  @for (toast of toastService.toasts(); track toast.id) {
+    <div 
+      class="toast-item d-flex align-items-center gap-3 p-3 mb-2 shadow"
+      [class.toast-success]="toast.type === 'success'"
+      [class.toast-error]="toast.type === 'error'"
+      [class.toast-closing]="toast.closing"
+      role="alert"
+    >
+      <div class="toast-icon">
+        @if (toast.type === 'success') {
+          <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+            <circle class="checkmark__circle" cx="26" cy="26" r="25" fill="none"/>
+            <path class="checkmark__check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+          </svg>
+        } @else {
+          <span class="error-cross">✕</span>
+        }
+      </div>
+      <div class="toast-message font-weight-500">
+        {{ toast.message }}
+      </div>
+      <button 
+        type="button" 
+        class="btn-close ms-auto me-0" 
+        aria-label="Close" 
+        (click)="toastService.remove(toast.id)"
+      ></button>
+    </div>
+  }
+</div>

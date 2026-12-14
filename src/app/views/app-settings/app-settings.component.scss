@@ -1,0 +1,294 @@
+// ── App Settings page ───────────────────────────────────────────────────
+// Theme variables (--bg-*, --border-color, --text-*, --accent-color) app-la
+// irundhu varum; illana fallback colours.
+
+.aps-page {
+  min-height: 100%;
+}
+
+.aps-card {
+  background: var(--bg-secondary, #ffffff) !important;
+  border: 1px solid var(--border-color, #e2e8f0) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+
+.aps-header {
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  background: var(--bg-header, #ffffff);
+}
+
+.aps-title {
+  font-weight: 700;
+  color: var(--text-primary, #0f172a);
+}
+
+.aps-subtitle {
+  font-size: 12px;
+  color: var(--text-secondary, #64748b);
+  margin-top: 2px;
+}
+
+// ── Tabs ──
+.aps-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg-tertiary, #f1f5f9);
+  align-self: flex-start;
+}
+
+.aps-tab {
+  border: 0;
+  background: transparent;
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  color: var(--text-secondary, #475569);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover { color: var(--text-primary, #0f172a); }
+
+  &.active {
+    background: var(--bg-secondary, #ffffff);
+    color: var(--accent-color, #2563eb);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-color, #2563eb);
+    outline-offset: 2px;
+  }
+}
+
+// ── Sections ──
+.aps-section {
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+  background: var(--bg-secondary, #ffffff);
+}
+
+.aps-section-head { margin-bottom: 12px; }
+
+.aps-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text-primary, #0f172a);
+}
+
+.aps-section-desc {
+  font-size: 12px;
+  margin: 2px 0 0;
+  color: var(--text-secondary, #64748b);
+}
+
+.aps-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary, #1e293b);
+  margin-bottom: 4px;
+  display: inline-block;
+}
+
+.aps-help {
+  font-size: 12px;
+  color: var(--text-secondary, #64748b);
+  margin-top: 2px;
+}
+
+.aps-error {
+  font-size: 12px;
+  color: #dc2626;
+  margin-top: 4px;
+}
+
+.aps-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+
+// Toggle row: text left, switch right
+.aps-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+
+  & + .aps-row { border-top: 1px dashed var(--border-color, #e2e8f0); }
+}
+
+.aps-row-text { min-width: 0; flex: 1; }
+
+.aps-switch {
+  width: 2.6em !important;
+  height: 1.35em !important;
+  cursor: pointer;
+  float: none !important;
+  margin: 0 !important;
+}
+
+.aps-text-preview {
+  margin-top: 4px;
+  font-size: 12px;
+  white-space: pre-line;
+  color: var(--text-primary, #334155);
+  background: var(--bg-tertiary, #f8fafc);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 6px;
+  padding: 6px 8px;
+  max-height: 96px;
+  overflow: auto;
+}
+
+// ── FY format chips ──
+.aps-fy-formats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+
+  &.disabled { opacity: 0.45; }
+}
+
+.aps-chip {
+  border: 1px solid var(--border-color, #cbd5e1);
+  background: var(--bg-secondary, #ffffff);
+  color: var(--text-primary, #1e293b);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12.5px;
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  cursor: pointer;
+
+  &.active {
+    border-color: var(--accent-color, #2563eb);
+    background: var(--accent-color, #2563eb);
+    color: #ffffff;
+  }
+
+  &:disabled { cursor: not-allowed; }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-color, #2563eb);
+    outline-offset: 2px;
+  }
+}
+
+// ── Preview ──
+.aps-preview {
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-left: 4px solid var(--accent-color, #2563eb);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  background: var(--bg-tertiary, #f8fafc);
+}
+
+.aps-preview-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary, #64748b);
+}
+
+.aps-preview-value {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary, #0f172a);
+  word-break: break-all;
+}
+
+.aps-preview-sub {
+  font-size: 12px;
+  color: var(--text-secondary, #64748b);
+}
+
+.aps-note {
+  font-size: 12.5px;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+// ── Branch list ──
+.aps-branch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.aps-branch-item {
+  text-align: left;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--bg-secondary, #ffffff);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover { border-color: var(--accent-color, #93c5fd); }
+
+  &.active {
+    border-color: var(--accent-color, #2563eb);
+    background: rgba(37, 99, 235, 0.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-color, #2563eb);
+    outline-offset: 2px;
+  }
+}
+
+.aps-branch-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary, #0f172a);
+}
+
+.aps-branch-meta {
+  font-size: 11.5px;
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  color: var(--text-secondary, #475569);
+  word-break: break-all;
+}
+
+.aps-muted { font-family: inherit; font-style: italic; }
+
+.aps-empty {
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--text-secondary, #64748b);
+}
+
+// ── Actions ──
+.aps-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.aps-btn {
+  min-width: 96px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}

@@ -1,0 +1,47 @@
+.toast {
+  background-color: #fff !important;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(36, 28, 24, 0.15);
+  min-width: 250px;
+}
+
+.toast.bg-success {
+  border-left: 4px solid #2f6f4e !important;
+}
+
+.toast.bg-danger {
+  border-left: 4px solid #b23a2e !important;
+}
+
+::ng-deep .container-lg:has(app-counter),
+::ng-deep c-container:has(app-counter) {
+  max-width: 100% !important;
+}
+
+:host {
+  .card {
+    background-color: var(--bg-secondary) !important;
+    border: 1px solid var(--border-color) !important;
+  }
+
+  .card-header {
+    background-color: var(--bg-secondary) !important;
+  }
+
+  h3.text-primary {
+    font-size: 20px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    color: var(--text-primary) !important;
+  }
+
+  p.text-secondary {
+    font-size: 12px !important;
+  }
+
+  .btn-primary {
+    font-size: 13px !important;
+    padding: 6px 14px !important;
+    font-weight: 500 !important;
+  }
+}

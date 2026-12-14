@@ -1,0 +1,164 @@
+<!-- ══════════════════════════════════════════════════════════════════════════
+     LIVE THERMAL PREVIEW — Right sticky pane
+     Exact Billman match: paper toggle, slip toggle, preview modes, receipt sim
+     ══════════════════════════════════════════════════════════════════════════ -->
+<div class="ltp-container">
+
+  <!-- Preview header card -->
+  <div class="ltp-card">
+    <div class="ltp-card-hdr">
+      <span class="ltp-card-title">📄 Receipt Preview</span>
+      <button class="ltp-print-icon" title="Print preview receipt" (click)="printSample()">🖨</button>
+    </div>
+
+    <!-- Paper size / columns toggle: 42 Cols | 48 Cols | 58mm | 112mm -->
+    <div class="ltp-control-row">
+      <span class="ltp-ctrl-label">Paper</span>
+      <div class="ltp-seg-grp">
+        @for (opt of paperSizeOptions; track opt.value) {
+          <button class="ltp-seg" [class.active]="isPaperActive(opt.value)"
+                  (click)="setPaper(opt.value)">{{ opt.label }}</button>
+        }
+      </div>
+    </div>
+
+    <!-- Slip type toggle: Bill | Token | Challan | Payment (Bakery Mode: KOT removed) -->
+    <div class="ltp-control-row">
+      <span class="ltp-ctrl-label">Slip</span>
+      <div class="ltp-seg-grp">
+        @for (slip of ['Bill','Token','Challan','Payment']; track slip) {
+          <button class="ltp-seg" [class.active]="activeSlip === slip"
+                  (click)="setSlip($any(slip))">{{ slip }}</button>
+        }
+      </div>
+    </div>
+
+    <!-- Preview modes: Only shown when Slip is Bill -->
+    @if (activeSlip === 'Bill') {
+      <div class="ltp-control-row ltp-modes">
+        <span class="ltp-ctrl-label">Preview as</span>
+        <div class="ltp-mode-pills">
+          <button class="ltp-mode-pill" [class.active]="previewMode === 'Normal'"
+                  (click)="setMode('Normal')">Normal</button>
+          <button class="ltp-mode-pill" [class.active]="previewMode === 'Reprint'"
+                  (click)="setMode('Reprint')">Reprint</button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Thermal paper viewport (scrolls internally, container is sticky) -->
+  <div class="ltp-viewport">
+    <!-- ── BILL Slip Preview (Single Source of Truth: buildThermalDesignerReceiptHtml) ── -->
+    @if (activeSlip === 'Bill' && layout) {
+      <div #receiptEl class="bill-preview-host" [style.zoom]="previewZoom" [innerHTML]="safeBillReceiptHtml"></div>
+    }
+
+    <!-- ── KOT Slip Preview (Bakery Mode: commented out) ──
+    @if (activeSlip === 'KOT') {
+      <div class="thermal-preview-paper" [style.width.px]="paperPx">
+        <div class="tp-kot-hdr tp-center tp-bold">KOT — KITCHEN ORDER</div>
+        <div class="tp-divider">{{ dividerLine() }}</div>
+        <div class="tp-bill-meta">
+          <div><span class="tp-label">Table:</span> T-05</div>
+          <div><span class="tp-label">Waiter:</span> Suresh</div>
+          <div><span class="tp-label">Time:</span> 12:45 PM</div>
+        </div>
+        <div class="tp-divider">{{ dividerLine() }}</div>
+        <table class="tp-items-table">
+          <thead><tr><th>Item</th><th class="tp-right">Qty</th></tr></thead>
+          <tbody>
+            @for (item of sampleKOTItems; track $index) {
+              <tr>
+                <td>{{ item.name }}<br>
+                  @if (item.note) {<small class="tp-kot-note">-- {{ item.note }} --</small>}
+                </td>
+                <td class="tp-right tp-bold">{{ item.qty }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="tp-divider">{{ dividerLine() }}</div>
+        <div class="tp-center">KOT #K-045</div>
+      </div>
+    }
+    -->
+
+    <!-- ── Token Slip Preview ── -->
+    @if (activeSlip === 'Token' && layout) {
+      <div class="thermal-preview-paper" [style.width.px]="paperPx">
+        <div class="tp-store-name tp-center tp-bold">{{ previewStoreName }}</div>
+        <div class="tp-divider">{{ dividerLine() }}</div>
+        <div class="tp-center" style="font-size: 11px; margin: 4px 0;">ORDER TOKEN</div>
+        <div class="tp-center tp-bold" style="font-size: 32px; margin: 8px 0; letter-spacing: 2px;"># 42</div>
+        <div class="tp-divider">{{ dividerLine() }}</div>
+        <div class="tp-bill-meta">
+          <div><span class="tp-label">Bill No:</span> #SAMPLE-001</div>
+          <div><span class="tp-label">Date:</span> 02/11/2026 12:45 PM</div>
+          <div><span class="tp-label">Counter:</span> Counter 1</div>
+        </div>
+        <div class="tp-divider">{{ dividerLine() }}</div>
+        <div class="tp-center" style="font-size: 10px;">Please wait for your token number</div>
+      </div>
+    }
+
+    <!-- ── Challan Slip Preview ── -->
+    @if (activeSlip === 'Challan' && layout) {
+      <div class="thermal-preview-paper" [style.width.px]="paperPx">
+        <div class="tp-store-name tp-center tp-bold">{{ previewStoreName }}</div>
+        <div class="tp-center">DELIVERY CHALLAN</div>
+        <div class="tp-divider">{{ dividerLine() }}</div>
+        <div class="tp-bill-meta">
+          <div>#DC-0021 | Date: 02/11/2026</div>
+          <div>To: Sample Kumar</div>
+        </div>
+        <div class="tp-divider">{{ dividerLine() }}</div>
+        <table class="tp-items-table">
+          <thead><tr><th>Item</th><th class="tp-right">Qty</th></tr></thead>
+          <tbody>
+            @for (item of sampleBillItems; track $index) {
+              <tr>
+                <td>{{ item.name }}</td>
+                <td class="tp-right">{{ item.qty }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="tp-divider">{{ dividerLine() }}</div>
+        <div class="tp-center">Received in good condition</div>
+        <div class="tp-footer-msg tp-center">Signature: _________________</div>
+      </div>
+    }
+
+    <!-- ── Payment Slip Preview ── -->
+    @if (activeSlip === 'Payment' && layout) {
+      <div class="thermal-preview-paper" [style.width.px]="paperPx">
+        <div class="tp-store-name tp-center tp-bold">{{ previewStoreName }}</div>
+        <div class="tp-center tp-bold">PAYMENT RECEIPT</div>
+        <div class="tp-divider">{{ dividerLine() }}</div>
+        <div class="tp-bill-meta">
+          <div>#PR-0071 | Date: 02/11/2026</div>
+          <div>From: Sample Kumar</div>
+        </div>
+        <div class="tp-divider">{{ dividerLine() }}</div>
+        <div class="tp-total-row tp-bold"><span>Amount Received:</span><span>Rs. 500.00</span></div>
+        <div class="tp-total-row"><span>Mode:</span><span>CASH</span></div>
+        <div class="tp-divider">{{ dividerLine() }}</div>
+        <div class="tp-footer-msg tp-center">Thank you!</div>
+      </div>
+    }
+
+  </div><!-- /ltp-viewport -->
+
+  <!-- Print Sample & Note  -->
+  <div class="ltp-bottom-bar">
+    <div class="ltp-preview-note">
+      Live preview — {{ layout.stylePreset }} · {{ layout.typography?.fontSize || 'normal' | titlecase }} · {{ layout.typography?.fontWeight || 'bold' }} weight
+    </div>
+    <button class="ltp-print-sample-btn" [disabled]="isPrinting" (click)="printSample()">
+      @if (isPrinting) { <span class="ps-spinner"></span> Printing... }
+      @else { 🖨 Print Sample (saved settings) }
+    </button>
+  </div>
+
+</div>

@@ -1,0 +1,319 @@
+<div class="container-fluid px-3 py-2 rate-master-container">
+  <div class="card shadow-sm border rounded-2 flex-grow-1 d-flex flex-column m-0 bg-white">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Rate Update Master">
+      <div actions class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1.5 header-btn"
+          (click)="openResetConfirmModal()" [disabled]="saving || totalSelectedCount === 0"
+          title="Reset selected items back to Master Base Price">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+          </svg>
+          <span>Reset to Base Price</span>
+        </button>
+        <button class="btn btn-sm btn-primary d-flex align-items-center gap-1.5 shadow-sm header-btn"
+          (click)="saveAllRates()" [disabled]="saving || toBeUpdatedCount === 0">
+          <span class="spinner-border spinner-border-sm" *ngIf="saving"></span>
+          <svg *ngIf="!saving" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+          </svg>
+          <span>{{ saving ? 'Saving...' : 'Apply & Save Rates' }}</span>
+        </button>
+      </div>
+    </app-common-page-header>
+
+    <div class="card-body p-0 flex-grow-1 d-flex flex-column">
+      <!-- ===== SEGMENTED BUTTONS / CHANNEL TOGGLE TABS ===== -->
+      <div class="channel-toolbar px-3 py-2 bg-light border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="channel-segment-group d-flex align-items-center p-0.5 bg-white border rounded shadow-2xs gap-1" role="group">
+          <button *ngFor="let a of areaTypes" type="button" 
+            class="channel-btn btn border-0 py-1 rounded font-display"
+            [ngClass]="selectedAreaType === a.key ? 'btn-primary text-white font-weight-600' : 'btn-light text-secondary font-weight-500'"
+            (click)="setAreaType(a.key)">
+            {{ a.label | uppercase }}
+          </button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <span class="selection-pill badge bg-white border px-2.5 py-1.5 rounded-pill shadow-2xs d-flex align-items-center gap-1 font-size-11">
+            <span class="text-primary font-weight-700">{{ totalSelectedCount }}</span>
+            <span class="text-secondary font-weight-600">/</span>
+            <span class="text-dark font-weight-700">{{ totalItemsCount }}</span>
+            <span class="text-secondary font-weight-500 ms-0.5">Selected</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- ===== FILTER & RATE CALCULATION CONTROLS ===== -->
+      <div class="controls-filter-bar px-3 pt-2.5 pb-3 border-bottom bg-white font-size-12">
+        <div class="row g-2 align-items-end">
+          <!-- Select Branches -->
+          <div class="col-lg-3 col-sm-6 col-12 position-relative">
+            <label class="form-label control-label mb-1">Select Branches <span class="text-danger">*</span></label>
+            <div class="compact-dropdown-selector" (click)="branchDropdownOpen = !branchDropdownOpen">
+              <div class="d-flex align-items-center gap-1.5 text-truncate">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-secondary flex-shrink-0">
+                  <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3"/>
+                </svg>
+                <span class="font-weight-600 font-size-12 text-truncate">{{ branchSelectLabel }}</span>
+              </div>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-secondary flex-shrink-0 ms-1">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </div>
+            <div class="branch-menu-dropdown shadow-lg rounded-2" *ngIf="branchDropdownOpen">
+              <div class="p-2 border-bottom font-weight-600 font-size-11 text-secondary bg-light">Select Branches:</div>
+              <div class="p-1.5 branch-item d-flex align-items-center gap-2 font-size-12" *ngFor="let b of branches"
+                (click)="toggleBranch(b.Branch_Code)">
+                <input type="checkbox" class="form-check-input m-0 cursor-pointer" [checked]="isBranchSelected(b.Branch_Code)" />
+                <span class="font-size-12">{{ b.Branch_Name }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Select Outlets / Counters -->
+          <div class="col-lg-3 col-sm-6 col-12">
+            <label class="form-label control-label mb-1">Select Outlets / Counters</label>
+            <select class="form-select form-select-sm compact-control" [(ngModel)]="selectedOutlet">
+              <option value="all">All Counters</option>
+              <option *ngFor="let c of counters" [value]="c.Counter_Code">
+                {{ c.Counter_Name }} ({{ c.Counter_Code }})
+              </option>
+            </select>
+          </div>
+
+          <!-- Category -->
+          <div class="col-lg-3 col-sm-6 col-12">
+            <label class="form-label control-label mb-1">Category</label>
+            <select class="form-select form-select-sm compact-control" [(ngModel)]="selectedCategory" (change)="onCategoryChange()">
+              <option value="">All Categories</option>
+              <option *ngFor="let c of categories" [value]="c.Category_Code">{{ c.Category_Name }}</option>
+            </select>
+          </div>
+
+          <!-- Product Group -->
+          <div class="col-lg-3 col-sm-6 col-12">
+            <label class="form-label control-label mb-1">Product Group</label>
+            <select class="form-select form-select-sm compact-control" [(ngModel)]="selectedProductGroup" (change)="applyFilters()">
+              <option value="">All Groups</option>
+              <option *ngFor="let g of productGroups" [value]="g.Group_Code">{{ g.Group_Name }}</option>
+            </select>
+          </div>
+
+          <!-- Update Type -->
+          <div class="col-lg-4 col-md-6 col-12">
+            <label class="form-label control-label mb-1">Update Type <span class="text-danger">*</span></label>
+            <div class="d-flex align-items-center justify-content-between radio-bar px-3 compact-control">
+              <label class="compact-radio-label m-0">
+                <input type="radio" name="upType" value="increase" [(ngModel)]="updateType" (change)="onRuleChange()" />
+                <span>Increase</span>
+              </label>
+              <label class="compact-radio-label m-0">
+                <input type="radio" name="upType" value="decrease" [(ngModel)]="updateType" (change)="onRuleChange()" />
+                <span>Decrease</span>
+              </label>
+              <label class="compact-radio-label m-0">
+                <input type="radio" name="upType" value="set" [(ngModel)]="updateType" (change)="onRuleChange()" />
+                <span>Set New Rate</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Update Value -->
+          <div class="col-lg-4 col-md-6 col-12">
+            <label class="form-label control-label mb-1">Update Value <span class="text-danger">*</span></label>
+            <div class="update-val-control compact-control d-flex align-items-stretch p-0">
+              <button type="button" class="unit-toggle-btn" [class.active]="updateUnit === 'amount'"
+                (click)="setUpdateUnit('amount')" title="Fixed Amount (₹)">₹</button>
+              <button type="button" class="unit-toggle-btn" [class.active]="updateUnit === 'percent'"
+                (click)="setUpdateUnit('percent')" title="Percentage (%)">%</button>
+              <input type="number" class="update-val-input" [(ngModel)]="updateValue" (ngModelChange)="onRuleChange()"
+                (focus)="$event.target.select()" (click)="$event.target.select()" min="0"
+                [step]="updateUnit === 'percent' ? 1 : 0.5" placeholder="0" />
+            </div>
+          </div>
+
+          <!-- Round Off -->
+          <div class="col-lg-4 col-md-12 col-12">
+            <label class="form-label control-label mb-1">Round Off</label>
+            <select class="form-select form-select-sm compact-control" [(ngModel)]="roundOff" (change)="onRuleChange()">
+              <option [value]="0">Exact (2 Decimal Places)</option>
+              <option [value]="1">Nearest ₹1 (Round)</option>
+              <option [value]="5">Nearest ₹5 (Round)</option>
+              <option [value]="10">Nearest ₹10 (Round)</option>
+              <option [value]="-1">Round Up (Ceil ₹1)</option>
+              <option [value]="-2">Round Down (Floor ₹1)</option>
+            </select>
+          </div>
+
+          <!-- Search Items -->
+          <div class="col-12 mt-2 mb-1">
+            <div class="search-input-wrap position-relative">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input type="text" class="compact-search" placeholder="Search by item name / Barcode..."
+                [(ngModel)]="searchQuery" (input)="applyFilters()" (focus)="$event.target.select()"
+                (click)="$event.target.select()" />
+              <button type="button" class="search-clear-btn" *ngIf="searchQuery"
+                (click)="searchQuery = ''; applyFilters()" title="Clear search">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TABLE SECTION (COMPACT PROFESSIONAL DATA-TABLE MATCH) ===== -->
+      <div class="table-responsive flex-grow-1 m-0">
+        <table class="table table-sm table-hover align-middle mb-0 compact-rate-table">
+          <thead class="sticky-top bg-light">
+            <tr>
+              <th style="width: 36px;" class="text-center">
+                <input type="checkbox" class="form-check-input m-0 cursor-pointer" [(ngModel)]="selectAll"
+                  (change)="toggleSelectAll()" />
+              </th>
+              <th style="width: 38px;" class="text-center">#</th>
+              <th style="min-width: 220px;">ITEM NAME</th>
+              <th style="width: 75px;" class="text-center">UOM</th>
+              <th class="text-end" style="width: 110px;">BASE RATE (₹)</th>
+              <th class="text-end" style="width: 120px;">CURRENT RATE (₹)</th>
+              <th class="text-center" style="width: 115px;">UPDATE ({{ updateUnit === 'percent' ? '%' : '₹' }})</th>
+              <th class="text-end" style="width: 120px;">NEW RATE (₹)</th>
+              <th class="text-center" style="width: 80px;">ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of paginatedProducts; let i = index; trackBy: trackByCode"
+              [class.table-active]="p._isSelected">
+              <td class="text-center">
+                <input type="checkbox" class="form-check-input m-0 cursor-pointer" [(ngModel)]="p._isSelected"
+                  (change)="onRowSelectChange(p)" />
+              </td>
+              <td class="text-muted font-size-11 font-weight-600 text-center">{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+              <td>
+                <div class="font-weight-600 font-size-12 text-dark line-clamp-1">{{ p.Product_Name }}</div>
+                <div class="d-inline-block mt-0.5" *ngIf="p.Category_Name">
+                  <span class="compact-category-pill">{{ p.Category_Name }}</span>
+                </div>
+              </td>
+              <td class="text-center">
+                <span class="compact-uom-pill">{{ p.UOM_Name || 'NOS' }}</span>
+              </td>
+              <td class="text-end font-weight-500 font-mono text-muted font-size-12" [title]="'Master Base Price (' + selectedAreaType + ')'">
+                ₹{{ getBaseRate(p) | number:'1.2-2' }}
+              </td>
+              <td class="text-end font-weight-600 font-mono text-dark font-size-12" title="Active Branch Rate">
+                ₹{{ p._current_rate | number:'1.2-2' }}
+              </td>
+              <td class="text-center">
+                <div class="compact-inline-stepper">
+                  <span class="prefix-symbol">{{ updateType === 'decrease' ? '−' : '+' }}</span>
+                  <input type="number" class="delta-input font-mono" [(ngModel)]="p._update_delta"
+                    (ngModelChange)="onRowDeltaChange(p)" (focus)="$event.target.select()"
+                    (click)="$event.target.select()" min="0" [step]="updateUnit === 'percent' ? 1 : 0.5" />
+                  <span class="unit-symbol">{{ updateUnit === 'percent' ? '%' : '₹' }}</span>
+                </div>
+              </td>
+              <td class="text-end">
+                <span class="compact-new-rate font-mono font-weight-700">
+                  ₹{{ p._new_rate | number:'1.2-2' }}
+                </span>
+              </td>
+              <td class="text-center">
+                <div class="d-flex align-items-center justify-content-center gap-1">
+                  <button class="btn btn-sm btn-action-icon save-btn" title="Save this item rate (₹{{ p._new_rate }})"
+                    (click)="saveSingleItem(p)">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                  </button>
+                  <button class="btn btn-sm btn-action-icon reset-btn" [title]="'Reset to Base Price (₹' + (getBaseRate(p) | number:'1.2-2') + ')'"
+                    (click)="resetSingleItem(p)">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="loading">
+              <td colspan="9" class="text-center py-5">
+                <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                <div class="mt-2 text-secondary font-weight-600 font-size-12">Loading Product Rates...</div>
+              </td>
+            </tr>
+            <tr *ngIf="!loading && filteredProducts.length === 0">
+              <td colspan="9" class="text-center py-5">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-secondary opacity-50 mb-2">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <div class="text-secondary font-weight-500 font-size-13">No products found matching filters.</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ===== PAGINATION FOOTER (MATCHING DATA-TABLE STANDARDS) ===== -->
+      <div class="card-footer bg-light py-2 px-3 border-top d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="text-secondary font-size-11.5">
+          Showing <strong class="text-dark">{{ filteredProducts.length === 0 ? 0 : (currentPage - 1) * pageSize + 1 }}</strong> to
+          <strong class="text-dark">{{ (currentPage * pageSize) > filteredProducts.length ? filteredProducts.length : (currentPage * pageSize) }}</strong>
+          of <strong class="text-dark">{{ filteredProducts.length }}</strong> products
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <div class="pagination-controls d-flex align-items-center gap-1">
+            <button class="pg-btn pg-arrow" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)">‹</button>
+            <button class="pg-btn pg-num pg-active">{{ currentPage }}</button>
+            <button class="pg-btn pg-arrow" [disabled]="currentPage >= totalPages"
+              (click)="setPage(currentPage + 1)">›</button>
+          </div>
+          <select class="form-select form-select-sm compact-page-size font-size-11" [(ngModel)]="pageSize" (change)="currentPage = 1">
+            <option [value]="25">25 / page</option>
+            <option [value]="50">50 / page</option>
+            <option [value]="100">100 / page</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div class="modal-backdrop fade show" *ngIf="showResetConfirmModal"
+    style="background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); z-index: 1050;"></div>
+  <div class="modal fade show d-block" *ngIf="showResetConfirmModal" tabindex="-1" style="z-index: 1055;">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 380px;">
+      <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
+        <div class="modal-body p-4 text-center">
+          <div class="mx-auto mb-2.5 d-flex align-items-center justify-content-center rounded-circle"
+            style="width: 44px; height: 44px; background: #fee2e2; color: #dc2626;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+            </svg>
+          </div>
+          <h6 class="font-weight-700 text-dark mb-1 font-size-15">Reset to Base Price?</h6>
+          <p class="text-secondary font-size-12 mb-3">
+            Are you sure you want to reset <span class="font-weight-700 text-danger">{{ totalSelectedCount }}</span> selected
+            product(s) back to their Master Base Price?
+          </p>
+          <div class="d-flex align-items-center justify-content-center gap-2">
+            <button type="button" class="btn btn-sm btn-light px-3 py-1.5 font-weight-600 rounded-2 font-size-12 text-secondary"
+              (click)="cancelResetModal()">
+              Cancel
+            </button>
+            <button type="button"
+              class="btn btn-sm btn-danger px-3 py-1.5 font-weight-600 rounded-2 font-size-12 shadow-xs d-flex align-items-center gap-1.5"
+              (click)="confirmResetToBase()" [disabled]="saving">
+              <span class="spinner-border spinner-border-sm" *ngIf="saving"></span>
+              <span>Reset {{ totalSelectedCount }} Item{{ totalSelectedCount > 1 ? 's' : '' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

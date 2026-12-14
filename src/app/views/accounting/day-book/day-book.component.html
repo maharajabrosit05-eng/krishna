@@ -1,0 +1,295 @@
+<div class="daybook-page-container">
+
+  <!-- ===== TOP HEADER BAR ===== -->
+  <header class="daybook-header">
+    <div class="header-left">
+      <button type="button" class="btn-back" (click)="goBack()" title="Back to Accounts" aria-label="Back">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <div class="title-meta">
+        <span class="breadcrumb-text">Masters / Accounts</span>
+        <h1 class="page-title">Day Book (Journal Register)</h1>
+      </div>
+    </div>
+
+    <!-- Header Actions (Branch, Date Range, Expand/Collapse, Reset) -->
+    <div class="header-actions">
+      <!-- Branch Selector -->
+      <div class="compact-select-wrap" [class.disabled]="!isAdmin" title="Filter by Branch">
+        <svg class="select-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18M3 7v14M21 7v14M6 11h2M6 15h2M11 11h2M11 15h2M16 11h2M16 15h2M3 7l9-4 9 4"></path>
+        </svg>
+        <select class="header-select" [(ngModel)]="selectedBranch" (change)="fetchDayBook()" [disabled]="!isAdmin">
+          <option value="ALL" *ngIf="isAdmin">All branches</option>
+          <option *ngFor="let b of branches" [value]="b.Branch_Code || b.branch_Code">
+            {{ b.Branch_Name || b.branch_Name }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Date Range (From - To) -->
+      <div class="compact-date-range">
+        <div class="date-input-group">
+          <span class="date-label">From</span>
+          <input type="date" class="header-date-input" [(ngModel)]="fromDate" (change)="fetchDayBook()" />
+        </div>
+        <span class="date-sep">—</span>
+        <div class="date-input-group">
+          <span class="date-label">To</span>
+          <input type="date" class="header-date-input" [(ngModel)]="toDate" (change)="fetchDayBook()" />
+        </div>
+      </div>
+
+      <!-- Expand All Button -->
+      <button type="button" class="btn-outline-action" (click)="expandAll()" title="Expand all vouchers">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        <span>Expand all</span>
+      </button>
+
+      <!-- Collapse All Button -->
+      <button type="button" class="btn-outline-action" (click)="collapseAll()" title="Collapse all vouchers">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 14 10 14 10 20"></polyline>
+          <line x1="10" y1="14" x2="3" y2="21"></line>
+          <polyline points="20 10 14 10 14 4"></polyline>
+          <line x1="14" y1="10" x2="21" y2="3"></line>
+        </svg>
+        <span>Collapse all</span>
+      </button>
+
+      <!-- Reset Action Button -->
+      <button type="button" class="btn-outline-action" (click)="resetFilters()" title="Reset all filters">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span>Reset</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== TOOLBAR (VOUCHER PILLS & SEARCH) ===== -->
+  <div class="daybook-toolbar">
+    <!-- Voucher Nature Filter Pills Capsule -->
+    <div class="voucher-pills-capsule">
+      <button
+        *ngFor="let vt of voucherTypes"
+        type="button"
+        class="pill-btn"
+        [class.active]="selectedVoucherType === vt.key"
+        (click)="setVoucherType(vt.key)"
+      >
+        {{ vt.label }}
+      </button>
+    </div>
+
+    <!-- Right: Total Count & Search Input -->
+    <div class="toolbar-right">
+      <div class="total-count-text">
+        Total vouchers <strong class="count-num">{{ groupedVouchers.length }}</strong>
+      </div>
+
+      <div class="search-input-wrap">
+        <svg class="search-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="text"
+          class="daybook-search-field"
+          placeholder="Voucher no or ledger name..."
+          [(ngModel)]="searchQuery"
+        />
+        <button *ngIf="searchQuery" type="button" class="btn-clear" (click)="searchQuery = ''" title="Clear">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== COMPACT KPI SUMMARY BAR ===== -->
+  <div class="daybook-kpi-bar">
+    <div class="kpi-item">
+      <span class="kpi-title">TOTAL DEBIT</span>
+      <span class="kpi-val text-primary font-mono-data">₹{{ totalDebit | number:'1.2-2' }}</span>
+    </div>
+    <div class="kpi-divider"></div>
+    <div class="kpi-item">
+      <span class="kpi-title">TOTAL CREDIT</span>
+      <span class="kpi-val text-dark font-mono-data">₹{{ totalCredit | number:'1.2-2' }}</span>
+    </div>
+    <div class="kpi-divider"></div>
+    <div class="kpi-item kpi-audit" [class.is-balanced]="isBalanced" [class.is-mismatch]="!isBalanced">
+      <span class="kpi-title">AUDIT PROOF</span>
+      <span *ngIf="isBalanced" class="kpi-val-audit text-success">
+        <span class="audit-icon">✓</span> Balanced <span class="audit-sub">Difference ₹0.00</span>
+      </span>
+      <span *ngIf="!isBalanced" class="kpi-val-audit text-danger">
+        <span class="audit-icon">⚠</span> Mismatch <span class="audit-sub">(₹{{ (totalDebit - totalCredit) | number:'1.2-2' }})</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="daybook-loading-state">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="loading-sub">Loading journal transactions...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && filteredRows.length === 0" class="daybook-empty-state">
+    <div class="empty-icon">📭</div>
+    <h4 class="empty-title">No Journal Transactions Found</h4>
+    <p class="empty-desc">No transactions matched your selected date range and filters.</p>
+  </div>
+
+  <!-- ===== TABLE SECTION WITH VOUCHER GROUPING & ACCORDION EXPANSION ===== -->
+  <div *ngIf="!loading && filteredRows.length > 0" class="daybook-table-card">
+    <div class="table-responsive daybook-scroll-wrapper" (scroll)="onTableScroll($event)">
+      <table class="table daybook-table mb-0">
+        <thead>
+          <tr>
+            <th style="width: 36px;" class="text-center"></th>
+            <th style="width: 110px;">DATE</th>
+            <th>PARTICULAR</th>
+            <th style="width: 130px;" class="text-center">VOUCHER TYPE</th>
+            <th style="width: 150px;">VOUCHER NO</th>
+            <th style="width: 120px;" class="text-end">DEBIT (₹)</th>
+            <th style="width: 120px;" class="text-end pe-4">CREDIT (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let g of visibleVouchers; trackBy: trackByVoucher">
+            <!-- Voucher Summary Row (Image 2 style) -->
+            <tr
+              class="voucher-main-row"
+              [class.is-expanded]="isVoucherExpanded(g.Voucher_No || g.Journal_Id.toString())"
+              (click)="toggleVoucher(g.Voucher_No || g.Journal_Id.toString())"
+            >
+              <td class="text-center toggle-cell" (click)="$event.stopPropagation(); toggleVoucher(g.Voucher_No || g.Journal_Id.toString())">
+                <button
+                  type="button"
+                  class="btn-toggle-row"
+                  [class.expanded]="isVoucherExpanded(g.Voucher_No || g.Journal_Id.toString())"
+                  [attr.aria-expanded]="isVoucherExpanded(g.Voucher_No || g.Journal_Id.toString())"
+                  title="Toggle details"
+                >
+                  <svg class="chevron-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+              </td>
+              <td class="date-cell">
+                {{ g.Formatted_Date }}
+              </td>
+              <td class="particular-cell">
+                <span class="particular-text font-weight-600" [title]="g.Particular">{{ g.Particular }}</span>
+              </td>
+              <td class="text-center type-cell">
+                <span class="voucher-type-pill type-{{ (g.Voucher_Type || '').toLowerCase() }}">
+                  {{ formatVoucherType(g.Voucher_Type) }}
+                </span>
+              </td>
+              <td class="vno-cell">
+                <code class="ledger-code-pill">{{ g.Voucher_No || ('JRN-' + g.Journal_Id) }}</code>
+              </td>
+              <td class="text-end amount-cell">
+                <span *ngIf="g.Debit_Amount > 0" class="debit-val font-weight-600">{{ g.Debit_Amount | number:'1.2-2' }}</span>
+                <span *ngIf="g.Debit_Amount === 0" class="zero-val">0.00</span>
+              </td>
+              <td class="text-end amount-cell pe-4">
+                <span *ngIf="g.Credit_Amount > 0" class="credit-val font-weight-600">{{ g.Credit_Amount | number:'1.2-2' }}</span>
+                <span *ngIf="g.Credit_Amount === 0" class="zero-val">0.00</span>
+              </td>
+            </tr>
+
+            <!-- Expanded Details Sub-Table (Revealed when isVoucherExpanded is true) -->
+            <tr *ngIf="isVoucherExpanded(g.Voucher_No || g.Journal_Id.toString())" class="voucher-details-row">
+              <td colspan="7" class="p-0">
+                <div class="voucher-expanded-box">
+                  <!-- Narration / Ref banner -->
+                  <div *ngIf="g.Narration" class="voucher-narration-banner">
+                    <span class="narration-badge">Narration</span>
+                    <span class="narration-text">{{ g.Narration }}</span>
+                  </div>
+
+                  <!-- Inner Dr / Cr Lines Table -->
+                  <table class="table voucher-lines-table mb-0">
+                    <thead>
+                      <tr>
+                        <th style="width: 54px;" class="ps-4">ENTRY</th>
+                        <th style="width: 38%;">LEDGER PARTICULARS</th>
+                        <th style="width: 28%;">ACCOUNT GROUP</th>
+                        <th style="width: 15%;" class="text-end">DEBIT (₹)</th>
+                        <th style="width: 15%;" class="text-end pe-4">CREDIT (₹)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let line of g.lines" class="voucher-line-item">
+                        <td class="ps-4">
+                          <span class="line-badge" [ngClass]="(line.Debit_Amount || 0) > 0 ? 'dr' : 'cr'">
+                            {{ (line.Debit_Amount || 0) > 0 ? 'Dr' : 'Cr' }}
+                          </span>
+                        </td>
+                        <td class="ledger-name-cell">
+                          <div class="ledger-name font-weight-600">{{ line.Ledger_Name || line.Ledger_Code }}</div>
+                          <div *ngIf="line.Line_Narration" class="ledger-subtext">{{ line.Line_Narration }}</div>
+                        </td>
+                        <td class="group-cell">
+                          <div class="group-name">{{ line.Group_Name || '—' }}</div>
+                          <div class="group-nature" *ngIf="line.Primary_Nature">{{ line.Primary_Nature }}</div>
+                        </td>
+                        <td class="text-end amount-col">
+                          <span *ngIf="(line.Debit_Amount || 0) > 0" class="amount-val font-weight-600">
+                            {{ line.Debit_Amount | number:'1.2-2' }}
+                          </span>
+                          <span *ngIf="!(line.Debit_Amount > 0)" class="amount-dash">—</span>
+                        </td>
+                        <td class="text-end amount-col pe-4">
+                          <span *ngIf="(line.Credit_Amount || 0) > 0" class="amount-val font-weight-600">
+                            {{ line.Credit_Amount | number:'1.2-2' }}
+                          </span>
+                          <span *ngIf="!(line.Credit_Amount > 0)" class="amount-dash">—</span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </td>
+            </tr>
+          </ng-container>
+
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Auto-pagination scroll indicator -->
+    <div *ngIf="visibleCount < groupedVouchers.length" class="daybook-auto-load-bar">
+      <span>Showing {{ visibleCount }} of {{ groupedVouchers.length }} vouchers &middot; Scroll down to auto-load</span>
+    </div>
+
+    <!-- STATIC BOTTOM FOOTER DOCKED AT VERY BOTTOM (IMAGE 3) -->
+    <div class="daybook-docked-footer">
+      <div class="footer-left ps-3">
+        <span class="footer-title">Total journal balances</span>
+        <span class="footer-count">({{ groupedVouchers.length }} vouchers)</span>
+      </div>
+      <div class="footer-right d-flex align-items-center">
+        <div class="footer-col-debit text-end text-primary">
+          ₹{{ totalDebit | number:'1.2-2' }}
+        </div>
+        <div class="footer-col-credit text-end text-dark pe-4">
+          ₹{{ totalCredit | number:'1.2-2' }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

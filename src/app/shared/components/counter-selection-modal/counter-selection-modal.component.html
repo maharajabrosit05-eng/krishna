@@ -1,0 +1,94 @@
+<div class="counter-modal-backdrop" *ngIf="isOpen()" (click)="allowClose() ? closeModal() : null">
+  <div class="counter-modal-container" (click)="$event.stopPropagation()">
+
+    <!-- Modal Header -->
+    <div class="counter-modal-header">
+      <h3 class="counter-modal-title">Select your cash counter</h3>
+      <button *ngIf="allowClose()" type="button" class="btn-close-custom" (click)="closeModal()" aria-label="Close">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="counter-modal-body">
+
+      <!-- Loading State -->
+      <div *ngIf="isLoading()" class="text-center py-4">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading counters...</span>
+        </div>
+        <p class="text-muted mt-2 mb-0 small">Checking live counter lock status...</p>
+      </div>
+
+      <!-- Employee Master-la set panna counter mattum -->
+      <p *ngIf="!isLoading() && showingAssignedOnly()" class="text-muted small mb-2">
+        Your counter (set in Employee Master). Ask an admin to change it.
+      </p>
+
+      <!-- Counter Cards Grid (Clean 2-Col Horizontal Cards) -->
+      <div *ngIf="!isLoading()" class="counter-cards-grid">
+        <div *ngFor="let counter of visibleCounters()" class="counter-card"
+          [class.locked]="counter.Is_Locked_By_Other || counter.Lock_Status === 'LOCKED'"
+          [class.active-current]="counter.Counter_Code === selectedCounterCode() || counter.Lock_Status === 'ACTIVE_CURRENT'"
+          (click)="selectCounter(counter)">
+          <!-- Left Monitor Icon Box -->
+          <div class="counter-icon-box">
+            <svg class="terminal-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="12" rx="2"></rect>
+              <line x1="8" y1="20" x2="16" y2="20"></line>
+              <line x1="12" y1="16" x2="12" y2="20"></line>
+            </svg>
+          </div>
+
+          <!-- Right Counter Name + Clean Status Line -->
+          <div class="counter-info-col">
+            <div class="counter-title">
+              {{ counter.Counter_Name || 'Counter' }}
+            </div>
+
+            <!-- 1. Locked by another Cashier -->
+            <div *ngIf="counter.Is_Locked_By_Other" class="counter-status-line status-locked">
+              <svg class="status-lock-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <span class="status-text">In use by {{ counter.Active_Cashier_Name || 'Another Cashier' }}</span>
+            </div>
+
+            <!-- 2. Currently Selected by This Cashier -->
+            <div
+              *ngIf="!counter.Is_Locked_By_Other && (counter.Lock_Status === 'ACTIVE_CURRENT' || counter.Counter_Code === selectedCounterCode())"
+              class="counter-status-line status-active">
+              <span class="status-dot status-dot--active"></span>
+              <span class="status-text">Active (You)</span>
+            </div>
+
+            <!-- 3. Available / Free -->
+            <div
+              *ngIf="!counter.Is_Locked_By_Other && counter.Lock_Status === 'AVAILABLE' && counter.Counter_Code !== selectedCounterCode()"
+              class="counter-status-line status-available">
+              <span class="status-dot status-dot--available"></span>
+              <span class="status-text">{{ counter.Active_Cashier_Name ? ('Shift open · ' + counter.Active_Cashier_Name) : 'Available' }}</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Modal Footer (only show if allowClose is true) -->
+    <div class="counter-modal-footer" *ngIf="allowClose()">
+      <button type="button" class="btn-counter-close" (click)="closeModal()">
+        Close
+      </button>
+    </div>
+
+  </div>
+</div>

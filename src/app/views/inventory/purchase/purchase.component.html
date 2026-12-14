@@ -1,0 +1,809 @@
+<div class="container-fluid px-3 pt-2.5 pb-3 amitie-production-page">
+
+  <!-- Tab Navigation Header with Segmented Pill Design (NO outer card division) -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+    <div class="segmented-nav-track">
+      <!-- Tab 1: Live Inventory Balance (Light Blue Theme) -->
+      <button class="segmented-nav-item nav-item-stock"
+              [class.active]="activeTab === 'stock'"
+              (click)="switchTab('stock')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        <span class="nav-label">Live Inventory Balance</span>
+        <span class="nav-count-badge badge-stock" [class.badge-active]="activeTab === 'stock'">{{ stockSummaryList.length }}</span>
+      </button>
+
+      <!-- Tab 2: Purchase Inward Entry (Light Emerald Theme) -->
+      <button class="segmented-nav-item nav-item-entry"
+              [class.active]="activeTab === 'entry'"
+              (click)="switchTab('entry')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span class="nav-label">Purchase Inward Entry</span>
+        <span class="nav-count-badge badge-entry" *ngIf="inwardItems.length > 0">
+          {{ inwardItems.length }}
+        </span>
+      </button>
+
+      <!-- Tab 3: Inward History Logs (Light Purple Theme) -->
+      <button class="segmented-nav-item nav-item-history"
+              [class.active]="activeTab === 'history'"
+              (click)="switchTab('history')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span class="nav-label">Inward History Logs</span>
+      </button>
+    </div>
+
+    <!-- Tab 1 Quick Refresh -->
+    <div *ngIf="activeTab === 'stock'" class="d-flex align-items-center gap-2 flex-wrap ms-auto">
+      <button class="btn btn-sm btn-stylish-refresh d-inline-flex align-items-center gap-1.5 rounded-pill px-2.5 py-1"
+              (click)="loadStockSummary()" [disabled]="loadingStock" title="Reload live stock">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" [class.spin]="loadingStock">
+          <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+        <span style="font-size: 12px;">Refresh</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       TAB 1: LIVE INVENTORY BALANCE & LOW STOCK ALERT TABLE
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="tab-content-area" *ngIf="activeTab === 'stock'">
+      
+      <!-- Filter Toolbar -->
+      <div class="row g-3 align-items-center mb-4 pb-2">
+        <!-- Live Search Box -->
+        <div class="col-xl-5 col-lg-5 col-12">
+          <div class="stylish-search-box">
+            <span class="search-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </span>
+            <input type="text" class="form-control search-input"
+                   placeholder="Search product by name or code..."
+                   [(ngModel)]="stockSearchText" />
+            <button class="btn-clear-search" *ngIf="stockSearchText" (click)="stockSearchText = ''">✕</button>
+          </div>
+        </div>
+
+        <!-- Category Dropdown Filter -->
+        <div class="col-xl-4 col-lg-4 col-sm-6 col-12">
+          <div class="stylish-select-wrapper">
+            <select class="form-select custom-modern-select" [(ngModel)]="selectedCategoryFilter">
+              <option value="ALL">All Categories</option>
+              <option *ngFor="let cat of categoryList" [value]="cat.Category_Name">
+                {{ cat.Category_Name }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Low Stock Filter Button -->
+        <div class="col-xl-3 col-lg-3 col-sm-6 col-12">
+          <button class="btn btn-low-stock-toggle w-100 d-inline-flex align-items-center justify-content-center gap-2"
+                  [class.active-alert]="lowStockOnly"
+                  (click)="lowStockOnly = !lowStockOnly">
+            <span class="bell-icon-pulse">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+            </span>
+            <span>Filter Low Stock</span>
+            <span class="badge bg-white text-danger border rounded-pill px-2 py-0.5 low-stock-pill-count">
+              {{ lowStockCount }}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Stock Grid Table -->
+      <div class="table-responsive rounded-3 border bg-white" *ngIf="filteredStockList.length > 0">
+        <table class="table table-hover align-middle mb-0 stock-table">
+          <thead class="table-light">
+            <tr>
+              <th class="text-center" style="width: 45px;">#</th>
+              <th class="text-center" style="width: 80px;">INWARD</th>
+              <th>PRODUCT NAME</th>
+              <th class="text-center" style="width: 170px;">CURRENT AVAILABLE STOCK</th>
+              <th class="text-center" style="width: 130px;">CATEGORY</th>
+              <th class="text-center" style="width: 90px;">UOM</th>
+              <th class="text-center" style="width: 140px;">LAST INWARD</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of filteredStockList; let idx = index">
+              <td class="text-center text-muted font-mono" style="font-size: 12px;">{{ idx + 1 }}</td>
+              
+              <!-- Quick Inward (+) Button -->
+              <td class="text-center">
+                <button type="button" class="btn btn-icon-inward"
+                        (click)="quickInwardFromStock(item)"
+                        title="Add Stock Inward for this product">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                  </svg>
+                </button>
+              </td>
+
+              <!-- Product Name -->
+              <td>
+                <div class="fw-bold text-dark font-display" style="font-size: 13.5px;">{{ item.Product_Name }}</div>
+              </td>
+
+              <!-- Available Stock Badge -->
+              <td class="text-center">
+                <span class="badge px-2.5 py-1.5 rounded-pill font-mono fw-bold"
+                      [ngClass]="{
+                        'bg-danger text-white': item.Current_Stock <= 0,
+                        'bg-danger-subtle text-danger border border-danger-subtle': item.Current_Stock > 0 && item.Current_Stock <= (item.Min_Alert_Qty || 5),
+                        'bg-success-subtle text-success border border-success-subtle': item.Current_Stock > (item.Min_Alert_Qty || 5)
+                      }" style="font-size: 12.5px;">
+                  {{ item.Current_Stock | number:'1.0-3' }}
+                  <small style="font-size: 9.5px; margin-left: 3px;">
+                    {{ item.Current_Stock <= 0 ? 'Out of Stock' : (item.Current_Stock <= (item.Min_Alert_Qty || 5) ? 'Low Stock' : 'In Stock') }}
+                  </small>
+                </span>
+              </td>
+
+              <!-- Category -->
+              <td class="text-center">
+                <span class="badge bg-light text-secondary border small">{{ item.Category_Name || 'General' }}</span>
+              </td>
+
+              <!-- UOM -->
+              <td class="text-center font-mono small text-secondary">
+                {{ item.UOM_Code || 'PCS' }}
+              </td>
+
+              <!-- Last Inward Date -->
+              <td class="text-center font-mono text-muted small">
+                {{ item.Last_Inward_Date ? (item.Last_Inward_Date | date:'dd-MMM-yyyy') : '—' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!loadingStock && filteredStockList.length === 0" class="text-center py-5">
+        <div class="p-4 rounded-4 d-inline-block bg-light border">
+          <h6 class="text-dark fw-bold mb-1">No products found in live stock</h6>
+          <p class="text-secondary small mb-3">Record your first stock inward in the 'Purchase Inward Entry' tab.</p>
+          <button class="btn btn-sm btn-primary" (click)="switchTab('entry')">
+            + Record Inward Entry
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════════
+         TAB 2: PURCHASE INWARD ENTRY FORM (FAST KEYBOARD FLOW)
+    ══════════════════════════════════════════════════════════════════════════ -->
+    <div class="tab-pane-container entry-pane-layout" *ngIf="activeTab === 'entry'">
+      
+      <!-- 1. Header Information Strip: Supplier, Invoice No, Date, Type (No outer card division) -->
+      <div class="row g-2 align-items-end mb-2 entry-top-strip">
+          
+          <!-- Searchable Supplier Dropdown (Custom Combobox) -->
+          <div class="col-lg-3 col-md-5 col-12 position-relative" #supplierComboboxContainer>
+            <label class="form-label compact-form-label">
+              Select Supplier <span class="text-danger" *ngIf="batchHeader.Inward_Type !== 'OPENING'">*</span>
+            </label>
+
+            <!-- Custom Searchable Combobox Trigger -->
+            <div #supplierTrigger
+                 tabindex="0"
+                 role="combobox"
+                 [attr.aria-expanded]="showSupplierDropdown"
+                 class="custom-combobox-trigger d-flex align-items-center justify-content-between px-2.5 rounded-2 border bg-white"
+                 [class.disabled]="batchHeader.Inward_Type === 'OPENING'"
+                 [class.active-border]="showSupplierDropdown"
+                 (click)="toggleSupplierDropdown()"
+                 (keydown)="onSupplierTriggerKeydown($event)">
+              <div class="d-flex align-items-center gap-2 overflow-hidden flex-grow-1">
+                <!-- Building / Supplier Icon -->
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-secondary flex-shrink-0">
+                  <path d="M3 21h18M3 7v14M21 7v14M6 11h4M6 15h4M14 11h4M14 15h4M9 3h6v4H9z"/>
+                </svg>
+                <span class="combobox-selected-text text-truncate fw-semibold" 
+                      [class.text-dark]="selectedSupplierDisplayText"
+                      [class.text-muted]="!selectedSupplierDisplayText"
+                      style="font-size: 12.5px;">
+                  {{ selectedSupplierDisplayText || '-- Search / Select Supplier --' }}
+                </span>
+              </div>
+              <div class="d-flex align-items-center gap-1 flex-shrink-0 ms-2">
+                <button type="button" class="btn-clear-combobox" *ngIf="batchHeader.Supplier_Code && batchHeader.Inward_Type !== 'OPENING'"
+                        (click)="clearSelectedSupplier($event)" title="Clear supplier">
+                  ✕
+                </button>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-secondary chevron-icon" [class.rotate]="showSupplierDropdown">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Custom Searchable Supplier Dropdown Panel -->
+            <div class="custom-combobox-panel shadow-lg rounded-3 border bg-white position-absolute start-0 end-0 mt-1"
+                 style="z-index: 1060; min-width: 320px;"
+                 *ngIf="showSupplierDropdown">
+              <!-- Search Input Bar inside Dropdown -->
+              <div class="p-2 border-bottom bg-light">
+                <div class="position-relative">
+                  <input #supplierSearchInput
+                         type="text"
+                         class="form-control form-control-sm ps-4 pe-4 fw-semibold"
+                         placeholder="Type supplier name, phone or city..."
+                         [(ngModel)]="supplierSearchText"
+                         (keydown)="onSupplierSearchKeydown($event)"
+                         autocomplete="off" />
+                  <span class="position-absolute start-0 top-50 translate-middle-y ms-2 text-muted" style="font-size: 12px;">
+                    🔍
+                  </span>
+                  <button type="button" class="btn-clear-combobox position-absolute end-0 top-50 translate-middle-y me-2"
+                          *ngIf="supplierSearchText" (click)="supplierSearchText = ''; supplierSearchInput.focus()">
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              <!-- List of Filtered Suppliers -->
+              <div class="combobox-options-list" style="max-height: 240px; overflow-y: auto;">
+                <div *ngFor="let s of filteredSuppliers; let idx = index"
+                     class="combobox-option-item p-2 px-3 border-bottom d-flex align-items-center justify-content-between cursor-pointer"
+                     [class.selected]="s.Supplier_Code === batchHeader.Supplier_Code"
+                     [class.highlighted]="idx === highlightedSupplierIndex"
+                     (mouseenter)="highlightedSupplierIndex = idx"
+                     (mousedown)="selectSupplier(s)">
+                  <div class="d-flex flex-column">
+                    <span class="fw-bold text-dark" style="font-size: 13px;">{{ s.Account_Name || s.Supplier_Name }}</span>
+                    <div class="d-flex align-items-center gap-2 mt-0.5 text-muted small" style="font-size: 11px;" *ngIf="s.City || s.Mobile_No">
+                      <span *ngIf="s.City">{{ s.City }}</span>
+                      <span *ngIf="s.City && s.Mobile_No">&bull;</span>
+                      <span *ngIf="s.Mobile_No">📞 {{ s.Mobile_No }}</span>
+                    </div>
+                  </div>
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-1.5 py-0.5 rounded font-mono"
+                        *ngIf="s.Supplier_Code === batchHeader.Supplier_Code" style="font-size: 10px;">
+                    Selected
+                  </span>
+                </div>
+
+                <div *ngIf="filteredSuppliers.length === 0" class="text-center py-3 text-muted small">
+                  No suppliers match "{{ supplierSearchText }}"
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inward Ref No (Non-editable Textbox) -->
+          <div class="col-lg-2 col-md-3 col-sm-6 col-6">
+            <label class="form-label compact-form-label">Inward Ref</label>
+            <input type="text"
+                   class="form-control custom-modern-input inward-ref-input font-mono fw-bold"
+                   [value]="batchHeader.Inward_No"
+                   readonly
+                   tabindex="-1"
+                   title="System Generated Inward Reference" />
+          </div>
+
+          <!-- Supplier Invoice No -->
+          <div class="col-lg-2 col-md-3 col-sm-6 col-6">
+            <label class="form-label compact-form-label">Supplier Bill / Inv No</label>
+            <input type="text" class="form-control custom-modern-input font-mono fw-semibold"
+                   placeholder="e.g. INV-9021"
+                   [(ngModel)]="batchHeader.Invoice_No" />
+          </div>
+
+          <!-- Invoice Date -->
+          <div class="col-lg-2 col-md-2 col-sm-6 col-6">
+            <label class="form-label compact-form-label">Invoice Date</label>
+            <input type="date" class="form-control custom-modern-input font-mono fw-semibold"
+                   [(ngModel)]="batchHeader.Invoice_Date" />
+          </div>
+
+          <!-- Inward Type: Purchase or Opening -->
+          <div class="col-lg-auto col-md-3 col-sm-6 col-6" style="min-width: 130px;">
+            <label class="form-label compact-form-label">Inward Type</label>
+            <select class="form-select custom-modern-select fw-bold" [(ngModel)]="batchHeader.Inward_Type" (change)="onInwardTypeChange()">
+              <option value="PURCHASE">PURCHASE</option>
+              <option value="OPENING">OPENING STOCK</option>
+            </select>
+          </div>
+
+          <!-- Remarks / Shift Notes -->
+          <div class="col-lg col-md-12 col-sm-6 col-6">
+            <label class="form-label compact-form-label">Batch Notes</label>
+            <input type="text" class="form-control custom-modern-input"
+                   placeholder="e.g. Morning Inward"
+                   [(ngModel)]="batchHeader.Remarks" />
+          </div>
+        </div>
+
+      <!-- 2. Fast Product Entry Bar (Keyboard First - All 10 Fields in One Clean Line) -->
+      <div class="product-fast-entry-bar mb-2">
+        <div class="entry-strip-grid">
+          
+          <!-- 1. Barcode (Editable / Scan) -->
+          <div class="entry-col col-barcode position-relative">
+            <label class="entry-label">Barcode</label>
+            <div class="position-relative w-100">
+              <input #barcodeInput
+                     type="text"
+                     class="entry-input w-100 font-mono"
+                     placeholder="Scan / Barcode"
+                     [(ngModel)]="barcodeSearchText"
+                     (input)="onBarcodeSearchInput()"
+                     (keydown)="onBarcodeKeydown($event)"
+                     (focus)="onBarcodeSearchInput()"
+                     (blur)="onBarcodeBlur()"
+                     autocomplete="off" />
+              <!-- Barcode Autocomplete Dropdown List (Matches Classic View) -->
+              <div class="autocomplete-dropdown classic-style-dropdown barcode-dropdown shadow-lg rounded-2"
+                   *ngIf="showBarcodeDropdown && matchingBarcodeProducts.length > 0">
+                <div *ngFor="let p of matchingBarcodeProducts; let idx = index"
+                     class="autocomplete-item classic-dropdown-row"
+                     [class.highlighted]="idx === highlightedBarcodeIndex"
+                     (mouseenter)="highlightedBarcodeIndex = idx"
+                     (mousedown)="selectProduct(p)">
+                  <div class="item-name-col">
+                    <span *ngIf="p.Barcode || p.Short_Name" class="badge bg-primary text-white font-mono">{{ p.Barcode || p.Short_Name }}</span>
+                    <span class="fw-semibold text-dark text-truncate">{{ p.Product_Name }}</span>
+                  </div>
+                  <div class="item-price-col fw-bold text-primary font-mono">
+                    ₹{{ ((p.Cost_Price > 0 ? p.Cost_Price : (p.Selling_Price || p.MRP_Price || 0))) | number:'1.2-2' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Product Name (Editable / Autocomplete Dropdown) -->
+          <div class="entry-col col-product position-relative">
+            <label class="entry-label d-flex justify-content-between">
+              <span>Product Name *</span>
+            </label>
+            <div class="position-relative">
+              <input #productSearchInput
+                     type="text"
+                     class="entry-input w-100 fw-semibold"
+                     placeholder="Type to search..."
+                     [(ngModel)]="productSearchText"
+                     (input)="onProductSearchInput()"
+                     (keydown)="onProductSearchKeydown($event)"
+                     (focus)="onProductSearchInput()"
+                     (blur)="onProductSearchBlur()"
+                     autocomplete="off" />
+              <button type="button" class="btn-clear-search-mini" *ngIf="productSearchText" (click)="resetActiveItem(); productSearchInput.focus()">✕</button>
+
+              <!-- Autocomplete Dropdown List (Matches Classic View, zero Product_Code) -->
+              <div class="autocomplete-dropdown classic-style-dropdown shadow-lg rounded-2"
+                   *ngIf="showProductDropdown && matchingProducts.length > 0">
+                <div *ngFor="let p of matchingProducts; let idx = index"
+                     class="autocomplete-item classic-dropdown-row"
+                     [class.highlighted]="idx === highlightedProductIndex"
+                     (mouseenter)="highlightedProductIndex = idx"
+                     (mousedown)="selectProduct(p)">
+                  <div class="item-name-col">
+                    <span class="fw-semibold text-dark text-truncate">{{ p.Product_Name }}</span>
+                    <span *ngIf="p.Short_Name" class="badge bg-light text-secondary border font-mono">{{ p.Short_Name }}</span>
+                    <span *ngIf="p.Barcode" class="badge bg-light text-secondary border font-mono">{{ p.Barcode }}</span>
+                  </div>
+                  <div class="item-price-col fw-bold text-primary font-mono">
+                    ₹{{ ((p.Cost_Price > 0 ? p.Cost_Price : (p.Selling_Price || p.MRP_Price || 0))) | number:'1.2-2' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Current Stock Count (Readonly Display Box) -->
+          <div class="entry-col col-stock">
+            <label class="entry-label text-center">Curr Stock</label>
+            <div class="readonly-field-box justify-content-center font-mono text-secondary fw-semibold" title="Current Live Stock in Branch">
+              {{ activeItem.Product_Code ? (activeItem.Current_Stock | number:'1.0-2') : '—' }}
+            </div>
+          </div>
+
+          <!-- 4. Qty (Editable Input) -->
+          <div class="entry-col col-qty">
+            <label class="entry-label text-center text-primary">Qty *</label>
+            <input #qtyInput
+                   type="number"
+                   class="entry-input font-mono fw-bold text-center border-primary text-primary"
+                   placeholder="1"
+                   [(ngModel)]="activeItem.Qty"
+                   (input)="onQtyOrCostChange()"
+                   (click)="onQtyInputClick()"
+                   (focus)="onQtyInputFocus()"
+                   (keydown)="onQtyKeydown($event)"
+                   [title]="isItemKgUom(activeItem) ? 'Quantity in KG (Click to open Weight Selector)' : 'Quantity'"
+                   min="0.001" step="any" />
+          </div>
+
+          <!-- 5. HSN (Readonly Display Box) -->
+          <div class="entry-col col-hsn">
+            <label class="entry-label text-center">HSN</label>
+            <div class="readonly-field-box justify-content-center font-mono text-dark fw-semibold" title="HSN Name from Master">
+              {{ activeItem.Product_Code ? (activeItem.HSN_Name || activeItem.HSN_Code || '—') : '—' }}
+            </div>
+          </div>
+
+          <!-- 6. Cost Price (Readonly Display Box) -->
+          <div class="entry-col col-cost">
+            <label class="entry-label text-end">Cost Price (₹)</label>
+            <div class="readonly-field-box justify-content-end font-mono fw-semibold" title="Unit Cost Price from Master">
+              {{ activeItem.Product_Code ? (activeItem.Unit_Cost | number:'1.2-2') : '—' }}
+            </div>
+          </div>
+
+          <!-- 7. MRP Price (Readonly Display Box) -->
+          <div class="entry-col col-mrp">
+            <label class="entry-label text-end">MRP (₹)</label>
+            <div class="readonly-field-box justify-content-end font-mono" title="MRP Price from Master">
+              {{ activeItem.Product_Code ? (activeItem.MRP_Price | number:'1.2-2') : '—' }}
+            </div>
+          </div>
+
+          <!-- 8. GST % (Readonly Display Box) -->
+          <div class="entry-col col-tax-pct">
+            <label class="entry-label text-center">GST %</label>
+            <div class="readonly-field-box justify-content-center font-mono" title="Tax Percentage">
+              {{ activeItem.Product_Code ? (activeItem.Tax_Percent + '%') : '—' }}
+            </div>
+          </div>
+
+          <!-- 9. GST Amount (Readonly Display Box) -->
+          <div class="entry-col col-tax-amt">
+            <label class="entry-label text-end">GST Amt (₹)</label>
+            <div class="readonly-field-box justify-content-end font-mono" title="Auto-Calculated Tax Amount">
+              {{ activeItem.Product_Code ? (activeItem.Tax_Amount | number:'1.2-2') : '—' }}
+            </div>
+          </div>
+
+          <!-- 10. Selling Price (Readonly Display Box) -->
+          <div class="entry-col col-selling">
+            <label class="entry-label text-end">Selling (₹)</label>
+            <div class="readonly-field-box justify-content-end font-mono fw-semibold text-primary" title="Selling Price from Master">
+              {{ activeItem.Product_Code ? (activeItem.Selling_Price | number:'1.2-2') : '—' }}
+            </div>
+          </div>
+
+          <!-- 11. Add Button -->
+          <div class="entry-col col-add">
+            <label class="entry-label text-transparent user-select-none">&nbsp;</label>
+            <button type="button"
+                    class="btn btn-primary d-inline-flex align-items-center justify-content-center fw-bold btn-add-inward"
+                    (click)="addItemToBatch()"
+                    title="Add Product to Batch (Enter)">
+              <span>+ Add</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 3. Batch Products Card (Single Unified Container: Header + Table + Footer Bar) -->
+      <div class="inward-main-card flex-grow-1 d-flex flex-column w-100">
+        <div class="inward-card-header d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center gap-2">
+            <h6 class="m-0 fw-bold text-dark font-display" style="font-size: 13.5px;">
+              Inward Batch Items
+            </h6>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0.5 font-mono" style="font-size: 10.5px;">
+              {{ inwardItems.length }} Products
+            </span>
+          </div>
+          <button class="btn btn-sm btn-outline-danger py-0.5 px-2 rounded-2" style="font-size: 11.5px;"
+                  *ngIf="inwardItems.length > 0"
+                  (click)="clearBatch()">
+            Clear Batch
+          </button>
+        </div>
+
+        <div class="inward-table-scroll-container flex-grow-1 w-100" *ngIf="inwardItems.length > 0">
+          <table class="table table-hover align-middle mb-0 inward-batch-table w-100">
+            <thead class="table-light">
+              <tr>
+                <th class="text-center" style="width: 36px;">#</th>
+                <th style="width: 110px;">BARCODE</th>
+                <th>PRODUCT NAME</th>
+                <th class="text-center" style="width: 85px;">CURR STOCK</th>
+                <th class="text-center" style="width: 80px;">INWARD QTY</th>
+                <th class="text-center" style="width: 80px;">HSN</th>
+                <th class="text-end" style="width: 85px;">COST (₹)</th>
+                <th class="text-end" style="width: 85px;">MRP (₹)</th>
+                <th class="text-center" style="width: 65px;">GST %</th>
+                <th class="text-end" style="width: 85px;">GST AMT (₹)</th>
+                <th class="text-end" style="width: 85px;">SELLING (₹)</th>
+                <th class="text-end" style="width: 95px;">NET TOTAL (₹)</th>
+                <th class="text-center" style="width: 44px;">ACTION</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let it of inwardItems; let idx = index">
+                <td class="text-center text-muted font-mono" style="font-size: 11.5px;">{{ idx + 1 }}</td>
+                <td class="font-mono text-secondary" style="font-size: 11.5px;">{{ it.Barcode || '—' }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-1.5 overflow-hidden">
+                    <span class="fw-bold text-dark text-truncate font-display" style="font-size: 12.5px;">{{ it.Product_Name }}</span>
+                  </div>
+                </td>
+                <td class="text-center font-mono text-muted" style="font-size: 12px;">{{ it.Current_Stock | number:'1.0-3' }}</td>
+                <td class="text-center font-mono fw-bold text-success" style="font-size: 13px;" (click)="onBatchItemQtyClick(it)" [style.cursor]="isItemKgUom(it) ? 'pointer' : 'default'" [title]="isItemKgUom(it) ? 'Click to change weight' : ''">+{{ it.Qty | number:'1.0-3' }}</td>
+                <td class="text-center font-mono text-secondary" style="font-size: 11.5px;">{{ it.HSN_Name || it.HSN_Code || '—' }}</td>
+                <td class="text-end font-mono fw-semibold" style="font-size: 12.5px;">{{ it.Unit_Cost | number:'1.2-2' }}</td>
+                <td class="text-end font-mono text-muted" style="font-size: 12px;">{{ it.MRP_Price ? (it.MRP_Price | number:'1.2-2') : '—' }}</td>
+                <td class="text-center font-mono text-secondary" style="font-size: 12px;">{{ it.Tax_Percent }}%</td>
+                <td class="text-end font-mono text-secondary" style="font-size: 12px;">{{ it.Tax_Amount | number:'1.2-2' }}</td>
+                <td class="text-end font-mono text-primary fw-semibold" style="font-size: 12.5px;">{{ it.Selling_Price ? (it.Selling_Price | number:'1.2-2') : '—' }}</td>
+                <td class="text-end font-mono fw-bold text-dark" style="font-size: 13px;">₹{{ it.Total_Amount | number:'1.2-2' }}</td>
+                <td class="text-center">
+                  <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded"
+                          style="width: 22px; height: 22px; font-size: 11px; line-height: 1;"
+                          (click)="removeItem(idx)" title="Remove item">
+                    ✕
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty Batch State -->
+        <div *ngIf="inwardItems.length === 0" class="text-center py-5 flex-grow-1 d-flex flex-column align-items-center justify-content-center">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" class="mb-2">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+            <line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+          <h6 class="text-dark fw-bold mb-1" style="font-size: 13.5px;">No products added to this inward batch yet</h6>
+          <p class="text-secondary small mb-0" style="font-size: 12px;">Use the fast entry line above to scan barcode or select product.</p>
+        </div>
+
+        <!-- Unified Bottom Summary Bar (Inside the SAME Card at the bottom) -->
+        <div class="inward-card-footer mt-auto">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex flex-wrap align-items-center gap-3 gap-md-4">
+              <div>
+                <span class="text-muted small">Total Products: </span>
+                <strong class="font-mono text-dark" style="font-size: 14px;">{{ inwardItems.length }}</strong>
+              </div>
+              <div>
+                <span class="text-muted small">Total Inward Qty: </span>
+                <strong class="font-mono text-success" style="font-size: 14px;">+{{ totalBatchQty | number:'1.0-3' }}</strong>
+              </div>
+              <div class="summary-divider-v ps-3 border-start">
+                <span class="text-muted small">Subtotal: </span>
+                <strong class="font-mono text-dark" style="font-size: 14px;">₹{{ totalSubTotal | number:'1.2-2' }}</strong>
+              </div>
+              <div class="summary-divider-v ps-3 border-start">
+                <span class="text-muted small">Total GST: </span>
+                <strong class="font-mono text-secondary" style="font-size: 14px;">₹{{ totalTaxAmount | number:'1.2-2' }}</strong>
+              </div>
+              <div class="summary-divider-v ps-3 border-start">
+                <span class="text-muted small">Total Net Total: </span>
+                <strong class="font-mono text-primary fw-bold" style="font-size: 15px;">₹{{ totalNetAmount | number:'1.2-2' }}</strong>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 ms-auto">
+              <button type="button" class="btn btn-outline-secondary px-3 py-1.5 fw-semibold" style="height: 34px; font-size: 13px;" (click)="clearBatch()">
+                Cancel
+              </button>
+              <button type="button" class="btn btn-primary px-3.5 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5"
+                      style="height: 34px; font-size: 13px;"
+                      (click)="saveInwardBatch()" [disabled]="saving || inwardItems.length === 0">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" *ngIf="!saving">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                  <polyline points="17 21 17 13 7 13 7 21"/>
+                  <polyline points="7 3 7 8 15 8"/>
+                </svg>
+                <span>{{ saving ? 'Saving Inward...' : 'Save Purchase Inward (F2)' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════════
+         TAB 3: INWARD HISTORY LOGS TABLE
+    ══════════════════════════════════════════════════════════════════════════ -->
+    <div class="tab-pane-container" *ngIf="activeTab === 'history'">
+      
+      <!-- Date Filter Toolbar -->
+      <div class="row g-3 align-items-end mb-4">
+        <div class="col-md-3 col-sm-6 col-12">
+          <label class="form-label small fw-bold text-dark mb-1">From Date</label>
+          <input type="date" class="form-control form-control-sm font-mono" [(ngModel)]="historyFromDate" />
+        </div>
+        <div class="col-md-3 col-sm-6 col-12">
+          <label class="form-label small fw-bold text-dark mb-1">To Date</label>
+          <input type="date" class="form-control form-control-sm font-mono" [(ngModel)]="historyToDate" />
+        </div>
+        <div class="col-md-3 col-sm-6 col-12">
+          <label class="form-label small fw-bold text-dark mb-1">Supplier Filter</label>
+          <select class="form-select form-select-sm" [(ngModel)]="historySupplierFilter">
+            <option value="ALL">All Suppliers</option>
+            <option *ngFor="let s of suppliers" [value]="s.Supplier_Code">
+              {{ s.Account_Name || s.Supplier_Name }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-3 col-sm-6 col-12">
+          <button class="btn btn-primary btn-sm w-100 fw-bold py-2" (click)="loadInwardHistory()">
+            Filter Inward History
+          </button>
+        </div>
+      </div>
+
+      <!-- History Table -->
+      <div class="table-responsive rounded-3 border bg-white" *ngIf="inwardList.length > 0">
+        <table class="table table-hover align-middle mb-0 stock-table">
+          <thead class="table-light">
+            <tr>
+              <th class="text-center" style="width: 45px;">#</th>
+              <th>INWARD REF</th>
+              <th>INVOICE DATE</th>
+              <th>SUPPLIER NAME</th>
+              <th>SUPPLIER BILL NO</th>
+              <th class="text-center">TYPE</th>
+              <th class="text-center">ITEMS</th>
+              <!-- <th class="text-end">NET AMOUNT</th> -->
+              <th class="text-center" style="width: 100px;">ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let inv of inwardList; let idx = index">
+              <td class="text-center text-muted font-mono">{{ idx + 1 }}</td>
+              <td>
+                <span class="font-mono fw-bold text-primary">{{ inv.Inward_No }}</span>
+              </td>
+              <td class="font-mono small text-muted">{{ inv.Invoice_Date | date:'dd-MMM-yyyy' }}</td>
+              <td>
+                <span class="fw-semibold text-dark">{{ inv.Supplier_Name || '—' }}</span>
+              </td>
+              <td class="font-mono text-muted small">{{ inv.Invoice_No || '—' }}</td>
+              <td class="text-center">
+                <span class="badge rounded-pill"
+                      [ngClass]="inv.Inward_Type === 'OPENING' ? 'bg-info-subtle text-info' : 'bg-primary-subtle text-primary'">
+                  {{ inv.Inward_Type }}
+                </span>
+              </td>
+              <td class="text-center font-mono">{{ inv.Total_Items }}</td>
+              <!-- <td class="text-end font-mono fw-bold text-dark">₹{{ inv.Net_Amount | number:'1.2-2' }}</td> -->
+              <td class="text-center">
+                <div class="d-inline-flex align-items-center gap-1.5">
+                  <button type="button" class="btn btn-sm btn-outline-primary py-0.5 px-2 font-weight-600"
+                          (click)="viewInwardDetail(inv)" title="View Inward Bill Details">
+                    View
+                  </button>
+                  <!-- <button type="button" class="btn btn-sm btn-outline-secondary py-0.5 px-1.5"
+                          (click)="viewInwardDetail(inv)" title="Open & Print Inward Slip">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="6 9 6 2 18 2 18 9"/>
+                      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                      <rect x="6" y="14" width="12" height="8"/>
+                    </svg>
+                  </button> -->
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty History State -->
+      <div *ngIf="!loadingHistory && inwardList.length === 0" class="text-center py-5">
+        <div class="p-4 rounded-4 d-inline-block bg-light border">
+          <h6 class="text-dark fw-bold mb-1">No inward history records found</h6>
+          <p class="text-secondary small">No stock inwards recorded for this selected date range.</p>
+        </div>
+      </div>
+
+    </div>
+
+  <!-- ── INWARD BILL DETAIL MODAL ──────────────────────────────────────── -->
+  <div class="modal fade show" style="display: block;" *ngIf="showDetailModal">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0 rounded-4">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">
+            Inward Bill Details — <span class="font-mono">{{ selectedInwardDetail?.Inward_No }}</span>
+          </h5>
+          <button type="button" class="btn-modal-close" (click)="closeDetailModal()" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body p-4">
+          <!-- Header Info Grid -->
+          <div class="row g-2 mb-3 bg-light p-3 rounded-3 border">
+            <div class="col-sm-4 col-12">
+              <span class="text-muted small">Supplier:</span>
+              <div class="fw-bold">{{ selectedInwardDetail?.Supplier_Name || '—' }}</div>
+            </div>
+            <div class="col-sm-4 col-6">
+              <span class="text-muted small">Bill No:</span>
+              <div class="fw-bold font-mono">{{ selectedInwardDetail?.Invoice_No || '—' }}</div>
+            </div>
+            <div class="col-sm-4 col-6">
+              <span class="text-muted small">Date:</span>
+              <div class="fw-bold font-mono">{{ selectedInwardDetail?.Invoice_Date | date:'dd-MMM-yyyy' }}</div>
+            </div>
+          </div>
+
+          <!-- Loading State Spinner -->
+          <div *ngIf="loadingDetailItems" class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+            <div class="text-muted small">Loading inward items...</div>
+          </div>
+
+          <!-- Items Table -->
+          <div class="table-responsive rounded-3 border" *ngIf="!loadingDetailItems && selectedInwardItems.length > 0">
+            <table class="table table-sm table-hover mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>#</th>
+                  <th>Product</th>
+                  <th class="text-end">Qty</th>
+                  <!-- <th class="text-end">Unit Cost</th> -->
+                  <!-- <th class="text-end">Total</th> -->
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let it of selectedInwardItems; let i = index">
+                  <td>{{ i + 1 }}</td>
+                  <td>{{ it.Product_Name }}</td>
+                  <td class="text-end font-mono fw-bold text-success">+{{ it.Qty }}</td>
+                  <!-- <td class="text-end font-mono">₹{{ it.Unit_Cost | number:'1.2-2' }}</td> -->
+                  <!-- <td class="text-end font-mono fw-bold">₹{{ it.Total_Amount | number:'1.2-2' }}</td> -->
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div *ngIf="!loadingDetailItems && selectedInwardItems.length === 0" class="text-center py-3 text-muted small">
+            No items found for this inward invoice.
+          </div>
+        </div>
+        <div class="modal-footer bg-light p-3 d-flex justify-content-end align-items-center">
+          <!-- <button type="button" class="btn btn-outline-dark d-inline-flex align-items-center gap-1.5 fw-semibold" 
+                  (click)="printInwardSlip()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span>Print Inward Slip</span>
+          </button> -->
+          <button type="button" class="btn btn-secondary px-4" (click)="closeDetailModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showDetailModal"></div>
+
+  <!-- ══ KG / GRAMS WEIGHT QUANTITY POPUP MODAL (Shared) ═════════════════════ -->
+  <app-kg-weight-modal
+    [isOpen]="showKgWeightModal"
+    [productName]="kgModalProduct?.Product_Name || ''"
+    [initialQtyKg]="kgModalInitialQty"
+    [maxDigits]="7"
+    (confirmed)="onKgModalConfirmed($event)"
+    (closed)="closeKgWeightModal()"
+    (invalidSubmit)="onKgModalInvalid()">
+  </app-kg-weight-modal>
+
+</div>

@@ -1,0 +1,66 @@
+# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+
+# Compiled output
+/dist
+/tmp
+/out-tsc
+/bazel-out
+
+# Node
+/node_modules
+npm-debug.log
+yarn-error.log
+
+# profiling files
+chrome-profiler-events*.json
+
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.history/*
+
+# Miscellaneous
+.npmrc
+/.angular/cache
+.sass-cache/
+/connect.lock
+/coverage
+/libpeerconnection.log
+testem.log
+/typings
+
+# System files
+.DS_Store
+Thumbs.db
+
+# C# custom-print-agent build and publish outputs
+custom-print-agent/single_exe_selfcontained/
+custom-print-agent/publish/
+custom-print-agent/publish_normal/
+custom-print-agent/single_exe/
+custom-print-agent/bin/
+custom-print-agent/obj/
+custom-print-agent/.vs/
+custom-print-agent/*.zip
+
+# Electron build outputs (regenerated via npm run build:electron)
+/release-builds
+/electron-build-stage
+
+# Temp reference / backup SQL & docs and junk files
+/_temp_multi_branch
+_NUL
+
+

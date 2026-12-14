@@ -1,0 +1,283 @@
+<div class="container-fluid px-4 py-3">
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Floor/Table Master">
+      <div actions class="d-flex align-items-center gap-2">
+        <select 
+          class="form-select form-select-sm shadow-none" 
+          style="min-width: 170px; height: 36px; font-weight: 500;" 
+          [(ngModel)]="selectedFilterBranch" 
+          (ngModelChange)="onFilterBranchChange()"
+          title="Filter by Branch"
+        >
+          <option value="ALL">All Branches</option>
+          <option *ngFor="let b of branches" [value]="b.Branch_Code">{{ b.Branch_Name }}</option>
+        </select>
+        <button class="btn btn-primary d-flex align-items-center gap-2" (click)="openAddModal()" style="font-size: 13px; padding: 6px 14px; font-weight: 500; white-space: nowrap; height: 36px;">
+          <span>+</span> Add Floor Table
+        </button>
+      </div>
+    </app-common-page-header>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table 
+        [data]="floorTables" 
+        [columns]="columns" 
+        [loading]="loading"
+        [variantPilot]="true"
+        (edit)="openEditModal($event)" 
+        (delete)="openDeleteModal($event)"
+      >
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- ===== ADD/EDIT MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showModal">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">{{ isEditMode ? 'Edit Floor Table' : 'Add Floor Table' }}</h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <form #tableForm="ngForm" (ngSubmit)="saveFloorTable(tableForm)" appFormKeyboardUx>
+          <div class="modal-body p-4">
+
+            <!-- Branch Selection Dropdown -->
+            <div class="mb-3">
+              <label class="form-label font-weight-500 text-secondary" for="branchCode">
+                Branch <span class="text-danger">*</span>
+              </label>
+              <select 
+                id="branchCode" 
+                name="Branch_Code" 
+                class="form-select" 
+                [(ngModel)]="currentTable.Branch_Code" 
+                required
+                #branchField="ngModel"
+              >
+                <option value="" disabled selected>Select Branch</option>
+                <option *ngFor="let b of branches" [value]="b.Branch_Code">{{ b.Branch_Name }}</option>
+              </select>
+              <div class="text-danger small mt-1" *ngIf="branchField.invalid && (branchField.dirty || branchField.touched)">
+                Branch selection is required.
+              </div>
+            </div>
+
+            <!-- Floor Name Input -->
+            <div class="mb-3">
+              <label class="form-label font-weight-500 text-secondary" for="floorName">
+                Floor Name <span class="text-danger">*</span>
+              </label>
+              <input 
+                type="text" 
+                id="floorName" 
+                name="Floor_Name" 
+                class="form-control" 
+                placeholder="Enter Floor Name"
+                [(ngModel)]="currentTable.Floor_Name" 
+                required 
+                #floorField="ngModel" 
+              />
+              <div class="text-danger small mt-1" *ngIf="floorField.invalid && (floorField.dirty || floorField.touched)">
+                Floor Name is required.
+              </div>
+            </div>
+
+            <!-- Table Name Input -->
+            <div class="mb-3">
+              <label class="form-label font-weight-500 text-secondary" for="tableName">
+                Table Name <span class="text-danger">*</span>
+              </label>
+              <input 
+                type="text" 
+                id="tableName" 
+                name="Table_Name" 
+                class="form-control" 
+                placeholder="Enter Table Name"
+                [(ngModel)]="currentTable.Table_Name" 
+                required 
+                #tableNameField="ngModel" 
+              />
+              <div class="text-danger small mt-1" *ngIf="tableNameField.invalid && (tableNameField.dirty || tableNameField.touched)">
+                Table Name is required.
+              </div>
+            </div>
+
+            <!-- Chairs Input -->
+            <div class="mb-3">
+              <label class="form-label font-weight-500 text-secondary" for="chairs">
+                Total No. of Chairs <span class="text-danger">*</span>
+              </label>
+              <input 
+                type="number" 
+                id="chairs" 
+                name="Chair" 
+                class="form-control" 
+                placeholder="Enter No. of Chairs"
+                [(ngModel)]="currentTable.Chair" 
+                (ngModelChange)="onTotalChairsInputChange()"
+                required 
+                min="1"
+                #chairsField="ngModel" 
+              />
+              <div class="text-danger small mt-1" *ngIf="chairsField.invalid && (chairsField.dirty || chairsField.touched)">
+                A valid number of chairs is required.
+              </div>
+            </div>
+
+            <!-- Table Shape Selector -->
+            <div class="mb-3">
+              <label class="form-label font-weight-500 text-secondary" for="shapeType">
+                Table Shape
+              </label>
+              <select 
+                id="shapeType" 
+                name="Shape_Type" 
+                class="form-select" 
+                [(ngModel)]="currentTable.Shape_Type"
+                (ngModelChange)="onShapeTypeChange()"
+              >
+                <option value="RECTANGLE">Rectangle (Elongated)</option>
+                <option value="SQUARE">Square (Balanced 4-Sides)</option>
+                <option value="ROUND">Round / Circle (Radial)</option>
+                <option value="OVAL">Oval</option>
+              </select>
+
+              <!-- Helpful Guidance Badge for Large Parties -->
+              <div class="alert alert-info py-2 px-3 mt-2 d-flex align-items-center gap-2 small mb-0" *ngIf="isLargeRoundTable">
+                <span>💡</span>
+                <span><strong>Tip:</strong> Round tables are ideal for up to 10 chairs. For 10+ guests, Rectangle shape provides the best dining layout.</span>
+              </div>
+              <div class="alert alert-info py-2 px-3 mt-2 d-flex align-items-center gap-2 small mb-0" *ngIf="isLargeSquareTable">
+                <span>💡</span>
+                <span><strong>Tip:</strong> Square tables are ideal for up to 8 chairs. For 8+ guests, Rectangle shape provides the best dining layout.</span>
+              </div>
+            </div>
+
+            <!-- Chair Alignment (Sides Setup) - For Rectangle, Square, Oval -->
+            <div class="p-3 mb-3 bg-light rounded-3 border" *ngIf="currentTable.Shape_Type !== 'ROUND'">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <label class="form-label font-weight-600 text-dark m-0 small">
+                  🪑 Chair Alignment per Side
+                </label>
+                <span class="badge bg-primary text-white" style="font-size: 11px;">
+                  Total: {{ currentTable.Chair }} Chairs
+                </span>
+              </div>
+              <p class="text-secondary mb-2" style="font-size: 11px;">
+                Specify how many chairs sit on each side of this table:
+              </p>
+
+              <!-- 4 Sides Grid -->
+              <div class="row g-2 mb-2">
+                <div class="col-6 col-sm-3">
+                  <label class="small text-muted d-block mb-1">⬆️ Top</label>
+                  <input type="number" min="0" class="form-control form-control-sm text-center"
+                    name="seatTop" [(ngModel)]="tableSeatsConfig.top" (ngModelChange)="onSideSeatCountChange()" />
+                </div>
+                <div class="col-6 col-sm-3">
+                  <label class="small text-muted d-block mb-1">⬇️ Bottom</label>
+                  <input type="number" min="0" class="form-control form-control-sm text-center"
+                    name="seatBottom" [(ngModel)]="tableSeatsConfig.bottom" (ngModelChange)="onSideSeatCountChange()" />
+                </div>
+                <div class="col-6 col-sm-3">
+                  <label class="small text-muted d-block mb-1">⬅️ Left</label>
+                  <input type="number" min="0" class="form-control form-control-sm text-center"
+                    name="seatLeft" [(ngModel)]="tableSeatsConfig.left" (ngModelChange)="onSideSeatCountChange()" />
+                </div>
+                <div class="col-6 col-sm-3">
+                  <label class="small text-muted d-block mb-1">➡️ Right</label>
+                  <input type="number" min="0" class="form-control form-control-sm text-center"
+                    name="seatRight" [(ngModel)]="tableSeatsConfig.right" (ngModelChange)="onSideSeatCountChange()" />
+                </div>
+              </div>
+
+              <!-- Quick Presets -->
+              <div class="d-flex flex-wrap gap-1 mt-2">
+                <span class="text-muted small me-1 align-self-center" style="font-size: 11px;">Presets:</span>
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 10px;"
+                  (click)="applyChairPreset(1, 0, 0, 0)">1 Chair</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 10px;"
+                  (click)="applyChairPreset(2, 2, 0, 0)">4 (2+2)</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 10px;"
+                  (click)="applyChairPreset(1, 1, 1, 1)">4 (4-Way)</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 10px;"
+                  (click)="applyChairPreset(3, 3, 1, 1)">8 (3+3+1+1)</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 10px;"
+                  (click)="applyChairPreset(4, 4, 0, 0)">8 (4+4)</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 10px;"
+                  (click)="applyChairPreset(5, 5, 0, 0)">10 (5+5)</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 10px;"
+                  (click)="applyChairPreset(3, 3, 2, 2)">10 (3+3+2+2)</button>
+              </div>
+            </div>
+
+            <!-- Radial Notice for Round Tables -->
+            <div class="p-2 mb-3 bg-light rounded-3 border" *ngIf="currentTable.Shape_Type === 'ROUND'">
+              <span class="text-secondary small d-flex align-items-center gap-1" style="font-size: 11px;">
+                <span>ℹ️</span> <strong>Radial Layout:</strong> All {{ currentTable.Chair }} chairs are distributed evenly around the circular perimeter.
+              </span>
+            </div>
+
+            <!-- Status Switch as Labeled Row -->
+            <div class="d-flex align-items-center justify-content-between mb-3 py-2">
+              <span class="font-weight-500 text-secondary">Is Active</span>
+              <div class="form-check form-switch p-0 m-0">
+                <input 
+                  class="form-check-input" 
+                  type="checkbox" 
+                  id="isActive" 
+                  name="Is_Active"
+                  [checked]="currentTable.Is_Active === 'A'" 
+                  (change)="toggleActiveState($event)" 
+                  style="cursor: pointer; float: none; margin: 0;"
+                />
+              </div>
+            </div>
+
+          </div>
+
+          <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" [disabled]="saving" style="background-color: #2563eb !important; border-color: #2563eb !important; padding: 6px 14px !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 4px !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              {{ saving ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save') }}
+            </button>
+            <button type="button" class="btn text-white d-flex align-items-center gap-2" (click)="closeModal()" style="background-color: #ef4444 !important; border-color: #ef4444 !important; padding: 6px 14px !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 4px !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              Close
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showModal"></div>
+
+  <!-- ===== DELETE CONFIRMATION MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showDeleteModal">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-danger">Delete Floor Table?</h5>
+          <button type="button" class="btn-close" (click)="closeDeleteModal()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="m-0 text-secondary">
+            Are you sure you want to delete table <strong>{{ tableToDelete?.Table_Name }}</strong>?
+          </p>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-outline-primary" (click)="closeDeleteModal()">Cancel</button>
+          <button type="button" class="btn btn-danger text-white" (click)="confirmDelete()" [disabled]="deleting">
+            {{ deleting ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showDeleteModal"></div>
+
+</div>

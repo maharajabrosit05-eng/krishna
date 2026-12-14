@@ -1,0 +1,693 @@
+<!-- ===== CUSTOMER FORM MODAL (SMARTPOS THEMED) ===== -->
+<div class="customer-modal-backdrop" *ngIf="show" (click)="onClose()"></div>
+
+<div class="customer-modal-wrapper" *ngIf="show" (click)="$event.stopPropagation()">
+  <div class="customer-modal-dialog">
+    <div class="customer-modal-content">
+
+      <!-- ===== MODAL HEADER ===== -->
+      <div class="customer-modal-header d-flex align-items-center justify-content-between p-3 border-bottom">
+        <div class="d-flex align-items-center gap-2">
+          <div class="modal-header-icon-box">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <h5 class="modal-title font-display text-primary font-weight-700 m-0">
+            {{ isEditMode ? ('Edit Customer' + (formCustomer.Customer_Name ? ': ' + formCustomer.Customer_Name : '')) : 'Create Customer' }}
+          </h5>
+        </div>
+        <button type="button" class="btn-close" (click)="onClose()" title="Close"></button>
+      </div>
+
+      <!-- ===== MODAL BODY ===== -->
+      <form #f="ngForm" (ngSubmit)="onSave(f)" class="customer-form-body">
+        <div class="modal-scroll-area">
+
+          <!-- ═════ 1. PERSONAL DETAILS SECTION ═════ -->
+          <div class="form-section-card">
+            <div class="section-banner">
+              <span class="section-title">Personal Details</span>
+            </div>
+            <div class="section-content p-3">
+              <div class="row g-3">
+                <!-- Customer Name * -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">
+                    Customer Name <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    name="Customer_Name"
+                    class="form-control"
+                    placeholder="Enter Customer Name"
+                    [(ngModel)]="formCustomer.Customer_Name"
+                    required
+                    #nameRef="ngModel"
+                  />
+                  <div class="text-danger small mt-1" *ngIf="nameRef.invalid && (nameRef.dirty || nameRef.touched)">
+                    Customer Name is required.
+                  </div>
+                </div>
+
+                <!-- Mobile No * -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">
+                    Mobile No <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    name="Phone_No"
+                    class="form-control font-mono-data"
+                    placeholder="10-digit mobile number"
+                    maxlength="10"
+                    [(ngModel)]="formCustomer.Phone_No"
+                    (input)="onMobileInput($event)"
+                    required
+                    #phoneRef="ngModel"
+                  />
+                  <div class="text-danger small mt-1" *ngIf="phoneRef.invalid && (phoneRef.dirty || phoneRef.touched)">
+                    Mobile number is required (10 digits).
+                  </div>
+                </div>
+
+                <!-- Email ID -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Email ID</label>
+                  <input
+                    type="email"
+                    name="Email"
+                    class="form-control"
+                    placeholder="customer@example.com"
+                    [(ngModel)]="formCustomer.Email"
+                  />
+                </div>
+
+                <!-- Website -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Website</label>
+                  <input
+                    type="text"
+                    name="Website"
+                    class="form-control"
+                    placeholder="www.example.com"
+                    [(ngModel)]="formCustomer.Website"
+                  />
+                </div>
+
+                <!-- Date of Birth / Anniversary -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Date of Birth / Anniversary</label>
+                  <input
+                    type="date"
+                    name="DOB"
+                    class="form-control"
+                    [(ngModel)]="formCustomer.DOB"
+                  />
+                </div>
+
+                <!-- B2B Customer Toggle -->
+                <div class="col-md-4 col-sm-6 col-12 d-flex flex-column justify-content-center">
+                  <label class="form-label font-weight-500 text-secondary mb-1">B2B Customer</label>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="form-check form-switch p-0 m-0">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="b2bSwitch"
+                        name="Is_B2B"
+                        [checked]="formCustomer.Is_B2B === 'Y'"
+                        (change)="toggleB2B($event)"
+                        style="cursor: pointer; width: 44px; height: 22px;"
+                      />
+                    </div>
+                    <span class="badge" [ngClass]="formCustomer.Is_B2B === 'Y' ? 'bg-primary' : 'bg-secondary'">
+                      {{ formCustomer.Is_B2B === 'Y' ? 'Yes' : 'No' }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ═════ 2. GST DETAILS SECTION ═════ -->
+          <div class="form-section-card mt-3">
+            <div class="section-banner">
+              <span class="section-title">GST Details</span>
+            </div>
+            <div class="section-content p-3">
+              <div class="row g-3">
+                <!-- Choose State -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">State</label>
+                  <select name="GST_State" class="form-select" [(ngModel)]="formCustomer.GST_State">
+                    <option *ngFor="let s of statesList" [value]="s">{{ s }}</option>
+                  </select>
+                </div>
+
+                <!-- GST Type -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">GST Type</label>
+                  <select name="GST_Type" class="form-select" [(ngModel)]="formCustomer.GST_Type">
+                    <option *ngFor="let gt of gstTypes" [value]="gt">{{ gt }}</option>
+                  </select>
+                </div>
+
+                <!-- GSTIN No -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">GSTIN No</label>
+                  <input
+                    type="text"
+                    name="GSTIN_No"
+                    class="form-control text-uppercase font-mono-data"
+                    placeholder="33AAAAA0000A1Z5"
+                    maxlength="15"
+                    [(ngModel)]="formCustomer.GSTIN_No"
+                  />
+                </div>
+
+                <!-- PAN No -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">PAN No</label>
+                  <input
+                    type="text"
+                    name="PAN_No"
+                    class="form-control text-uppercase font-mono-data"
+                    placeholder="ABCDE1234F"
+                    maxlength="10"
+                    [(ngModel)]="formCustomer.PAN_No"
+                  />
+                </div>
+
+                <!-- CIN No -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">CIN No</label>
+                  <input
+                    type="text"
+                    name="CIN_No"
+                    class="form-control text-uppercase font-mono-data"
+                    placeholder="L12345MH2020PLC123456"
+                    maxlength="25"
+                    [(ngModel)]="formCustomer.CIN_No"
+                  />
+                </div>
+
+                <!-- FSSAI License No -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">FSSAI License No</label>
+                  <input
+                    type="text"
+                    name="FSSAI_No"
+                    class="form-control font-mono-data"
+                    placeholder="14-digit FSSAI"
+                    maxlength="30"
+                    [(ngModel)]="formCustomer.FSSAI_No"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ═════ 3. PAYMENT DETAILS SECTION (ACCORDION) ═════ -->
+          <div class="form-section-card mt-3">
+            <div class="section-banner d-flex align-items-center justify-content-between" (click)="isPaymentDetailsOpen = !isPaymentDetailsOpen" style="cursor: pointer;">
+              <span class="section-title">Payment Details</span>
+              <button type="button" class="btn btn-sm btn-link text-secondary p-0 text-decoration-none">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" [style.transform]="isPaymentDetailsOpen ? 'rotate(0deg)' : 'rotate(180deg)'" style="transition: transform 0.2s;">
+                  <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+              </button>
+            </div>
+            <div class="section-content p-3" *ngIf="isPaymentDetailsOpen">
+              <div class="row g-3">
+                <!-- Balance to Pay -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Balance to Pay</label>
+                  <input
+                    type="number"
+                    name="Opening_Balance_To_Pay"
+                    class="form-control text-end font-mono-data"
+                    [(ngModel)]="formCustomer.Opening_Balance_To_Pay"
+                  />
+                </div>
+
+                <!-- Balance To Collect -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-danger">Balance To Collect</label>
+                  <input
+                    type="number"
+                    name="Opening_Balance_To_Collect"
+                    class="form-control text-end font-mono-data text-danger font-weight-600"
+                    [(ngModel)]="formCustomer.Opening_Balance_To_Collect"
+                  />
+                </div>
+
+                <!-- Payment Term In Days -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Payment Term In Days</label>
+                  <input
+                    type="number"
+                    name="Payment_Term_Days"
+                    class="form-control text-end font-mono-data"
+                    [(ngModel)]="formCustomer.Payment_Term_Days"
+                    min="0"
+                  />
+                </div>
+
+                <!-- Credit Limit -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Credit Limit</label>
+                  <input
+                    type="number"
+                    name="Credit_Limit"
+                    class="form-control text-end font-mono-data"
+                    [(ngModel)]="formCustomer.Credit_Limit"
+                    min="0"
+                  />
+                </div>
+
+                <!-- Choose Currency -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Choose Currency</label>
+                  <select name="Currency" class="form-select" [(ngModel)]="formCustomer.Currency">
+                    <option *ngFor="let c of currenciesList" [value]="c">{{ c }}</option>
+                  </select>
+                </div>
+
+                <!-- Bank Name -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Bank Name</label>
+                  <input
+                    type="text"
+                    name="Bank_Name"
+                    class="form-control"
+                    placeholder="e.g. State Bank of India"
+                    [(ngModel)]="formCustomer.Bank_Name"
+                  />
+                </div>
+
+                <!-- Choose Payment Mode -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Choose Payment Mode</label>
+                  <select name="Preferred_Payment_Mode" class="form-select" [(ngModel)]="formCustomer.Preferred_Payment_Mode">
+                    <option value="">-- Select Mode --</option>
+                    <option *ngFor="let m of paymentModes" [value]="m">{{ m }}</option>
+                  </select>
+                </div>
+
+                <!-- Account Number -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Account Number</label>
+                  <input
+                    type="text"
+                    name="Account_Number"
+                    class="form-control font-mono-data"
+                    placeholder="Bank Account Number"
+                    [(ngModel)]="formCustomer.Account_Number"
+                  />
+                </div>
+
+                <!-- IFSC Code -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">IFSC Code</label>
+                  <input
+                    type="text"
+                    name="IFSC_Code"
+                    class="form-control text-uppercase font-mono-data"
+                    placeholder="SBIN0001234"
+                    maxlength="11"
+                    [(ngModel)]="formCustomer.IFSC_Code"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ═════ 4. COMMUNICATION DETAILS SECTION (ACCORDION) ═════ -->
+          <div class="form-section-card mt-3">
+            <div class="section-banner d-flex align-items-center justify-content-between" (click)="isCommunicationDetailsOpen = !isCommunicationDetailsOpen" style="cursor: pointer;">
+              <span class="section-title">Communication Details</span>
+              <button type="button" class="btn btn-sm btn-link text-secondary p-0 text-decoration-none">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" [style.transform]="isCommunicationDetailsOpen ? 'rotate(0deg)' : 'rotate(180deg)'" style="transition: transform 0.2s;">
+                  <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+              </button>
+            </div>
+            <div class="section-content p-3" *ngIf="isCommunicationDetailsOpen">
+              <div class="row g-4">
+
+                <!-- ── Left Column: Billing Address ── -->
+                <div class="col-lg-6 col-12 border-end-lg">
+                  <div class="address-column-header font-weight-700 pb-2 mb-3 border-bottom text-primary">
+                    Billing Address
+                  </div>
+
+                  <div class="row g-3">
+                    <div class="col-12">
+                      <label class="form-label font-weight-500 text-secondary">Address</label>
+                      <textarea
+                        name="Address"
+                        rows="2"
+                        class="form-control"
+                        placeholder="Door No, Street name, Landmark"
+                        [(ngModel)]="formCustomer.Address"
+                        (ngModelChange)="onBillingAddressChange()"
+                      ></textarea>
+                    </div>
+
+                    <div class="col-md-6 col-12">
+                      <label class="form-label font-weight-500 text-secondary">Area</label>
+                      <input
+                        type="text"
+                        name="Billing_Area"
+                        class="form-control"
+                        placeholder="Area / Locality"
+                        [(ngModel)]="formCustomer.Billing_Area"
+                        (ngModelChange)="onBillingAddressChange()"
+                      />
+                    </div>
+
+                    <div class="col-md-6 col-12">
+                      <label class="form-label font-weight-500 text-secondary">Choose Country</label>
+                      <select name="Billing_Country" class="form-select" [(ngModel)]="formCustomer.Billing_Country" (ngModelChange)="onBillingAddressChange()">
+                        <option *ngFor="let c of countriesList" [value]="c">{{ c }}</option>
+                      </select>
+                    </div>
+
+                    <div class="col-md-6 col-12">
+                      <label class="form-label font-weight-500 text-secondary">Choose State</label>
+                      <select name="Billing_State" class="form-select" [(ngModel)]="formCustomer.Billing_State" (ngModelChange)="onBillingAddressChange()">
+                        <option *ngFor="let s of statesList" [value]="s">{{ s }}</option>
+                      </select>
+                    </div>
+
+                    <div class="col-md-6 col-12">
+                      <label class="form-label font-weight-500 text-secondary">City</label>
+                      <input
+                        type="text"
+                        name="Billing_City"
+                        class="form-control"
+                        placeholder="City"
+                        [(ngModel)]="formCustomer.Billing_City"
+                        (ngModelChange)="onBillingAddressChange()"
+                      />
+                    </div>
+
+                    <div class="col-md-6 col-12">
+                      <label class="form-label font-weight-500 text-secondary">PinCode</label>
+                      <input
+                        type="text"
+                        name="Billing_Pincode"
+                        class="form-control font-mono-data"
+                        placeholder="600001"
+                        maxlength="10"
+                        [(ngModel)]="formCustomer.Billing_Pincode"
+                        (ngModelChange)="onBillingAddressChange()"
+                      />
+                    </div>
+
+                    <div class="col-md-6 col-12">
+                      <label class="form-label font-weight-500 text-secondary">Phone</label>
+                      <input
+                        type="text"
+                        name="Billing_Phone"
+                        class="form-control font-mono-data"
+                        placeholder="Phone Number"
+                        maxlength="15"
+                        [(ngModel)]="formCustomer.Billing_Phone"
+                        (input)="onBillingPhoneInput($event)"
+                        (ngModelChange)="onBillingAddressChange()"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ── Right Column: Delivery Address ── -->
+                <div class="col-lg-6 col-12">
+                  <div class="address-column-header font-weight-700 pb-2 mb-3 border-bottom text-primary">
+                    Delivery Address
+                  </div>
+
+                  <div class="row g-3">
+                    <div class="col-12">
+                      <label class="form-label font-weight-500 text-secondary">Address</label>
+                      <textarea
+                        name="Delivery_Address"
+                        rows="2"
+                        class="form-control"
+                        placeholder="Door No, Street name, Landmark"
+                        [(ngModel)]="formCustomer.Delivery_Address"
+                        [disabled]="formCustomer.Is_Same_As_Billing === 'Y'"
+                      ></textarea>
+                    </div>
+
+                    <div class="col-md-6 col-12">
+                      <label class="form-label font-weight-500 text-secondary">Area</label>
+                      <input
+                        type="text"
+                        name="Delivery_Area"
+                        class="form-control"
+                        placeholder="Area / Locality"
+                        [(ngModel)]="formCustomer.Delivery_Area"
+                        [disabled]="formCustomer.Is_Same_As_Billing === 'Y'"
+                      />
+                    </div>
+
+                    <div class="col-md-6 col-12">
+                      <label class="form-label font-weight-500 text-secondary">Choose Country</label>
+                      <select name="Delivery_Country" class="form-select" [(ngModel)]="formCustomer.Delivery_Country" [disabled]="formCustomer.Is_Same_As_Billing === 'Y'">
+                        <option *ngFor="let c of countriesList" [value]="c">{{ c }}</option>
+                      </select>
+                    </div>
+
+                    <div class="col-md-6 col-12">
+                      <label class="form-label font-weight-500 text-secondary">Choose State</label>
+                      <select name="Delivery_State" class="form-select" [(ngModel)]="formCustomer.Delivery_State" [disabled]="formCustomer.Is_Same_As_Billing === 'Y'">
+                        <option *ngFor="let s of statesList" [value]="s">{{ s }}</option>
+                      </select>
+                    </div>
+
+                    <div class="col-md-6 col-12">
+                      <label class="form-label font-weight-500 text-secondary">City</label>
+                      <input
+                        type="text"
+                        name="Delivery_City"
+                        class="form-control"
+                        placeholder="City"
+                        [(ngModel)]="formCustomer.Delivery_City"
+                        [disabled]="formCustomer.Is_Same_As_Billing === 'Y'"
+                      />
+                    </div>
+
+                    <div class="col-md-6 col-12">
+                      <label class="form-label font-weight-500 text-secondary">PinCode</label>
+                      <input
+                        type="text"
+                        name="Delivery_Pincode"
+                        class="form-control font-mono-data"
+                        placeholder="600001"
+                        maxlength="10"
+                        [(ngModel)]="formCustomer.Delivery_Pincode"
+                        [disabled]="formCustomer.Is_Same_As_Billing === 'Y'"
+                      />
+                    </div>
+
+                    <div class="col-md-6 col-12">
+                      <label class="form-label font-weight-500 text-secondary">Phone</label>
+                      <input
+                        type="text"
+                        name="Delivery_Phone"
+                        class="form-control font-mono-data"
+                        placeholder="Phone Number"
+                        maxlength="15"
+                        [(ngModel)]="formCustomer.Delivery_Phone"
+                        (input)="onDeliveryPhoneInput($event)"
+                        [disabled]="formCustomer.Is_Same_As_Billing === 'Y'"
+                      />
+                    </div>
+
+                    <div class="col-12">
+                      <label class="form-label font-weight-500 text-secondary">Google Maps / Location URL</label>
+                      <input
+                        type="text"
+                        name="Google_Map_URL"
+                        class="form-control"
+                        placeholder="https://maps.google.com/?q=..."
+                        [(ngModel)]="formCustomer.Google_Map_URL"
+                      />
+                    </div>
+
+                    <!-- Same as Billing Address Checkbox -->
+                    <div class="col-12 d-flex justify-content-end align-items-center gap-2 pt-2">
+                      <div class="form-check m-0">
+                        <input
+                          class="form-check-input"
+                          type="checkbox"
+                          id="sameAsBillingCheckbox"
+                          name="Is_Same_As_Billing"
+                          [checked]="formCustomer.Is_Same_As_Billing === 'Y'"
+                          (change)="toggleSameAsBilling($event)"
+                          style="cursor: pointer;"
+                        />
+                        <label class="form-check-label font-weight-600 text-primary ms-1" for="sameAsBillingCheckbox" style="cursor: pointer;">
+                          Same as Billing Address
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- ═════ 5. CONTACT DETAILS SECTION (ACCORDION) ═════ -->
+          <div class="form-section-card mt-3">
+            <div class="section-banner d-flex align-items-center justify-content-between" (click)="isContactDetailsOpen = !isContactDetailsOpen" style="cursor: pointer;">
+              <span class="section-title">Contact Details</span>
+              <button type="button" class="btn btn-sm btn-link text-secondary p-0 text-decoration-none">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" [style.transform]="isContactDetailsOpen ? 'rotate(0deg)' : 'rotate(180deg)'" style="transition: transform 0.2s;">
+                  <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+              </button>
+            </div>
+            <div class="section-content p-3" *ngIf="isContactDetailsOpen">
+              <div class="row g-3">
+                <!-- Contact Person Name -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Contact Person Name</label>
+                  <input
+                    type="text"
+                    name="Contact_Person_Name"
+                    class="form-control"
+                    placeholder="Contact Person Name"
+                    [(ngModel)]="formCustomer.Contact_Person_Name"
+                  />
+                </div>
+
+                <!-- Phone -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Phone</label>
+                  <input
+                    type="text"
+                    name="Contact_Phone"
+                    class="form-control font-mono-data"
+                    placeholder="Contact Phone"
+                    maxlength="15"
+                    [(ngModel)]="formCustomer.Contact_Phone"
+                    (input)="onContactPhoneInput($event)"
+                  />
+                </div>
+
+                <!-- Designation -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Designation</label>
+                  <input
+                    type="text"
+                    name="Contact_Designation"
+                    class="form-control"
+                    placeholder="e.g. Manager / Owner"
+                    [(ngModel)]="formCustomer.Contact_Designation"
+                  />
+                </div>
+
+                <!-- Department -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Department</label>
+                  <input
+                    type="text"
+                    name="Contact_Department"
+                    class="form-control"
+                    placeholder="e.g. Accounts / Purchase"
+                    [(ngModel)]="formCustomer.Contact_Department"
+                  />
+                </div>
+
+                <!-- Landline No -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">Landline No</label>
+                  <input
+                    type="text"
+                    name="Contact_Landline"
+                    class="form-control font-mono-data"
+                    placeholder="044-12345678"
+                    [(ngModel)]="formCustomer.Contact_Landline"
+                  />
+                </div>
+
+                <!-- EMAIL ID -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary">EMAIL ID</label>
+                  <input
+                    type="email"
+                    name="Contact_Email"
+                    class="form-control"
+                    placeholder="contact@company.com"
+                    [(ngModel)]="formCustomer.Contact_Email"
+                  />
+                </div>
+
+                <!-- Remarks -->
+                <div class="col-12">
+                  <label class="form-label font-weight-500 text-secondary">Remarks</label>
+                  <textarea
+                    name="Remarks"
+                    rows="2"
+                    class="form-control"
+                    placeholder="Additional notes, special preferences, dietary instructions..."
+                    [(ngModel)]="formCustomer.Remarks"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active / Inactive Status Row -->
+          <div class="form-section-card mt-3 p-3 d-flex align-items-center justify-content-between">
+            <span class="font-weight-600 text-secondary">Customer Active Status</span>
+            <div class="form-check form-switch p-0 m-0">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="customerIsActive"
+                name="Is_Active"
+                [checked]="formCustomer.Is_Active === 'A'"
+                (change)="formCustomer.Is_Active = $event.target.checked ? 'A' : 'D'"
+                style="cursor: pointer; width: 44px; height: 22px;"
+              />
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ===== MODAL FOOTER ===== -->
+        <div class="customer-modal-footer d-flex align-items-center justify-content-end gap-2 p-3 bg-light border-top">
+          <button
+            type="submit"
+            class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2"
+            [disabled]="saving"
+          >
+            <svg *ngIf="!saving" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+              <polyline points="17 21 17 13 7 13 7 21"></polyline>
+              <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+            {{ saving ? (isEditMode ? 'Updating...' : 'Saving Customer...') : (isEditMode ? 'Update' : 'Save') }}
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-danger text-white px-4 py-2"
+            (click)="onClose()"
+            [disabled]="saving"
+          >
+            Close
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+</div>

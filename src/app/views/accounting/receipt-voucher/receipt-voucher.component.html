@@ -1,0 +1,653 @@
+<div class="container-fluid px-3 py-3 receipt-voucher-container">
+  <!-- ================= VIEW 1: SIMPLE RECEIPT ENTRY PAGE (Normal Clean Sections) ================= -->
+  <div *ngIf="showModal">
+    <!-- Normal Page Header matching Day Book & Voucher List -->
+    <header class="daybook-header mb-3">
+      <div class="header-left">
+        <button type="button" class="btn-back" (click)="goBack()" title="Back to Accounts" aria-label="Back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <div class="title-meta">
+          <span class="breadcrumb-text">Masters / Accounts</span>
+          <h1 class="page-title">Receipt Voucher</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold" (click)="closeModal()">
+          Voucher List
+        </button>
+      </div>
+    </header>
+
+    <!-- Card 1: Voucher Header + Customer & Payment Details -->
+    <div class="card shadow-sm border-0 rounded-3 mb-3 rv-entry-card">
+      <div class="card-body p-3">
+        <!-- Row 1: Voucher No | Voucher Date | Narration (Optional) -->
+        <div class="row g-3">
+          <div class="col-md-3 col-sm-6 col-12">
+            <label class="rv-lbl">Voucher No <span class="text-danger">*</span></label>
+            <input type="text" class="form-control form-control-sm font-mono-data bg-light fw-bold" [value]="newVoucher.Next_Voucher_No" readonly />
+          </div>
+          <div class="col-md-3 col-sm-6 col-12">
+            <label class="rv-lbl">Voucher Date <span class="text-danger">*</span></label>
+            <input type="date" class="form-control form-control-sm font-mono-data fw-bold" [(ngModel)]="newVoucher.Voucher_Date" (change)="fetchNextVoucherNo()" />
+          </div>
+          <div class="col-md-6 col-12">
+            <label class="rv-lbl">Narration (Optional)</label>
+            <input type="text" class="form-control form-control-sm fw-bold" [(ngModel)]="newVoucher.Narration" placeholder="Narration / Remarks (Optional)" />
+          </div>
+        </div>
+
+        <hr class="my-3 opacity-25" />
+
+        <div class="row g-3 align-items-start">
+          <!-- Left: Clean Compact Image-2 Style Customer + Amount + Payment Mode + Receiving Account -->
+          <div class="col-lg-6 col-12">
+            <!-- 1. Customer / Account Card (Image 2 style) -->
+            <div class="mb-2">
+              <label class="rv-lbl">Customer / Account <span class="text-danger">*</span></label>
+              <div class="custom-searchable-dropdown position-relative">
+                <div
+                  class="customer-ledger-card"
+                  [class.active]="isLedgerDropdownOpen"
+                  (click)="toggleLedgerDropdown($event)"
+                  tabindex="0"
+                  (keydown)="onLedgerKeyDown($event)"
+                >
+                  <div class="customer-card-left">
+                    <div class="customer-avatar-circle">
+                      {{ getLedgerInitial(getSelectedCreditLedgerName()) }}
+                    </div>
+                    <div class="customer-card-meta">
+                      <div class="customer-card-name" [title]="getSelectedCreditLedgerName()">
+                        {{ newVoucher.Credit_Ledger_Code ? getSelectedCreditLedgerName() : 'Select Customer or Account' }}
+                      </div>
+                      <div class="customer-card-balance" *ngIf="newVoucher.Credit_Ledger_Code">
+                        <ng-container *ngIf="isSelectedLedgerReceivable(); else nonDebtorBal">
+                          <span *ngIf="getSelectedCreditLedgerBalance() > 0" class="due-text-danger font-mono-data">
+                            Owes ₹{{ getSelectedCreditLedgerBalance() | number:'1.2-2' }}
+                          </span>
+                          <span *ngIf="getSelectedCreditLedgerBalance() <= 0" class="due-text-muted">
+                            No balance due (₹0.00)
+                          </span>
+                        </ng-container>
+                        <ng-template #nonDebtorBal>
+                          <span class="due-text-info font-mono-data">
+                            Current bal: ₹{{ getSelectedCreditLedgerBalance() | number:'1.2-2' }}
+                          </span>
+                        </ng-template>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="change-action-link">Change</span>
+                </div>
+
+                <!-- Searchable Dropdown Menu -->
+                <div *ngIf="isLedgerDropdownOpen" class="dropdown-popup-menu" (click)="$event.stopPropagation()">
+                  <div class="dropdown-search-wrapper">
+                    <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input
+                      id="ledgerSearchInput"
+                      type="text"
+                      class="dropdown-search-input"
+                      placeholder="Search customer or account..."
+                      [(ngModel)]="ledgerSearchQuery"
+                      (ngModelChange)="highlightedLedgerIndex = 0"
+                      (keydown)="onLedgerKeyDown($event)"
+                      (click)="$event.stopPropagation()"
+                    />
+                    <button *ngIf="ledgerSearchQuery" type="button" class="search-clear-btn" (click)="ledgerSearchQuery = ''; $event.stopPropagation()">✕</button>
+                  </div>
+
+                  <div id="ledgerOptionsList" class="dropdown-options-list">
+                    <div
+                      *ngFor="let l of filteredCreditLedgers; let idx = index"
+                      class="dropdown-option-item"
+                      [class.selected]="l.Ledger_Code === newVoucher.Credit_Ledger_Code"
+                      [class.highlighted]="idx === highlightedLedgerIndex"
+                      (mouseenter)="highlightedLedgerIndex = idx"
+                      (click)="selectCreditLedger(l, $event)"
+                    >
+                      <div class="option-item-left">
+                        <span class="account-item-initial">{{ getLedgerInitial(l.Ledger_Name) }}</span>
+                        <div class="option-text-stack">
+                          <span class="account-item-name">{{ l.Ledger_Name }}</span>
+                          <span class="account-item-group">{{ l.Group_Name || l.Primary_Nature }}</span>
+                        </div>
+                      </div>
+                      <div class="option-item-right">
+                        <span *ngIf="isLedgerReceivable(l) && l.Current_Balance > 0" class="option-bal-pill is-due font-mono-data">
+                          Owes ₹{{ l.Current_Balance | number:'1.2-2' }}
+                        </span>
+                        <span *ngIf="!isLedgerReceivable(l) || l.Current_Balance <= 0" class="option-bal-pill font-mono-data">
+                          ₹{{ (l.Current_Balance || 0) | number:'1.2-2' }}
+                        </span>
+                      </div>
+                    </div>
+                    <div *ngIf="filteredCreditLedgers.length === 0" class="dropdown-empty-state">
+                      <span class="text-secondary small">No customer or account found</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Amount Received + Full Due Pill (Image 2 style) -->
+            <div class="mb-2">
+              <label class="rv-lbl">Amount received <span class="text-danger">*</span></label>
+              <div class="amount-input-group">
+                <span class="currency-symbol">₹</span>
+                <input
+                  id="receiptAmountInput"
+                  type="number"
+                  class="amount-field text-end font-mono-data"
+                  style="min-width: 0;"
+                  [(ngModel)]="newVoucher.Amount"
+                  (ngModelChange)="onMainAmountChange()"
+                  (keydown.enter)="onAmountEnter($event)"
+                  placeholder="0.00"
+                  min="0.01"
+                  step="0.01"
+                />
+              </div>
+            </div>
+
+            <!-- 3. Payment Mode (Image 2 Icon Buttons) -->
+            <div class="mb-2">
+              <label class="rv-lbl">Payment mode <span class="text-danger">*</span></label>
+              <div class="payment-mode-tabs" (keydown)="onPaymentModeKeyDown($event)">
+                <button
+                  id="receiptModeCASH"
+                  type="button"
+                  class="mode-tab-btn"
+                  [class.active]="newVoucher.Received_To === 'CASH'"
+                  (click)="setReceivedMode('CASH')"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                    <circle cx="12" cy="12" r="2"></circle>
+                    <path d="M6 12h.01M18 12h.01"></path>
+                  </svg>
+                  <span>Cash drawer</span>
+                </button>
+                <button
+                  id="receiptModeUPI"
+                  type="button"
+                  class="mode-tab-btn"
+                  [class.active]="newVoucher.Received_To === 'UPI'"
+                  (click)="setReceivedMode('UPI')"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                  </svg>
+                  <span>UPI / QR</span>
+                </button>
+                <button
+                  id="receiptModeBANK"
+                  type="button"
+                  class="mode-tab-btn"
+                  [class.active]="newVoucher.Received_To === 'BANK'"
+                  (click)="setReceivedMode('BANK')"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v4M12 14v4M16 14v4"></path>
+                  </svg>
+                  <span>Bank</span>
+                </button>
+              </div>
+
+              <!-- Receiving Bank Account Selector (Automatically opens for UPI / QR or Bank) -->
+              <div class="bank-selector-card mt-2" *ngIf="newVoucher.Received_To !== 'CASH'">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                  <label class="rv-lbl m-0">Receiving bank account <span class="text-danger">*</span></label>
+                  <span class="balance-tag font-mono-data" *ngIf="getDebitAccountBalance() !== null">
+                    Bal: ₹{{ getDebitAccountBalance() | number:'1.2-2' }}
+                  </span>
+                </div>
+                <select
+                  id="receiptBankSelect"
+                  class="field-select"
+                  [(ngModel)]="newVoucher.Bank_Ledger_Code"
+                  (keydown.enter)="onBankSelectEnter($event)"
+                >
+                  <option value="" disabled>-- Select Bank Account --</option>
+                  <option *ngFor="let b of bankAccounts" [value]="b.Ledger_Code">
+                    {{ b.Bank_Name }} - A/c: {{ b.Account_Number }} (Bal: ₹{{ (b.Current_Balance || 0) | number:'1.2-2' }})
+                  </option>
+                  <option *ngIf="bankAccounts.length === 0" value="LED_BANK_MAIN">Main Bank / UPI Settlement</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Clean Simple Real Customer Summary Strip (No fake missing fields) -->
+          <div class="col-lg-6 col-12">
+            <div class="rv-cust-info-table">
+              <div class="rv-info-row">
+                <span class="rv-info-key">Customer / Account</span>
+                <span class="rv-info-val fw-bold">{{ getSelectedCreditLedgerName() }}</span>
+              </div>
+              <div class="rv-info-row" *ngIf="selectedCustomerPhone">
+                <span class="rv-info-key">Phone No</span>
+                <span class="rv-info-val font-mono-data fw-bold">{{ selectedCustomerPhone }}</span>
+              </div>
+              <div class="rv-info-row">
+                <span class="rv-info-key">{{ isSelectedLedgerReceivable() ? 'Total Balance Due' : 'Current Balance' }}</span>
+                <span class="rv-info-val rv-info-val-main font-mono-data fw-bold" [class.text-danger]="isSelectedLedgerReceivable() && getSelectedCreditLedgerBalance() > 0">
+                  ₹{{ getSelectedCreditLedgerBalance() | number:'1.2-2' }}
+                </span>
+              </div>
+              <div class="rv-info-row" *ngIf="isSelectedLedgerReceivable()">
+                <span class="rv-info-key">Pending Bills</span>
+                <span class="rv-info-val rv-info-val-main font-mono-data fw-bold">{{ openBills.length }} Bill(s)</span>
+              </div>
+              <div class="rv-info-row">
+                <span class="rv-info-key">Balance After Receipt</span>
+                <span class="rv-info-val rv-info-val-main font-mono-data fw-bold text-success">
+                  ₹{{ getProjectedCreditLedgerBalance() | number:'1.2-2' }}
+                </span>
+              </div>
+              <div class="rv-info-row">
+                <span class="rv-info-key">Reference No (Optional)</span>
+                <span class="rv-info-val">
+                  <input type="text" class="form-control form-control-sm font-mono-data fw-bold rv-ref-input" [(ngModel)]="newVoucher.Reference_No" placeholder="UTR / Ref / Phone" />
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Pending Bills Table (Separate Normal Table Card for Customer Receivables) -->
+    <div *ngIf="isSelectedLedgerReceivable()" class="card shadow-sm border-0 rounded-3 mb-2 rv-bills-card">
+      <div class="card-header bg-white border-bottom px-3 py-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="fw-bold text-dark" style="font-size: 13px;">Pending Bills</span>
+          <span class="badge bg-light text-dark border font-mono-data fw-bold" *ngIf="openBills.length > 0">
+            {{ openBills.length }}
+          </span>
+        </div>
+
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+          <span class="small fw-bold text-primary font-mono-data" *ngIf="openBills.length > 0 && (newVoucher.Amount || 0) > 0">
+            {{ allocationSummaryText }}
+          </span>
+
+          <div class="rv-bills-pagination d-flex align-items-center gap-1" *ngIf="openBills.length > billPageSize">
+            <span class="small fw-bold text-secondary font-mono-data me-1">
+              {{ billRangeStart }}–{{ billRangeEnd }} of {{ openBills.length }}
+            </span>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary rv-page-btn"
+              [disabled]="currentBillPage <= 1"
+              (click)="setBillPage(currentBillPage - 1)"
+            >
+              Prev
+            </button>
+            <span class="small fw-bold font-mono-data px-1">
+              {{ currentBillPage }} / {{ totalBillPages }}
+            </span>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary rv-page-btn"
+              [disabled]="currentBillPage >= totalBillPages"
+              (click)="setBillPage(currentBillPage + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-body p-0">
+        <div class="table-responsive rv-bills-scroll">
+          <table class="table table-hover table-sm align-middle mb-0 rv-bills-table">
+            <thead class="table-mint-header">
+                <tr>
+                  <th class="text-center" style="width: 55px;">S.No</th>
+                  <th>Bill No</th>
+                  <th style="width: 110px;">Date</th>
+                  <th style="width: 145px;">Voucher No</th>
+                  <th class="text-end" style="width: 115px;">Billed Amt</th>
+                  <th class="text-end" style="width: 115px;">Paid Amt</th>
+                  <th class="text-end" style="width: 115px;">Due Amt</th>
+                  <th class="text-end" style="width: 155px;">Enter Amount (₹)</th>
+                  <th class="text-center" style="width: 145px;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngIf="loadingOpenBills">
+                  <td colspan="9" class="text-center py-3 text-secondary fw-bold">
+                    <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+                    Loading pending bills...
+                  </td>
+                </tr>
+                <tr *ngIf="!loadingOpenBills && openBills.length === 0">
+                  <td colspan="9" class="text-center py-3 text-muted small fw-bold">
+                    No pending credit bills found. Any payment entered will be saved as Customer Advance.
+                  </td>
+                </tr>
+                <tr *ngFor="let b of pagedOpenBills; let i = index" [class.table-success]="(b.enterAmount || 0) >= b.Balance_Due && b.Balance_Due > 0">
+                  <td class="text-center font-mono-data">{{ ((currentBillPage - 1) * billPageSize) + i + 1 }}</td>
+                  <td class="font-mono-data">
+                    {{ b.Bill_No === 'OPENING_BAL' ? 'Opening Balance' : b.Bill_No }}
+                  </td>
+                  <td class="font-mono-data">{{ b.Bill_No === 'OPENING_BAL' ? '-' : b.Bill_Date }}</td>
+                  <td class="font-mono-data text-secondary">{{ b.Voucher_No }}</td>
+                  <td class="text-end font-mono-data rv-bill-num-cell">₹{{ b.Original_Due_Amount | number:'1.2-2' }}</td>
+                  <td class="text-end font-mono-data rv-bill-num-cell text-success">₹{{ b.Already_Paid_Amount | number:'1.2-2' }}</td>
+                  <td class="text-end font-mono-data rv-bill-num-cell text-danger">₹{{ b.Balance_Due | number:'1.2-2' }}</td>
+                  <td>
+                    <input
+                      type="number"
+                      class="form-control form-control-sm text-end font-mono-data rv-bill-amt-input"
+                      style="min-width: 0;"
+                      [(ngModel)]="b.enterAmount"
+                      (ngModelChange)="onBillEnterAmountChange(b)"
+                      min="0"
+                      [max]="b.Balance_Due"
+                      step="0.01"
+                    />
+                  </td>
+                  <td class="text-center">
+                    <div class="d-inline-flex align-items-center justify-content-center gap-1">
+                      <button
+                        type="button"
+                        class="btn btn-sm rv-row-action-btn"
+                        [class.is-paid]="(b.enterAmount || 0) > 0"
+                        (click)="toggleBillFullPay(b)"
+                        [title]="(b.enterAmount || 0) > 0 ? 'Clear this bill payment' : 'Pay full due of this bill'"
+                      >
+                        {{ (b.enterAmount || 0) > 0 ? 'Clear' : 'Pay Full' }}
+                      </button>
+                      <button
+                        *ngIf="b.Bill_Id > 0 && b.Allocation_Type !== 'OPENING_BAL'"
+                        type="button"
+                        class="btn btn-sm rv-row-view-btn"
+                        [class.active]="viewingBill?.Bill_Id === b.Bill_Id"
+                        (click)="openBillItemsView(b)"
+                        title="View items ordered in this bill"
+                      >
+                        View
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+            </tbody>
+            <tfoot *ngIf="openBills.length > 0">
+              <tr class="fw-bold rv-bills-total-row">
+                <td colspan="4" class="ps-2">Total</td>
+                <td class="text-end font-mono-data">₹{{ totalBillsBilledAmt | number:'1.2-2' }}</td>
+                <td class="text-end font-mono-data text-success">₹{{ totalBillsPaidAmt | number:'1.2-2' }}</td>
+                <td class="text-end font-mono-data text-danger">₹{{ totalBillsDueAmt | number:'1.2-2' }}</td>
+                <td class="text-end font-mono-data text-primary">₹{{ totalEnteredAmt | number:'1.2-2' }}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div *ngIf="excessAdvanceAmount > 0" class="alert alert-info py-2 px-3 m-2 mb-0 small fw-bold font-mono-data">
+        Excess amount ₹{{ excessAdvanceAmount | number:'1.2-2' }} will be kept as Customer Advance Credit.
+      </div>
+    </div>
+
+    <!-- Bottom Sticky Action Buttons (Never Hides) -->
+    <div class="rv-sticky-action-bar d-flex align-items-center justify-content-center gap-2">
+      <button
+        id="receiptSaveBtn"
+        type="button"
+        class="btn btn-primary px-4 fw-bold"
+        (click)="saveReceiptVoucher()"
+        [disabled]="saving"
+      >
+        <span *ngIf="saving" class="spinner-border spinner-border-sm me-1.5" role="status"></span>
+        <span>{{ saving ? 'Saving...' : 'Save Receipt' }}</span>
+      </button>
+      <button type="button" class="btn btn-warning text-white px-4 fw-bold" (click)="clearForm()" [disabled]="saving">
+        Clear
+      </button>
+    </div>
+
+    <!-- Top-Down Animated Items Drawer Against Clicked Bill -->
+    <div
+      *ngIf="viewingBill"
+      class="rv-bill-items-backdrop"
+      (click)="closeBillItemsView()"
+    >
+      <div
+        class="rv-bill-items-sheet shadow-lg"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="rv-sheet-header d-flex align-items-center justify-content-between gap-2">
+          <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="rv-sheet-title">Bill Items — {{ viewingBill.Bill_No }}</span>
+              <span class="rv-sheet-meta-pill font-mono-data">{{ viewingBill.Bill_Date }}</span>
+              <span class="rv-sheet-meta-pill font-mono-data">{{ viewingBill.Voucher_No }}</span>
+            </div>
+            <div class="rv-sheet-sub font-mono-data">
+              Billed: ₹{{ viewingBill.Original_Due_Amount | number:'1.2-2' }} ·
+              Paid: ₹{{ viewingBill.Already_Paid_Amount | number:'1.2-2' }} ·
+              <span class="text-danger">Due: ₹{{ viewingBill.Balance_Due | number:'1.2-2' }}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="rv-sheet-close-btn"
+            (click)="closeBillItemsView()"
+            aria-label="Close"
+            title="Close"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="rv-sheet-body">
+          <div *ngIf="loadingBillItems" class="text-center py-4 text-secondary fw-bold">
+            <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+            Loading items for {{ viewingBill.Bill_No }}...
+          </div>
+
+          <div *ngIf="!loadingBillItems" class="table-responsive rv-sheet-table-scroll">
+            <table class="table table-sm table-hover align-middle mb-0 rv-sheet-items-table">
+              <thead>
+                <tr>
+                  <th class="text-center" style="width: 55px;">S.No</th>
+                  <th>Item Name</th>
+                  <th class="text-center" style="width: 80px;">Qty</th>
+                  <th class="text-end" style="width: 110px;">Rate</th>
+                  <th class="text-end" style="width: 120px;">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let it of viewingBillItems; let idx = index">
+                  <td class="text-center font-mono-data">{{ idx + 1 }}</td>
+                  <td>
+                    <span class="fw-bold">{{ it.Product_Name }}</span>
+                    <span *ngIf="it.Variant_Name" class="text-secondary ms-1 small">({{ it.Variant_Name }})</span>
+                  </td>
+                  <td class="text-center font-mono-data">{{ it.Qty }}</td>
+                  <td class="text-end font-mono-data">₹{{ it.Rate | number:'1.2-2' }}</td>
+                  <td class="text-end font-mono-data fw-bold">₹{{ it.Net_Amount | number:'1.2-2' }}</td>
+                </tr>
+                <tr *ngIf="viewingBillItems.length === 0">
+                  <td colspan="5" class="text-center py-4 text-muted fw-bold">
+                    No items found for bill {{ viewingBill.Bill_No }}.
+                  </td>
+                </tr>
+              </tbody>
+              <tfoot *ngIf="viewingBillItems.length > 0">
+                <tr class="rv-sheet-total-row">
+                  <td colspan="4" class="ps-2">Items Total</td>
+                  <td class="text-end font-mono-data">₹{{ viewingBillItemsTotal | number:'1.2-2' }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VIEW 2: RECEIPT VOUCHERS LIST ================= -->
+  <ng-container *ngIf="!showModal">
+  <!-- Day Book Style Modern Header (Matching Image 3) -->
+  <header class="daybook-header mb-3">
+    <div class="header-left">
+      <button type="button" class="btn-back" (click)="goBack()" title="Back to Accounts" aria-label="Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <div class="title-meta">
+        <span class="breadcrumb-text">Masters / Accounts</span>
+        <h1 class="page-title">Receipt Vouchers</h1>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn-header-create-voucher" (click)="openAddModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>Create Receipt Voucher</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Filter & Summary Bar -->
+  <div class="card shadow-sm border-0 rounded-3 mb-3">
+    <div class="card-body py-2.5 px-3">
+      <div class="row g-2 align-items-center">
+        <!-- Date Range -->
+        <div class="col-md-4 col-sm-6 col-12 d-flex align-items-center gap-2 flex-wrap flex-sm-nowrap">
+          <label class="form-label small text-secondary mb-0 text-nowrap">Date:</label>
+          <input
+            type="date"
+            class="form-control form-control-sm font-mono-data"
+            style="min-width: 0; flex: 1 1 120px;"
+            [(ngModel)]="fromDate"
+            (change)="fetchVouchers()"
+          />
+          <span class="text-secondary small">to</span>
+          <input
+            type="date"
+            class="form-control form-control-sm font-mono-data"
+            style="min-width: 0; flex: 1 1 120px;"
+            [(ngModel)]="toDate"
+            (change)="fetchVouchers()"
+          />
+        </div>
+
+        <!-- Search Input -->
+        <div class="col-md-5 col-sm-6 col-12">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-light text-secondary border-end-0">🔍</span>
+            <input
+              type="text"
+              class="form-control border-start-0"
+              [(ngModel)]="searchQuery"
+              placeholder="Search by voucher no, account, reference, narration..."
+            />
+          </div>
+        </div>
+
+        <!-- Summary Totals -->
+        <div class="col-md-3 col-12 text-md-end text-start">
+          <span class="small text-secondary me-2">Total Receipts:</span>
+          <span class="fs-6 font-weight-700 text-success font-mono-data">
+            ₹{{ totalReceiptAmount | number:'1.2-2' }}
+          </span>
+          <span class="badge bg-light text-secondary border ms-2 small">
+            {{ filteredVouchers.length }} Entries
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vouchers Data Table -->
+  <div class="card shadow-sm border-0 rounded-3">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 receipt-table">
+          <thead class="table-mint-header">
+            <tr>
+              <th style="width: 50px;" class="text-center">#</th>
+              <th style="width: 140px;">Voucher No</th>
+              <th style="width: 110px;">Date</th>
+              <th>Received From (Credit A/c)</th>
+              <th style="width: 140px;">Received Into</th>
+              <th>Reference / Phone</th>
+              <th>Narration</th>
+              <th style="width: 130px;" class="text-end">Amount</th>
+              <th style="width: 90px;" class="text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="loading">
+              <td colspan="9" class="text-center py-4 text-secondary">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                Loading receipt vouchers...
+              </td>
+            </tr>
+            <tr *ngIf="!loading && filteredVouchers.length === 0">
+              <td colspan="9" class="text-center text-muted py-5">
+                <div class="mb-2 fs-3">📥</div>
+                <div>No receipt vouchers found for selected period.</div>
+                <div class="small text-secondary mt-1">
+                  Click 'Create Receipt Voucher' to record customer advances or khata collections.
+                </div>
+              </td>
+            </tr>
+            <tr *ngFor="let v of filteredVouchers">
+              <td class="text-center text-secondary small font-mono-data">{{ v.sno }}</td>
+              <td>
+                <span class="voucher-badge-receipt font-mono-data">
+                  {{ v.Voucher_No }}
+                </span>
+              </td>
+              <td class="font-mono-data small">{{ v.Voucher_Date }}</td>
+              <td>
+                <span class="font-weight-600 text-dark">{{ v.Ledger_Name }}</span>
+              </td>
+              <td>
+                <span *ngIf="v.Received_To === 'CASH'" class="badge bg-light text-dark border">
+                  💵 Cash Drawer
+                </span>
+                <span *ngIf="v.Received_To !== 'CASH'" class="badge bg-primary-subtle text-primary border">
+                  🏦 Bank / UPI
+                </span>
+              </td>
+              <td class="small font-mono-data text-secondary">{{ v.Reference_No || '-' }}</td>
+              <td class="small text-truncate" style="max-width: 220px;" title="{{ v.Narration }}">
+                {{ v.Narration || '-' }}
+              </td>
+              <td class="text-end font-mono-data font-weight-700 text-success">
+                ₹{{ v.Amount | number:'1.2-2' }}
+              </td>
+              <td class="text-center">
+                <span class="badge bg-success-subtle text-success border">POSTED</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  </ng-container>
+</div>

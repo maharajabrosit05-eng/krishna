@@ -1,0 +1,304 @@
+<div class="container-fluid px-3 py-2 px-sm-4 py-sm-3 aps-page">
+  <div class="card shadow-sm border-0 rounded-3 aps-card">
+
+    <!-- ===== HEADER + TABS ===== -->
+    <div class="aps-header d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 p-3">
+      <div>
+        <h5 class="mb-0 aps-title">App Settings</h5>
+        <div class="aps-subtitle">General &amp; branch-wise bill number, print settings</div>
+      </div>
+      <div class="aps-tabs" role="tablist">
+        <button type="button" class="aps-tab" role="tab" [class.active]="activeTab === 'general'"
+          [attr.aria-selected]="activeTab === 'general'" (click)="setTab('general')">
+          General
+        </button>
+        <button type="button" class="aps-tab" role="tab" [class.active]="activeTab === 'branch'"
+          [attr.aria-selected]="activeTab === 'branch'" (click)="setTab('branch')">
+          Branch Settings
+        </button>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- ===== GENERAL TAB =============================================== -->
+    <!-- ================================================================ -->
+    <div class="aps-body p-3 p-sm-4" *ngIf="activeTab === 'general'">
+      <div *ngIf="generalLoading" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+      </div>
+
+      <div class="aps-section" *ngIf="branchSettings.length > 0">
+        <div class="aps-section-head">
+          <h6 class="aps-section-title">Branch</h6>
+          <p class="aps-section-desc">These settings are saved separately for each branch.</p>
+        </div>
+        <div class="row g-2 align-items-center">
+          <div class="col-12 col-md-6">
+            <select class="form-select" name="generalBranch" [(ngModel)]="generalBranchCode"
+              (ngModelChange)="onGeneralBranchChange()" [disabled]="generalSaving">
+              <option *ngFor="let b of branchSettings" [value]="b.Branch_Code">{{ b.Branch_Name || b.Branch_Code }}</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-6">
+            <div class="form-check m-0">
+              <input class="form-check-input" type="checkbox" id="applyGeneralToAll" name="applyGeneralToAll"
+                [(ngModel)]="applyGeneralToAll" />
+              <label class="form-check-label" for="applyGeneralToAll">Save these settings to all branches</label>
+            </div>
+          </div>
+        </div>
+        <div class="aps-note mt-2 mb-0" *ngIf="!generalHasSetting && !generalLoading">
+          Not saved for this branch yet; showing the default settings. Click Save to store them for {{ generalBranchName }}.
+        </div>
+      </div>
+
+      <div *ngIf="!generalLoading && branchSettings.length === 0 && !branchLoading" class="aps-empty">
+        No active branches found. Please add a branch in Branch Master first.
+      </div>
+
+      <ng-container *ngIf="!generalLoading && generalBranchCode && branchSettings.length > 0">
+        <div class="aps-section">
+          <div class="aps-section-head">
+            <h6 class="aps-section-title">Financial Year</h6>
+            <p class="aps-section-desc">Choose which financial years appear in the dropdown on the login page.</p>
+          </div>
+
+          <div class="aps-row">
+            <div class="aps-row-text">
+              <label class="aps-label" for="showAllFy">Show all financial years</label>
+              <div class="aps-help" *ngIf="showAllFinancialYears">
+                <b>ON:</b> All financial years are listed on the login page.
+              </div>
+              <div class="aps-help" *ngIf="!showAllFinancialYears">
+                <b>OFF:</b> Only the current financial year is shown by default.
+              </div>
+            </div>
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input aps-switch" type="checkbox" id="showAllFy" name="showAllFy"
+                [(ngModel)]="showAllFinancialYears" />
+            </div>
+          </div>
+        </div>
+
+        <div class="aps-section">
+          <div class="aps-section-head">
+            <h6 class="aps-section-title">Open Register (Shift)</h6>
+            <p class="aps-section-desc">What happens in POS after a counter is selected.</p>
+          </div>
+
+          <div class="aps-row">
+            <div class="aps-row-text">
+              <label class="aps-label" for="enableOpenRegister">Open Register</label>
+              <div class="aps-help" *ngIf="enableOpenRegister">
+                <b>ON:</b> After selecting a counter, the Open Shift screen appears before billing.
+              </div>
+              <div class="aps-help" *ngIf="!enableOpenRegister">
+                <b>OFF:</b> The shift opens automatically with ₹0 and billing can start straight away.
+              </div>
+            </div>
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input aps-switch" type="checkbox" id="enableOpenRegister" name="enableOpenRegister"
+                [(ngModel)]="enableOpenRegister" />
+            </div>
+          </div>
+
+          <div class="aps-row">
+            <div class="aps-row-text">
+              <label class="aps-label" for="askOpeningAmount">Opening Amount Entry</label>
+              <div class="aps-help" *ngIf="!enableOpenRegister">Only used when Open Register is ON.</div>
+              <div class="aps-help" *ngIf="enableOpenRegister && askOpeningAmount">
+                <b>ON:</b> The Open Shift screen asks for the opening cash amount.
+              </div>
+              <div class="aps-help" *ngIf="enableOpenRegister && !askOpeningAmount">
+                <b>OFF:</b> The Open Shift screen only confirms; opening cash is ₹0.
+              </div>
+            </div>
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input aps-switch" type="checkbox" id="askOpeningAmount" name="askOpeningAmount"
+                [(ngModel)]="askOpeningAmount" [disabled]="!enableOpenRegister" />
+            </div>
+          </div>
+        </div>
+
+        <div class="aps-actions">
+          <button type="button" class="btn btn-primary aps-btn" [disabled]="generalSaving" (click)="saveGeneral()">
+            <span class="spinner-border spinner-border-sm" *ngIf="generalSaving"></span>
+            {{ generalSaving ? 'Saving…' : (applyGeneralToAll ? 'Save to All Branches' : 'Save for ' + generalBranchName) }}
+          </button>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- ===== BRANCH SETTINGS TAB ======================================= -->
+    <!-- ================================================================ -->
+    <div class="aps-body p-3 p-sm-4" *ngIf="activeTab === 'branch'">
+      <div *ngIf="branchLoading && !form" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+      </div>
+
+      <div *ngIf="!branchLoading && branchSettings.length === 0" class="aps-empty">
+        No active branches found. Please add a branch in Branch Master first.
+      </div>
+
+      <div class="row g-3" *ngIf="branchSettings.length > 0">
+
+        <!-- Branch list -->
+        <div class="col-12 col-lg-3">
+          <div class="aps-branch-list" role="listbox" aria-label="Branches">
+            <button type="button" *ngFor="let b of branchSettings" class="aps-branch-item" role="option"
+              [class.active]="b.Branch_Code === selectedBranchCode"
+              [attr.aria-selected]="b.Branch_Code === selectedBranchCode"
+              (click)="selectBranch(b.Branch_Code)">
+              <span class="aps-branch-name">{{ b.Branch_Name }}</span>
+              <span class="aps-branch-meta" *ngIf="b.Has_Setting">{{ b.Next_Bill_No }}</span>
+              <span class="aps-branch-meta aps-muted" *ngIf="!b.Has_Setting">Not configured</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Branch form -->
+        <div class="col-12 col-lg-9" *ngIf="form">
+
+          <div class="aps-note" *ngIf="!form.Has_Setting">
+            Settings have not been saved for this branch yet, so the old bill numbering is still in use.
+            Once you save, the new format will apply from the next bill.
+          </div>
+
+          <!-- Preview -->
+          <div class="aps-preview">
+            <div class="aps-preview-label">Bill number preview</div>
+            <div class="aps-preview-value" aria-live="polite">{{ previewBillNo }}</div>
+            <div class="aps-preview-sub" *ngIf="serverNextBillNo">
+              Next bill from saved setting: <b>{{ serverNextBillNo }}</b>
+            </div>
+          </div>
+
+          <!-- Bill number format -->
+          <div class="aps-section">
+            <div class="aps-section-head">
+              <h6 class="aps-section-title">Bill Number Format</h6>
+              <p class="aps-section-desc">Prefix · Number · Suffix · Financial Year (joined by the separator)</p>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-12 col-sm-6 col-xl-4">
+                <label class="aps-label" for="billPrefix">Prefix <span class="text-danger">*</span></label>
+                <input id="billPrefix" name="billPrefix" type="text" class="form-control aps-mono" maxlength="10"
+                  placeholder="BIS" [(ngModel)]="form.Bill_Prefix" (input)="onPrefixInput()"
+                  [class.is-invalid]="!!formErrors['prefix']" required />
+                <div class="aps-help">Must be unique for each branch.</div>
+                <div class="aps-error" *ngIf="formErrors['prefix']">{{ formErrors['prefix'] }}</div>
+              </div>
+
+              <div class="col-12 col-sm-6 col-xl-4">
+                <label class="aps-label" for="billSuffix">Suffix</label>
+                <input id="billSuffix" name="billSuffix" type="text" class="form-control aps-mono" maxlength="10"
+                  placeholder="SE" [(ngModel)]="form.Bill_Suffix" (input)="onSuffixInput()" />
+                <div class="aps-error" *ngIf="formErrors['suffix']">{{ formErrors['suffix'] }}</div>
+              </div>
+
+              <div class="col-12 col-sm-6 col-xl-4">
+                <label class="aps-label" for="billSeparator">Separator</label>
+                <input id="billSeparator" name="billSeparator" type="text" class="form-control aps-mono"
+                  maxlength="3" placeholder="/" [(ngModel)]="separator" (input)="onSeparatorInput()"
+                  [class.is-invalid]="!!formErrors['separator']" />
+                <div class="aps-help">Max 3 characters. Example: /  -  _  .  # (leave empty for no separator)</div>
+                <div class="aps-error" *ngIf="formErrors['separator']">{{ formErrors['separator'] }}</div>
+              </div>
+
+              <div class="col-12 col-sm-6 col-xl-4">
+                <label class="aps-label" for="numberDigits">Number digits</label>
+                <input id="numberDigits" name="numberDigits" type="number" min="1" max="10" step="1"
+                  class="form-control aps-mono" [(ngModel)]="form.Number_Digits"
+                  [class.is-invalid]="!!formErrors['digits']" (input)="formErrors['digits'] = ''" />
+                <div class="aps-help" *ngIf="!formErrors['digits']">
+                  1 to 10. Example: {{ digitSample(form.Number_Digits) }}
+                </div>
+                <div class="aps-error" *ngIf="formErrors['digits']">{{ formErrors['digits'] }}</div>
+              </div>
+
+              <div class="col-12 col-sm-6 col-xl-4">
+                <label class="aps-label" for="startNumber">Start number</label>
+                <input id="startNumber" name="startNumber" type="number" min="1" step="1" class="form-control aps-mono"
+                  [(ngModel)]="form.Start_Number" />
+                <div class="aps-help">The new counter starts from this number. It will not go below numbers already issued.</div>
+                <div class="aps-error" *ngIf="formErrors['start']">{{ formErrors['start'] }}</div>
+              </div>
+            </div>
+
+            <!-- Financial year -->
+            <div class="aps-row mt-3">
+              <div class="aps-row-text">
+                <label class="aps-label" for="includeFy">Add financial year to the bill number</label>
+                <div class="aps-help" *ngIf="form.Include_FY">
+                  ON: The number restarts from 1 every April 1.
+                </div>
+                <div class="aps-help" *ngIf="!form.Include_FY">
+                  OFF: The financial year is not added; the number continues without restarting (to avoid duplicates).
+                </div>
+              </div>
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input aps-switch" type="checkbox" id="includeFy" name="includeFy"
+                  [(ngModel)]="form.Include_FY" />
+              </div>
+            </div>
+
+            <div class="aps-fy-formats" [class.disabled]="!form.Include_FY" role="radiogroup" aria-label="Financial year format">
+              <span class="aps-label me-2">FY format</span>
+              <button type="button" *ngFor="let o of fyFormatOptions" class="aps-chip" role="radio"
+                [class.active]="form.FY_Format === o.value" [attr.aria-checked]="form.FY_Format === o.value"
+                [disabled]="!form.Include_FY" (click)="setFyFormat(o.value)">
+                {{ o.label }}
+              </button>
+            </div>
+
+            <div class="aps-error mt-2" *ngIf="formErrors['length']">{{ formErrors['length'] }}</div>
+          </div>
+
+          <!-- Print settings -->
+          <div class="aps-section">
+            <div class="aps-section-head">
+              <h6 class="aps-section-title">Print Settings</h6>
+              <p class="aps-section-desc">Choose whether the Header / Footer set in Branch Master is printed on the bill.</p>
+            </div>
+
+            <div class="aps-row">
+              <div class="aps-row-text">
+                <label class="aps-label" for="printHeader">Print Header</label>
+                <div class="aps-text-preview" *ngIf="form.Header">{{ form.Header }}</div>
+                <div class="aps-help" *ngIf="!form.Header">No Header text is set in Branch Master.</div>
+              </div>
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input aps-switch" type="checkbox" id="printHeader" name="printHeader"
+                  [(ngModel)]="form.Print_Header" />
+              </div>
+            </div>
+
+            <div class="aps-row">
+              <div class="aps-row-text">
+                <label class="aps-label" for="printFooter">Print Footer</label>
+                <div class="aps-text-preview" *ngIf="form.Footer">{{ form.Footer }}</div>
+                <div class="aps-help" *ngIf="!form.Footer">No Footer text is set in Branch Master.</div>
+              </div>
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input aps-switch" type="checkbox" id="printFooter" name="printFooter"
+                  [(ngModel)]="form.Print_Footer" />
+              </div>
+            </div>
+          </div>
+
+          <div class="aps-actions">
+            <button type="button" class="btn btn-outline-secondary aps-btn" [disabled]="branchSaving || !isDirty"
+              (click)="resetBranchForm()">Reset</button>
+            <button type="button" class="btn btn-primary aps-btn" [disabled]="branchSaving" (click)="saveBranch()">
+              <span class="spinner-border spinner-border-sm" *ngIf="branchSaving"></span>
+              {{ branchSaving ? 'Saving…' : 'Save' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

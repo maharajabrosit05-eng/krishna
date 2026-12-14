@@ -1,0 +1,324 @@
+<div class="container-fluid px-4 py-3 barcode-update-page">
+  <div class="card shadow-sm border-0 rounded-3 main-card">
+
+    <!-- Page Header -->
+    <app-common-page-header title="Barcode & Short Name Update">
+      <div actions class="d-flex align-items-center gap-2">
+
+        <button
+          *ngIf="modifiedCount > 0"
+          type="button"
+          class="btn btn-outline-danger d-flex align-items-center gap-1 shadow-sm header-action-btn"
+          style="font-size: 13px; padding: 6px 14px; font-weight: 600; border-radius: 8px; white-space: nowrap;"
+          (click)="revertAllChanges()"
+          [disabled]="saving"
+        >
+          Discard ({{ modifiedCount }})
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-primary d-flex align-items-center gap-1 shadow-sm header-action-btn"
+          style="font-size: 13px; padding: 6px 14px; font-weight: 600; border-radius: 8px; white-space: nowrap;"
+          (click)="saveChanges()"
+          [disabled]="saving || modifiedCount === 0 || hasDuplicates"
+        >
+          <span *ngIf="saving" class="spinner-border spinner-border-sm" role="status"></span>
+          <svg *ngIf="!saving" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+          {{ saving ? 'Saving...' : 'Save Changes' }} {{ modifiedCount > 0 ? '(' + modifiedCount + ')' : '' }}
+        </button>
+      </div>
+    </app-common-page-header>
+
+    <!-- Top Stats Counter Cards -->
+    <div class="card-body border-bottom pt-3 pb-3 bg-light-subtle">
+      <div class="row g-2">
+        <div class="col-6 col-md-3">
+          <div class="stat-badge-card" [class.active-tab]="filterTab === 'all'" (click)="setFilterTab('all')">
+            <div class="stat-info">
+              <span class="stat-label">Total Products</span>
+              <span class="stat-value text-dark">{{ totalCount }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <div class="stat-badge-card" [class.active-tab]="filterTab === 'missing_shortname'" (click)="setFilterTab('missing_shortname')">
+            <div class="stat-info">
+              <span class="stat-label">Missing Short Name</span>
+              <span class="stat-value" [class.text-warning]="missingShortNameCount > 0">{{ missingShortNameCount }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <div class="stat-badge-card" [class.active-tab]="filterTab === 'missing_barcode'" (click)="setFilterTab('missing_barcode')">
+            <div class="stat-info">
+              <span class="stat-label">Missing Barcode</span>
+              <span class="stat-value" [class.text-danger]="missingBarcodeCount > 0">{{ missingBarcodeCount }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <div class="stat-badge-card" [class.active-tab]="filterTab === 'modified'" (click)="setFilterTab('modified')">
+            <div class="stat-info">
+              <span class="stat-label">Modified</span>
+              <span class="stat-value" [class.text-success]="modifiedCount > 0">{{ modifiedCount }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="card-body border-bottom pt-3 pb-3">
+      <div class="row g-2 align-items-center">
+        <!-- Category Filter -->
+        <div class="col-md-3 col-sm-6 col-12">
+          <label class="form-label small text-secondary fw-semibold mb-1">Filter by Category</label>
+          <select
+            class="form-select form-select-sm custom-select"
+            [(ngModel)]="selectedCategory"
+            (change)="onCategoryChange()"
+          >
+            <option value="">All Categories</option>
+            <option *ngFor="let c of categories" [value]="c.Category_Code">{{ c.Category_Name }}</option>
+          </select>
+        </div>
+
+        <!-- Product Group Filter -->
+        <div class="col-md-3 col-sm-6 col-12">
+          <label class="form-label small text-secondary fw-semibold mb-1">Filter by Product Group</label>
+          <select
+            class="form-select form-select-sm custom-select"
+            [(ngModel)]="selectedProductGroup"
+            (change)="applyFilters()"
+          >
+            <option value="">All Product Groups</option>
+            <option *ngFor="let g of productGroups" [value]="g.Product_Group_Code">{{ g.Product_Group_Name }}</option>
+          </select>
+        </div>
+
+        <!-- Search Input -->
+        <div class="col-md-4 col-sm-8 col-12">
+          <label class="form-label small text-secondary fw-semibold mb-1">Quick Search</label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white border-end-0">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </span>
+            <input
+              type="text"
+              class="form-control border-start-0 ps-0"
+              placeholder="Search product name, short name, barcode..."
+              [(ngModel)]="searchQuery"
+              (input)="applyFilters()"
+            />
+            <button *ngIf="searchQuery" class="btn btn-outline-secondary border-start-0" type="button" (click)="clearSearch()">
+              &times;
+            </button>
+          </div>
+        </div>
+
+        <!-- Rows per page -->
+        <div class="col-md-2 col-sm-4 col-12">
+          <label class="form-label small text-secondary fw-semibold mb-1">Show Per Page</label>
+          <select class="form-select form-select-sm" [(ngModel)]="pageSize" (change)="currentPage = 1">
+            <option [ngValue]="25">25 Products</option>
+            <option [ngValue]="50">50 Products</option>
+            <option [ngValue]="100">100 Products</option>
+            <option [ngValue]="-1">All Products</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Table View -->
+    <div class="card-body p-0">
+      <!-- Loading State -->
+      <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <div class="mt-2 text-secondary font-weight-500">Loading products & barcode data...</div>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!loading && filteredProducts.length === 0" class="text-center py-5">
+        <div class="text-secondary mb-2">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </div>
+        <h6 class="text-muted fw-semibold">No products found</h6>
+        <p class="small text-secondary mb-0">Try adjusting your category filter, group filter, or search term.</p>
+      </div>
+
+      <!-- Table Section -->
+      <div *ngIf="!loading && filteredProducts.length > 0" class="table-responsive">
+        <table class="table table-hover align-middle mb-0 barcode-grid-table">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 60px;">#</th>
+              <th style="min-width: 240px;">Product Name</th>
+              <th style="min-width: 140px;">Category</th>
+              <th style="min-width: 140px;">Base Short Name</th>
+              <th style="min-width: 180px;">New Short Name</th>
+              <th style="min-width: 140px;">Base Barcode</th>
+              <th style="min-width: 200px;">New Barcode</th>
+              <th style="width: 110px;" class="text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let p of paginatedProducts; let i = index"
+              [class.row-dirty]="p._isDirty"
+            >
+              <!-- Index -->
+              <td class="text-secondary small">
+                {{ (currentPage - 1) * (pageSize === -1 ? 0 : pageSize) + i + 1 }}
+              </td>
+
+              <!-- Product Details (Name Only) -->
+              <td>
+                <div class="fw-semibold text-dark" [title]="p.Product_Name">
+                  {{ p.Product_Name }}
+                </div>
+              </td>
+
+              <!-- Category -->
+              <td>
+                <span class="badge bg-light text-dark border">
+                  {{ p.Category_Name || p.Category_Code }}
+                </span>
+                <div *ngIf="p.Product_Group_Name" class="small text-muted mt-1">
+                  {{ p.Product_Group_Name }}
+                </div>
+              </td>
+
+              <!-- Base Short Name -->
+              <td>
+                <span *ngIf="p.Base_Short_Name" class="font-monospace text-dark font-weight-500">
+                  {{ p.Base_Short_Name }}
+                </span>
+                <span *ngIf="!p.Base_Short_Name" class="badge bg-secondary-subtle text-secondary">
+                  Not Set
+                </span>
+              </td>
+
+              <!-- New Short Name (Editable) -->
+              <td>
+                <div class="input-cell-wrapper" [class.is-changed]="p._isShortNameDirty" [class.is-duplicate]="p._shortNameDuplicateWith">
+                  <input
+                    type="text"
+                    class="form-control form-control-sm font-monospace"
+                    [class.border-success]="p._isShortNameDirty && !p._shortNameDuplicateWith"
+                    [class.bg-success-subtle]="p._isShortNameDirty && !p._shortNameDuplicateWith"
+                    [class.border-danger]="p._shortNameDuplicateWith"
+                    [class.bg-danger-subtle]="p._shortNameDuplicateWith"
+                    [(ngModel)]="p.Short_Name"
+                    (input)="onShortNameChange(p)"
+                  />
+                  <div *ngIf="p._shortNameDuplicateWith" class="text-danger small mt-1 fw-semibold" style="font-size: 11px; white-space: normal; line-height: 1.2;">
+                    ⚠️ Conflict: {{ p._shortNameDuplicateWith }}
+                  </div>
+                </div>
+              </td>
+
+              <!-- Base Barcode -->
+              <td>
+                <span *ngIf="p.Base_Barcode" class="font-monospace text-dark font-weight-500">
+                  {{ p.Base_Barcode }}
+                </span>
+                <span *ngIf="!p.Base_Barcode" class="badge bg-secondary-subtle text-secondary">
+                  Not Set
+                </span>
+              </td>
+
+              <!-- New Barcode (Editable) -->
+              <td>
+                <div class="input-cell-wrapper" [class.is-changed]="p._isBarcodeDirty" [class.is-duplicate]="p._barcodeDuplicateWith">
+                  <input
+                    type="text"
+                    class="form-control form-control-sm font-monospace"
+                    [class.border-success]="p._isBarcodeDirty && !p._barcodeDuplicateWith"
+                    [class.bg-success-subtle]="p._isBarcodeDirty && !p._barcodeDuplicateWith"
+                    [class.border-danger]="p._barcodeDuplicateWith"
+                    [class.bg-danger-subtle]="p._barcodeDuplicateWith"
+                    [(ngModel)]="p.Barcode"
+                    (input)="onBarcodeChange(p)"
+                  />
+                  <div *ngIf="p._barcodeDuplicateWith" class="text-danger small mt-1 fw-semibold" style="font-size: 11px; white-space: normal; line-height: 1.2;">
+                    ⚠️ Conflict: {{ p._barcodeDuplicateWith }}
+                  </div>
+                </div>
+              </td>
+
+              <!-- Status Badge -->
+              <td class="text-center">
+                <span *ngIf="p._barcodeDuplicateWith || p._shortNameDuplicateWith" class="badge bg-danger text-white border border-danger px-2 py-1" title="Duplicate conflict">
+                  Conflict
+                </span>
+                <span *ngIf="!p._barcodeDuplicateWith && !p._shortNameDuplicateWith && p._isDirty" class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                  Modified
+                </span>
+                <span *ngIf="!p._barcodeDuplicateWith && !p._shortNameDuplicateWith && !p._isDirty && p.Base_Short_Name && p.Base_Barcode" class="badge bg-light text-muted border px-2 py-1">
+                  Saved
+                </span>
+                <span *ngIf="!p._barcodeDuplicateWith && !p._shortNameDuplicateWith && !p._isDirty && (!p.Base_Short_Name || !p.Base_Barcode)" class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1">
+                  Pending
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination & Bottom Bar -->
+      <div *ngIf="!loading && filteredProducts.length > 0" class="card-footer bg-white border-top d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
+        <div class="text-secondary small">
+          Showing <strong>{{ paginatedProducts.length }}</strong> of <strong>{{ filteredProducts.length }}</strong> filtered products
+        </div>
+
+        <div *ngIf="pageSize !== -1 && totalPages > 1" class="d-flex align-items-center gap-1">
+          <button
+            class="btn btn-sm btn-outline-secondary"
+            [disabled]="currentPage === 1"
+            (click)="setPage(1)"
+            title="First Page"
+          >&laquo;</button>
+          <button
+            class="btn btn-sm btn-outline-secondary"
+            [disabled]="currentPage === 1"
+            (click)="setPage(currentPage - 1)"
+            title="Previous Page"
+          >&lsaquo;</button>
+
+          <span class="mx-2 small text-secondary">
+            Page <strong>{{ currentPage }}</strong> of <strong>{{ totalPages }}</strong>
+          </span>
+
+          <button
+            class="btn btn-sm btn-outline-secondary"
+            [disabled]="currentPage === totalPages"
+            (click)="setPage(currentPage + 1)"
+            title="Next Page"
+          >&rsaquo;</button>
+          <button
+            class="btn btn-sm btn-outline-secondary"
+            [disabled]="currentPage === totalPages"
+            (click)="setPage(totalPages)"
+            title="Last Page"
+          >&raquo;</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

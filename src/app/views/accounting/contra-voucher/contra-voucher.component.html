@@ -1,0 +1,630 @@
+<div class="container-fluid px-3 py-3 contra-voucher-container">
+  <!-- Day Book Style Modern Header (Matching Image 3) -->
+  <header class="daybook-header mb-3">
+    <div class="header-left">
+      <button type="button" class="btn-back" (click)="goBack()" title="Back to Accounts" aria-label="Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <div class="title-meta">
+        <span class="breadcrumb-text">Masters / Accounts</span>
+        <h1 class="page-title">Contra Vouchers</h1>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="active-shift-pill d-none d-md-flex align-items-center gap-1.5 px-2.5 py-1 rounded border">
+        <span class="status-indicator"></span>
+        <span class="small font-mono-data text-secondary">{{ activeTillCode }} • {{ activeShiftCode }}</span>
+      </div>
+      <button type="button" class="btn-header-create-voucher" (click)="openAddModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>Create Contra Voucher</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Filter & Summary Bar -->
+  <div class="card shadow-sm border-0 rounded-3 mb-3">
+    <div class="card-body py-2.5 px-3">
+      <div class="row g-2 align-items-center">
+        <!-- Date Range -->
+        <div class="col-md-4 col-sm-6 col-12 d-flex align-items-center gap-2 flex-wrap flex-sm-nowrap">
+          <label class="form-label small text-secondary mb-0 text-nowrap">Date:</label>
+          <input
+            type="date"
+            class="form-control form-control-sm font-mono-data"
+            style="min-width: 0; flex: 1 1 120px;"
+            [(ngModel)]="fromDate"
+            (change)="fetchVouchers()"
+          />
+          <span class="text-secondary small">to</span>
+          <input
+            type="date"
+            class="form-control form-control-sm font-mono-data"
+            style="min-width: 0; flex: 1 1 120px;"
+            [(ngModel)]="toDate"
+            (change)="fetchVouchers()"
+          />
+        </div>
+
+        <!-- Search Input -->
+        <div class="col-md-5 col-sm-6 col-12">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-light text-secondary border-end-0">🔍</span>
+            <input
+              type="text"
+              class="form-control border-start-0"
+              [(ngModel)]="searchQuery"
+              placeholder="Search by voucher no, account, reference, narration..."
+            />
+          </div>
+        </div>
+
+        <!-- Summary Totals -->
+        <div class="col-md-3 col-12 text-md-end text-start">
+          <span class="small text-secondary me-2">Total Transferred:</span>
+          <span class="fs-6 font-weight-700 text-primary font-mono-data">
+            ₹{{ totalContraAmount | number:'1.2-2' }}
+          </span>
+          <span class="badge bg-light text-secondary border ms-2 small">
+            {{ filteredVouchers.length }} Transfers
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contra Vouchers Table -->
+  <div class="card shadow-sm border-0 rounded-3">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 contra-table">
+          <thead class="table-mint-header">
+            <tr>
+              <th style="width: 50px;" class="text-center">#</th>
+              <th style="width: 140px;">Voucher No</th>
+              <th style="width: 110px;">Date</th>
+              <th>From Account (Source)</th>
+              <th style="width: 40px;" class="text-center">➔</th>
+              <th>To Account (Destination)</th>
+              <th>Reference / Slip</th>
+              <th>Narration</th>
+              <th style="width: 130px;" class="text-end">Amount</th>
+              <th style="width: 90px;" class="text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="loading">
+              <td colspan="10" class="text-center py-4 text-secondary">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                Loading contra vouchers...
+              </td>
+            </tr>
+            <tr *ngIf="!loading && filteredVouchers.length === 0">
+              <td colspan="10" class="text-center text-muted py-5">
+                <div class="mb-2 fs-3">🔄</div>
+                <div>No contra transfer vouchers found for selected period.</div>
+                <div class="small text-secondary mt-1">
+                  Click 'Create Contra Voucher' to record cash drops to bank or cash float withdrawals.
+                </div>
+              </td>
+            </tr>
+            <tr *ngFor="let v of filteredVouchers">
+              <td class="text-center text-secondary small font-mono-data">{{ v.sno }}</td>
+              <td>
+                <span class="voucher-badge-contra font-mono-data">
+                  {{ v.Voucher_No }}
+                </span>
+              </td>
+              <td class="font-mono-data small">{{ v.Voucher_Date }}</td>
+              <td>
+                <span class="font-weight-600 text-danger-emphasis">
+                  {{ v.From_Account }}
+                </span>
+              </td>
+              <td class="text-center text-secondary">➔</td>
+              <td>
+                <span class="font-weight-600 text-success-emphasis">
+                  {{ v.To_Account }}
+                </span>
+              </td>
+              <td class="small font-mono-data text-secondary">{{ v.Reference_No || '-' }}</td>
+              <td class="small text-truncate" style="max-width: 220px;" title="{{ v.Narration }}">
+                {{ v.Narration || '-' }}
+              </td>
+              <td class="text-end font-mono-data font-weight-700 text-dark">
+                ₹{{ v.Amount | number:'1.2-2' }}
+              </td>
+              <td class="text-center">
+                <span class="badge bg-success-subtle text-success border">POSTED</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ADD CONTRA VOUCHER MODAL ================= -->
+<div *ngIf="showModal" class="modal-backdrop fade show"></div>
+<div *ngIf="showModal" class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+  <div class="modal-dialog modal-dialog-centered contra-voucher-dialog">
+    <div class="modal-content contra-modal-card">
+      <!-- Modal Header -->
+      <div class="modal-header contra-modal-header">
+        <div class="header-title-box">
+          <div class="header-icon-circle contra">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 1 21 5 17 9"></polyline>
+              <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+              <polyline points="7 23 3 19 7 15"></polyline>
+              <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 class="modal-title-text">Record Contra Voucher</h2>
+            <span class="modal-subtitle-text">Internal cash deposit, drawer float refill, or bank-to-bank transfer</span>
+          </div>
+        </div>
+        <div class="header-right-actions">
+          <span class="pill-voucher-no contra font-mono-data" title="System generated voucher sequence">
+            {{ newVoucher.Next_Voucher_No }}
+          </span>
+          <button type="button" class="btn-modal-close" (click)="closeModal()" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body contra-modal-body">
+        <!-- Form Section 1: Transfer Mode Selection -->
+        <div class="voucher-form-section">
+          <label class="section-field-label">
+            <span>Select Transfer Flow</span>
+            <span class="text-danger">*</span>
+          </label>
+          <div class="contra-mode-tabs">
+            <button
+              type="button"
+              class="contra-tab-btn"
+              [class.active]="newVoucher.Contra_Type === 'CASH_TO_BANK'"
+              (click)="setContraType('CASH_TO_BANK')"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <polyline points="19 12 12 19 5 12"></polyline>
+              </svg>
+              <span>Drawer ➔ Bank (Drop)</span>
+            </button>
+            <button
+              type="button"
+              class="contra-tab-btn"
+              [class.active]="newVoucher.Contra_Type === 'BANK_TO_CASH'"
+              (click)="setContraType('BANK_TO_CASH')"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"></line>
+                <polyline points="5 12 12 5 19 12"></polyline>
+              </svg>
+              <span>Bank ➔ Drawer (Refill)</span>
+            </button>
+            <button
+              type="button"
+              class="contra-tab-btn"
+              [class.active]="newVoucher.Contra_Type === 'BANK_TO_BANK'"
+              (click)="setContraType('BANK_TO_BANK')"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9"></polyline>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+              </svg>
+              <span>Bank ➔ Bank</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Form Section 2: Date & Transfer Amount -->
+        <div class="voucher-form-section mt-3">
+          <div class="row g-3">
+            <div class="col-md-5 col-12">
+              <label class="section-field-label">
+                <span>Voucher Date</span>
+                <span class="text-danger">*</span>
+              </label>
+              <div class="input-with-icon">
+                <svg class="field-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <input
+                  type="date"
+                  class="field-input font-mono-data"
+                  [(ngModel)]="newVoucher.Voucher_Date"
+                  (change)="fetchNextVoucherNo()"
+                />
+              </div>
+            </div>
+
+            <div class="col-md-7 col-12">
+              <label class="section-field-label">
+                <span>Transfer Amount</span>
+                <span class="text-danger">*</span>
+              </label>
+              <div class="amount-input-group">
+                <span class="currency-symbol">₹</span>
+                <input
+                  type="number"
+                  class="amount-field text-end font-mono-data"
+                  [(ngModel)]="newVoucher.Amount"
+                  placeholder="0.00"
+                  min="0.01"
+                  step="0.01"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Section 3: Sending & Receiving Accounts -->
+        <div class="voucher-form-section mt-3">
+          <div class="row g-3">
+            <!-- Sending Account (Source / Credit) -->
+            <div class="col-md-6 col-12 custom-searchable-dropdown from-bank-dropdown position-relative">
+              <div class="d-flex align-items-center justify-content-between mb-1.5">
+                <label class="section-field-label m-0">
+                  <span>Sending Account (From)</span>
+                  <span class="text-danger">*</span>
+                </label>
+                <span class="balance-tag font-mono-data" *ngIf="getFromAccountBalance() !== null">
+                  Bal: ₹{{ getFromAccountBalance() | number:'1.2-2' }}
+                </span>
+              </div>
+
+              <!-- When Cash-in-Hand -->
+              <div *ngIf="newVoucher.Contra_Type === 'CASH_TO_BANK'" class="contra-cash-box">
+                <div class="avatar-icon-box" style="background: #ecfdf5; color: #047857;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                    <circle cx="12" cy="12" r="2"></circle>
+                  </svg>
+                </div>
+                <span class="trigger-text font-weight-600 text-dark">Cash-in-Hand (Main Till Drawer)</span>
+              </div>
+
+              <!-- When Bank Account -->
+              <ng-container *ngIf="newVoucher.Contra_Type !== 'CASH_TO_BANK'">
+                <div
+                  class="dropdown-trigger-box"
+                  [class.active]="isFromBankDropdownOpen"
+                  (click)="toggleFromBankDropdown($event)"
+                  tabindex="0"
+                  (keydown)="onFromBankKeyDown($event)"
+                >
+                  <div class="trigger-left">
+                    <div class="avatar-icon-box" style="background: #f3e8ff; color: #7c3aed;">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v4M12 14v4M16 14v4"></path>
+                      </svg>
+                    </div>
+                    <span class="trigger-text" [class.placeholder-text]="!newVoucher.From_Ledger_Code">
+                      {{ getSelectedFromBankDisplay() }}
+                    </span>
+                  </div>
+                  <svg
+                    class="chevron-icon"
+                    [class.open]="isFromBankDropdownOpen"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </div>
+
+                <div *ngIf="isFromBankDropdownOpen" class="dropdown-popup-menu" (click)="$event.stopPropagation()">
+                  <div class="dropdown-search-wrapper">
+                    <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input
+                      id="fromBankSearchInput"
+                      type="text"
+                      class="dropdown-search-input"
+                      placeholder="Search source bank account..."
+                      [(ngModel)]="fromBankSearchQuery"
+                      (keydown)="onFromBankKeyDown($event)"
+                      (click)="$event.stopPropagation()"
+                    />
+                    <button
+                      *ngIf="fromBankSearchQuery"
+                      type="button"
+                      class="search-clear-btn"
+                      (click)="fromBankSearchQuery = ''; $event.stopPropagation()"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  <div id="fromBankOptionsList" class="dropdown-options-list">
+                    <div
+                      *ngFor="let b of filteredFromBanks; let idx = index"
+                      class="dropdown-option-item"
+                      [class.selected]="b.Ledger_Code === newVoucher.From_Ledger_Code"
+                      [class.highlighted]="idx === highlightedFromBankIndex"
+                      (mouseenter)="highlightedFromBankIndex = idx"
+                      (click)="selectFromBank(b, $event)"
+                    >
+                      <div class="option-item-left">
+                        <span class="account-item-icon">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="3" y1="21" x2="21" y2="21"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                            <polyline points="5 6 12 3 19 6"></polyline>
+                            <line x1="4" y1="10" x2="4" y2="21"></line>
+                            <line x1="20" y1="10" x2="20" y2="21"></line>
+                          </svg>
+                        </span>
+                        <span class="account-item-name">{{ b.Bank_Name }}</span>
+                        <span class="account-item-group">A/c: {{ b.Account_Number }} &middot; Bal: ₹{{ (b.Current_Balance || 0) | number:'1.2-2' }}</span>
+                      </div>
+                      <span *ngIf="b.Ledger_Code === newVoucher.From_Ledger_Code" class="selected-check">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                      </span>
+                    </div>
+
+                    <div *ngIf="filteredFromBanks.length === 0" class="dropdown-empty-state">
+                      <span class="text-secondary small">No bank accounts found</span>
+                    </div>
+                  </div>
+                </div>
+              </ng-container>
+            </div>
+
+            <!-- Receiving Account (Destination / Debit) -->
+            <div class="col-md-6 col-12 custom-searchable-dropdown to-bank-dropdown position-relative">
+              <div class="d-flex align-items-center justify-content-between mb-1.5">
+                <label class="section-field-label m-0">
+                  <span>Receiving Account (To)</span>
+                  <span class="text-danger">*</span>
+                </label>
+                <span class="balance-tag font-mono-data" *ngIf="getToAccountBalance() !== null">
+                  Bal: ₹{{ getToAccountBalance() | number:'1.2-2' }}
+                </span>
+              </div>
+
+              <!-- When Cash-in-Hand -->
+              <div *ngIf="newVoucher.Contra_Type === 'BANK_TO_CASH'" class="contra-cash-box">
+                <div class="avatar-icon-box" style="background: #ecfdf5; color: #047857;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                    <circle cx="12" cy="12" r="2"></circle>
+                  </svg>
+                </div>
+                <span class="trigger-text font-weight-600 text-dark">Cash-in-Hand (Main Till Drawer)</span>
+              </div>
+
+              <!-- When Bank Account -->
+              <ng-container *ngIf="newVoucher.Contra_Type !== 'BANK_TO_CASH'">
+                <div
+                  class="dropdown-trigger-box"
+                  [class.active]="isToBankDropdownOpen"
+                  (click)="toggleToBankDropdown($event)"
+                  tabindex="0"
+                  (keydown)="onToBankKeyDown($event)"
+                >
+                  <div class="trigger-left">
+                    <div class="avatar-icon-box" style="background: #f3e8ff; color: #7c3aed;">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v4M12 14v4M16 14v4"></path>
+                      </svg>
+                    </div>
+                    <span class="trigger-text" [class.placeholder-text]="!newVoucher.To_Ledger_Code">
+                      {{ getSelectedToBankDisplay() }}
+                    </span>
+                  </div>
+                  <svg
+                    class="chevron-icon"
+                    [class.open]="isToBankDropdownOpen"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </div>
+
+                <div *ngIf="isToBankDropdownOpen" class="dropdown-popup-menu" (click)="$event.stopPropagation()">
+                  <div class="dropdown-search-wrapper">
+                    <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input
+                      id="toBankSearchInput"
+                      type="text"
+                      class="dropdown-search-input"
+                      placeholder="Search destination bank account..."
+                      [(ngModel)]="toBankSearchQuery"
+                      (keydown)="onToBankKeyDown($event)"
+                      (click)="$event.stopPropagation()"
+                    />
+                    <button
+                      *ngIf="toBankSearchQuery"
+                      type="button"
+                      class="search-clear-btn"
+                      (click)="toBankSearchQuery = ''; $event.stopPropagation()"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  <div id="toBankOptionsList" class="dropdown-options-list">
+                    <div
+                      *ngFor="let b of filteredToBanks; let idx = index"
+                      class="dropdown-option-item"
+                      [class.selected]="b.Ledger_Code === newVoucher.To_Ledger_Code"
+                      [class.highlighted]="idx === highlightedToBankIndex"
+                      (mouseenter)="highlightedToBankIndex = idx"
+                      (click)="selectToBank(b, $event)"
+                    >
+                      <div class="option-item-left">
+                        <span class="account-item-icon">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="3" y1="21" x2="21" y2="21"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                            <polyline points="5 6 12 3 19 6"></polyline>
+                            <line x1="4" y1="10" x2="4" y2="21"></line>
+                            <line x1="20" y1="10" x2="20" y2="21"></line>
+                          </svg>
+                        </span>
+                        <span class="account-item-name">{{ b.Bank_Name }}</span>
+                        <span class="account-item-group">A/c: {{ b.Account_Number }} &middot; Bal: ₹{{ (b.Current_Balance || 0) | number:'1.2-2' }}</span>
+                      </div>
+                      <span *ngIf="b.Ledger_Code === newVoucher.To_Ledger_Code" class="selected-check">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                      </span>
+                    </div>
+
+                    <div *ngIf="filteredToBanks.length === 0" class="dropdown-empty-state">
+                      <span class="text-secondary small">No bank accounts found</span>
+                    </div>
+                  </div>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Section 4: Reference Number & Narration -->
+        <div class="voucher-form-section mt-3">
+          <div class="row g-3">
+            <div class="col-md-5 col-12">
+              <label class="section-field-label">
+                <span>Reference / Cheque No</span>
+                <span class="text-secondary font-weight-normal">(optional)</span>
+              </label>
+              <div class="input-with-icon">
+                <svg class="field-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                </svg>
+                <input
+                  type="text"
+                  class="field-input font-mono-data"
+                  [(ngModel)]="newVoucher.Reference_No"
+                  placeholder="e.g. CHQ-10492 / ATM-09281"
+                />
+              </div>
+            </div>
+
+            <div class="col-md-7 col-12">
+              <label class="section-field-label">
+                <span>Narration / Remarks</span>
+                <span class="text-secondary font-weight-normal">(optional)</span>
+              </label>
+              <div class="input-with-icon">
+                <svg class="field-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+                <input
+                  type="text"
+                  class="field-input"
+                  [(ngModel)]="newVoucher.Narration"
+                  placeholder="e.g. Afternoon cash drop deposited into HDFC Current A/c"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Section 5: Double-Entry Audit Trail Card -->
+        <div class="audit-summary-card mt-3">
+          <div class="audit-card-header">
+            <span class="audit-card-title">DOUBLE-ENTRY TRANSACTION FLOW</span>
+            <span class="badge-audit-verified" *ngIf="newVoucher.Amount && newVoucher.Amount > 0">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>100% Balanced</span>
+            </span>
+          </div>
+          <div class="audit-card-body">
+            <div class="audit-flow-row">
+              <div class="audit-party-tag">
+                <span class="pill-dr">Dr (In)</span>
+                <span class="audit-ledger-name" [title]="getDebitLedgerPreview()">
+                  {{ getDebitLedgerPreview() }}
+                </span>
+              </div>
+              <svg class="flow-arrow-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+              <div class="audit-party-tag">
+                <span class="pill-cr">Cr (Out)</span>
+                <span class="audit-ledger-name" [title]="getCreditLedgerPreview()">
+                  {{ getCreditLedgerPreview() }}
+                </span>
+              </div>
+            </div>
+            <div class="audit-total-display">
+              <span class="total-text-label">TOTAL:</span>
+              <span class="total-text-amount font-mono-data">₹{{ (newVoucher.Amount || 0) | number:'1.2-2' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer contra-modal-footer">
+        <button type="button" class="btn-voucher-cancel" (click)="closeModal()" [disabled]="saving">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn-voucher-save"
+          (click)="saveContraVoucher()"
+          [disabled]="saving"
+        >
+          <span *ngIf="saving" class="spinner-border spinner-border-sm me-1.5" role="status"></span>
+          <svg *ngIf="!saving" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          <span>{{ saving ? 'Posting transfer...' : 'Save & Post Contra' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,113 @@
+<div class="container-fluid px-4 py-3">
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Raw Material Categories">
+      <button actions class="btn btn-primary d-flex align-items-center gap-2" (click)="openAddModal()"
+        style="font-size: 13px; padding: 6px 14px; font-weight: 500;">
+        <span>+</span> Add Category
+      </button>
+    </app-common-page-header>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table [data]="categories" [columns]="columns" [loading]="loading" [variantPilot]="true"
+        (edit)="openEditModal($event)" (delete)="openDeleteModal($event)">
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- ===== ADD/EDIT MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showModal">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">
+            {{ isEditMode ? 'Edit Raw Material Category' : 'Add Raw Material Category' }}
+          </h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <form #categoryForm="ngForm" (ngSubmit)="saveCategory(categoryForm)">
+          <div class="modal-body p-4">
+            <div class="row g-3">
+              <!-- Category Name -->
+              <div class="col-12">
+                <label class="form-label font-weight-500 text-secondary" for="categoryName">
+                  Category Name <span class="text-danger">*</span>
+                </label>
+                <input type="text" id="categoryName" name="Category_Name" class="form-control"
+                  placeholder="e.g. Vegetables & Greens / Dairy & Milk / Spices"
+                  [(ngModel)]="currentCategory.Category_Name" required #nameField="ngModel" />
+                <div class="text-danger small mt-1" *ngIf="nameField.invalid && (nameField.dirty || nameField.touched)">
+                  Category Name is required.
+                </div>
+              </div>
+
+              <!-- Description -->
+              <div class="col-12">
+                <label class="form-label font-weight-500 text-secondary" for="categoryDesc">
+                  Description / Notes
+                </label>
+                <textarea id="categoryDesc" name="Description" class="form-control" rows="2"
+                  placeholder="e.g. Fresh daily market procurement" [(ngModel)]="currentCategory.Description">
+                </textarea>
+              </div>
+
+              <!-- Status Toggle (Edit Mode) -->
+              <div class="col-12" *ngIf="isEditMode">
+                <div class="d-flex align-items-center justify-content-between p-3 bg-light rounded border">
+                  <div>
+                    <label class="form-label mb-0 font-weight-500">Status</label>
+                    <span class="text-secondary small d-block">Enable or disable this category</span>
+                  </div>
+                  <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="activeToggle"
+                      [checked]="currentCategory.Is_Active === 'A'"
+                      (change)="currentCategory.Is_Active = $any($event.target).checked ? 'A' : 'D'" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary" [disabled]="categoryForm.invalid || saving">
+              {{ saving ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save Category') }}
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="closeModal()">
+              Close
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showModal"></div>
+
+  <!-- ===== DELETE CONFIRMATION MODAL ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showDeleteModal">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title font-display text-white">Confirm Delete</h5>
+          <button type="button" class="btn-close btn-close-white" (click)="closeDeleteModal()"></button>
+        </div>
+        <div class="modal-body p-4 text-center">
+          <p class="mb-1 text-secondary">Are you sure you want to deactivate category:</p>
+          <strong class="text-danger font-display d-block" style="font-size: 16px;">
+            {{ categoryToDelete?.Category_Name }}
+          </strong>
+        </div>
+        <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-danger" (click)="confirmDelete()" [disabled]="deleting">
+            {{ deleting ? 'Deactivating...' : 'Yes, Deactivate' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="closeDeleteModal()">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showDeleteModal"></div>
+</div>

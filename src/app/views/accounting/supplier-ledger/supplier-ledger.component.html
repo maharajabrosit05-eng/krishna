@@ -1,0 +1,482 @@
+<div class="supplier-ledger-page-container">
+  <!-- Day Book Style Modern Header (Matching Image 3) -->
+  <header class="daybook-header">
+    <div class="header-left">
+      <button type="button" class="btn-back" (click)="goBack()" title="Back to Accounts" aria-label="Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <div class="title-meta">
+        <span class="breadcrumb-text">Masters / Accounts</span>
+        <h1 class="page-title">Supplier Ledger & Payables</h1>
+      </div>
+    </div>
+
+    <!-- Header Actions (Branch Selector & Modern Refresh) -->
+    <div class="header-actions">
+      <!-- Branch Selector -->
+      <div class="compact-select-wrap" title="Filter by Branch">
+        <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18M3 7v14M21 7v14M6 11h2M6 15h2M11 11h2M11 15h2M16 11h2M16 15h2M3 7l9-4 9 4"></path>
+        </svg>
+        <select 
+          class="header-select" 
+          [(ngModel)]="selectedBranch" 
+          (change)="loadSupplierPayables()"
+        >
+          <option value="ALL">All Branches</option>
+          <option *ngFor="let b of branches" [value]="b.branch_Code">{{ b.branch_Name }}</option>
+        </select>
+        <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </div>
+
+      <!-- Modern Refresh Button -->
+      <button 
+        type="button"
+        class="btn-header-refresh"
+        (click)="loadSupplierPayables()"
+        [disabled]="isLoading"
+        title="Refresh Supplier Payables"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" [class.spin-anim]="isLoading">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        <span>Refresh</span>
+      </button>
+    </div>
+  </header>
+
+    <!-- Top KPI Summary Cards -->
+    <div class="px-3 pt-3 pb-2">
+      <div class="row g-2">
+
+        <!-- Card 1: Total Outstanding Payable -->
+        <div class="col-md-4 col-sm-6 col-12">
+          <div class="kpi-card kpi-warning">
+            <div class="kpi-icon-wrap bg-warning-subtle text-warning">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-label">Total Outstanding Payable</span>
+              <h3 class="kpi-value text-dark font-mono-data mb-0">₹{{ totalOutstandingPayable | number:'1.2-2' }}</h3>
+              <span class="kpi-subtext text-secondary">Payables to Raw Material & Food Vendors</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Suppliers with Active Payables -->
+        <div class="col-md-4 col-sm-6 col-12">
+          <div class="kpi-card kpi-primary">
+            <div class="kpi-icon-wrap bg-primary-subtle text-primary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="8.5" cy="7" r="4"></circle>
+                <line x1="20" y1="8" x2="20" y2="14"></line>
+                <line x1="23" y1="11" x2="17" y2="11"></line>
+              </svg>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-label">Payable Vendor Accounts</span>
+              <h3 class="kpi-value text-dark mb-0">{{ payableSupplierCount }}</h3>
+              <span class="kpi-subtext text-secondary">Suppliers currently owed payment</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Unpaid Inward Bills -->
+        <div class="col-md-4 col-sm-6 col-12">
+          <div class="kpi-card kpi-info-card">
+            <div class="kpi-icon-wrap bg-info-subtle text-info">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-label">Total Inward Bills</span>
+              <h3 class="kpi-value text-dark mb-0">{{ totalUnpaidBills }}</h3>
+              <span class="kpi-subtext text-secondary">Purchase Inwards recorded in system</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Filter & Search Bar & Table Section -->
+    <div class="supplier-ledger-table-card mt-3">
+      <div class="px-3 py-2 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <!-- Left: Search Input + Segmented Filter Tabs -->
+        <div class="d-flex align-items-center flex-wrap gap-2 flex-grow-1" style="min-width: 0;">
+          <div class="supplier-search-box flex-grow-1">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              class="supplier-search-input"
+              placeholder="Search by supplier name, phone or GSTIN"
+              [(ngModel)]="searchQuery"
+            />
+            <button *ngIf="searchQuery" type="button" class="supplier-search-clear" (click)="searchQuery = ''" aria-label="Clear search">✕</button>
+          </div>
+
+          <!-- Segmented Pill Filter: With payables | All suppliers -->
+          <div class="segmented-filter-group" role="tablist" aria-label="Supplier payable filter">
+            <button
+              type="button"
+              class="segmented-tab-btn"
+              [class.active]="showPendingOnly"
+              (click)="setPayableFilter(true)"
+            >
+              <span>With payables</span>
+              <span class="segmented-count-badge">{{ payableSupplierCount }}</span>
+            </button>
+            <button
+              type="button"
+              class="segmented-tab-btn"
+              [class.active]="!showPendingOnly"
+              (click)="setPayableFilter(false)"
+            >
+              <span>All suppliers</span>
+              <span class="segmented-count-badge">{{ suppliers.length }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Showing count -->
+        <span class="text-secondary font-weight-500" style="font-size: 12px; white-space: nowrap;">
+          Showing: <strong class="text-dark">{{ filteredSuppliers.length }}</strong> of {{ suppliers.length }}
+        </span>
+      </div>
+
+    <!-- Suppliers Table Section -->
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 ledger-table">
+          <thead class="table-mint-header">
+            <tr>
+              <th class="text-center" style="width: 50px;">S.No</th>
+              <th>Supplier Name</th>
+              <th>Contact / Phone</th>
+              <th>GSTIN / State</th>
+              <th class="text-center">Terms (Days)</th>
+              <th class="text-end">Outstanding Payable</th>
+              <th class="text-end">Lifetime Purchases</th>
+              <th class="text-center">Bills</th>
+              <th class="text-center" style="min-width: 205px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loading Skeleton -->
+            <tr *ngIf="isLoading">
+              <td colspan="9" class="text-center py-5 text-secondary">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                Loading supplier payables ledger...
+              </td>
+            </tr>
+
+            <!-- Empty State -->
+            <tr *ngIf="!isLoading && filteredSuppliers.length === 0">
+              <td colspan="9" class="text-center py-5 text-secondary">
+                <div class="empty-icon-wrap mb-2 text-muted">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="8.5" cy="7" r="4"></circle>
+                    <line x1="20" y1="8" x2="20" y2="14"></line>
+                    <line x1="23" y1="11" x2="17" y2="11"></line>
+                  </svg>
+                </div>
+                <h6 class="mb-1 text-dark">No suppliers found</h6>
+                <p class="mb-0 text-muted small">No supplier payables records match your search query or filter.</p>
+              </td>
+            </tr>
+
+            <!-- Data Rows -->
+            <tr *ngFor="let s of filteredSuppliers" [class.table-due-row]="s.Total_Payable_Amount > 0">
+              <td class="text-center text-secondary font-mono-data" style="font-size: 12px;">{{ s.sno }}</td>
+              <td>
+                <div class="d-flex flex-column">
+                  <span class="font-weight-600 text-dark" style="font-size: 13px;">{{ s.Supplier_Name }}</span>
+                  <div *ngIf="s.Company_Short_Name" class="d-flex align-items-center gap-1 mt-0.5">
+                    <span class="text-muted" style="font-size: 11px;">({{ s.Company_Short_Name }})</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="d-flex flex-column">
+                  <span class="font-mono-data text-secondary" style="font-size: 12px;">{{ s.Phone || '-' }}</span>
+                  <span class="text-muted" style="font-size: 11px;">{{ s.Contact_Person || s.Email || '-' }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="d-flex flex-column">
+                  <span class="font-mono-data" style="font-size: 11.5px;">{{ s.GSTIN || 'Unregistered' }}</span>
+                  <span class="text-muted" style="font-size: 11px;">{{ s.State || s.City || '-' }}</span>
+                </div>
+              </td>
+              <td class="text-center font-mono-data" style="font-size: 12px;">
+                <span *ngIf="s.Payment_Term_Days > 0" class="badge bg-light text-secondary border">{{ s.Payment_Term_Days }} Days</span>
+                <span *ngIf="!s.Payment_Term_Days || s.Payment_Term_Days === 0" class="text-muted">Immediate</span>
+              </td>
+              <td class="text-end font-mono-data">
+                <span *ngIf="s.Total_Payable_Amount > 0" class="badge-due-amount">
+                  ₹{{ s.Total_Payable_Amount | number:'1.2-2' }}
+                </span>
+                <span *ngIf="s.Total_Payable_Amount <= 0" class="badge-zero-due">
+                  ₹0.00
+                </span>
+              </td>
+              <td class="text-end font-mono-data text-secondary" style="font-size: 12.5px;">
+                ₹{{ s.Lifetime_Purchases | number:'1.2-2' }}
+              </td>
+              <td class="text-center font-mono-data">
+                <span *ngIf="s.Unpaid_Bill_Count > 0" class="badge bg-warning-subtle text-warning-emphasis font-weight-600 px-2 py-1 rounded-pill" style="font-size: 11px;">
+                  {{ s.Unpaid_Bill_Count }} Bill{{ s.Unpaid_Bill_Count > 1 ? 's' : '' }}
+                </span>
+                <span *ngIf="s.Unpaid_Bill_Count <= 0" class="text-muted" style="font-size: 11px;">0</span>
+              </td>
+              <td class="text-center">
+                <div class="action-btns-wrap">
+                  <!-- Statement Button -->
+                  <button 
+                    type="button"
+                    class="btn-action-statement"
+                    (click)="openStatement(s)"
+                    title="View Supplier Ledger Statement"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                    </svg>
+                    <span>Statement</span>
+                  </button>
+
+                  <!-- Pay Vendor Button -->
+                  <button 
+                    type="button"
+                    class="btn-action-pay btn-action-collect-soft"
+                    (click)="paySupplier(s)"
+                    title="Make Payment to Supplier"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                      <line x1="2" y1="10" x2="22" y2="10"></line>
+                    </svg>
+                    <span>Pay</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================================= -->
+<!-- SUPPLIER STATEMENT MODAL (Clean Balance-Payable & Period Drill-down UI matching Customer) -->
+<!-- ========================================================================================= -->
+<div class="modal-backdrop fade show" *ngIf="showStatementModal && selectedSupplier"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showStatementModal && selectedSupplier" (click)="closeStatementModal()">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable supplier-statement-dialog" (click)="$event.stopPropagation()">
+    <div class="modal-content statement-modal-content shadow-lg border-0 rounded-4 overflow-hidden">
+
+      <!-- Modal Header: Avatar + Name + Phone/GSTIN + Close X -->
+      <div class="statement-modal-header">
+        <div class="statement-customer-identity">
+          <div class="statement-avatar-circle">
+            {{ getSupplierInitial(selectedSupplier.Supplier_Name) }}
+          </div>
+          <div class="statement-identity-text">
+            <h5 class="statement-customer-name">{{ selectedSupplier.Supplier_Name }}</h5>
+            <span class="statement-customer-phone font-mono-data">
+              {{ selectedSupplier.Phone || selectedSupplier.GSTIN || selectedSupplier.Contact_Person || 'Unregistered Vendor' }}
+            </span>
+          </div>
+        </div>
+
+        <button type="button" class="btn-statement-header-close" (click)="closeStatementModal()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="statement-modal-body">
+        <!-- Hero Balance Payable + Print & Pay Actions -->
+        <div class="statement-hero-row">
+          <div class="statement-balance-block">
+            <div class="balance-due-caption">Balance payable</div>
+            <div
+              class="balance-due-hero font-mono-data"
+              [class.is-clear]="(isStatementLoading ? selectedSupplier.Total_Payable_Amount : statementClosingBalance) <= 0"
+            >
+              ₹{{ (isStatementLoading ? selectedSupplier.Total_Payable_Amount : statementClosingBalance) | number:'1.2-2' }}
+            </div>
+            <div class="balance-billed-paid-meta font-mono-data">
+              Purchased ₹{{ statementTotalCredit | number:'1.2-2' }} · Paid ₹{{ statementTotalDebit | number:'1.2-2' }}
+            </div>
+          </div>
+
+          <div class="statement-hero-actions">
+            <button type="button" class="btn-statement-print" (click)="printStatement()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              <span>Print</span>
+            </button>
+
+            <button
+              *ngIf="selectedSupplier.Total_Payable_Amount > 0 || statementClosingBalance > 0"
+              type="button"
+              class="btn-statement-collect-cta font-mono-data"
+              (click)="paySupplier(selectedSupplier); closeStatementModal()"
+            >
+              Pay ₹{{ ((statementClosingBalance > 0 && !isStatementLoading) ? statementClosingBalance : selectedSupplier.Total_Payable_Amount) | number:'1.2-2' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Period Preset Pills Row -->
+        <div class="statement-preset-pills">
+          <button
+            type="button"
+            class="period-pill-btn"
+            [class.active]="activePeriodPreset === 'thisMonth'"
+            (click)="setPeriodPreset('thisMonth')"
+          >
+            This month
+          </button>
+          <button
+            type="button"
+            class="period-pill-btn"
+            [class.active]="activePeriodPreset === 'last30'"
+            (click)="setPeriodPreset('last30')"
+          >
+            Last 30 days
+          </button>
+          <button
+            type="button"
+            class="period-pill-btn"
+            [class.active]="activePeriodPreset === 'thisYear'"
+            (click)="setPeriodPreset('thisYear')"
+          >
+            This year
+          </button>
+          <button
+            type="button"
+            class="period-pill-btn"
+            [class.active]="activePeriodPreset === 'custom'"
+            (click)="setPeriodPreset('custom')"
+          >
+            Custom
+          </button>
+        </div>
+
+        <!-- Custom From / To Date Pickers -->
+        <div class="statement-date-row">
+          <div class="statement-date-field">
+            <label class="date-caption">From</label>
+            <input
+              type="date"
+              class="statement-date-input font-mono-data"
+              [(ngModel)]="statementFromDate"
+              (change)="onCustomDateChange()"
+            />
+          </div>
+          <div class="statement-date-field">
+            <label class="date-caption">To</label>
+            <input
+              type="date"
+              class="statement-date-input font-mono-data"
+              [(ngModel)]="statementToDate"
+              (change)="onCustomDateChange()"
+            />
+          </div>
+        </div>
+
+        <!-- Clean 5-Column Statement Table Card -->
+        <div class="statement-table-card">
+          <div class="table-responsive" style="max-height: 360px;">
+            <table class="table align-middle mb-0 statement-clean-table">
+              <thead>
+                <tr>
+                  <th style="width: 120px;">Date</th>
+                  <th>Details</th>
+                  <th class="text-end" style="width: 120px;">Purchased</th>
+                  <th class="text-end" style="width: 110px;">Paid</th>
+                  <th class="text-end" style="width: 125px;">Balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Opening Balance Row -->
+                <tr class="opening-row">
+                  <td class="font-mono-data text-secondary">{{ formatVoucherDate(statementFromDate) }}</td>
+                  <td class="details-title-cell">Opening balance</td>
+                  <td class="text-end font-mono-data text-muted">-</td>
+                  <td class="text-end font-mono-data text-muted">-</td>
+                  <td class="text-end font-mono-data balance-val">₹{{ statementOpeningBalance | number:'1.2-2' }}</td>
+                </tr>
+
+                <!-- Loading -->
+                <tr *ngIf="isStatementLoading">
+                  <td colspan="5" class="text-center py-4 text-secondary">
+                    <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+                    Loading statement records...
+                  </td>
+                </tr>
+
+                <!-- Empty State -->
+                <tr *ngIf="!isStatementLoading && statementRows.length === 0">
+                  <td colspan="5" class="text-center py-4 text-muted small">
+                    No inward purchase or payment transactions found in this period.
+                  </td>
+                </tr>
+
+                <!-- Transaction Rows -->
+                <tr *ngFor="let r of statementRows">
+                  <td class="font-mono-data text-secondary">{{ formatVoucherDate(r.Voucher_Date) }}</td>
+                  <td>
+                    <div class="details-title-cell">{{ formatStatementDetailsTitle(r) }}</div>
+                    <div class="details-subtitle-cell font-mono-data" *ngIf="formatStatementDetailsSubtitle(r)">
+                      {{ formatStatementDetailsSubtitle(r) }}
+                    </div>
+                  </td>
+                  <td class="text-end font-mono-data">
+                    {{ r.Credit_Amount > 0 ? ('₹' + (r.Credit_Amount | number:'1.2-2')) : '-' }}
+                  </td>
+                  <td class="text-end font-mono-data text-success">
+                    {{ r.Debit_Amount > 0 ? ('₹' + (r.Debit_Amount | number:'1.2-2')) : '-' }}
+                  </td>
+                  <td class="text-end font-mono-data balance-val">
+                    ₹{{ r.running_balance | number:'1.2-2' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

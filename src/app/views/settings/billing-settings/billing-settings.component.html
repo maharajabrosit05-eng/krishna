@@ -1,0 +1,511 @@
+<div class="container-fluid px-3 py-2 px-sm-4 py-sm-3 biz-config-page">
+  <div class="card shadow-sm border-0 rounded-3 biz-card">
+
+    <!-- ── Page Header ──────────────────────────────────── -->
+    <div class="biz-header d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 p-3 border-bottom">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn biz-back-btn" routerLink="/settings" title="Back to Settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <div>
+          <h5 class="mb-0 biz-page-title font-weight-700">Business Configuration</h5>
+        </div>
+      </div>
+      <div class="biz-header-actions d-flex align-items-center flex-wrap gap-2">
+        <!-- Branch Selector Dropdown (Admin only) -->
+        <div *ngIf="authService.isAdmin() && branches.length > 0" class="biz-branch-wrapper">
+          <button type="button" class="biz-branch-chip biz-branch-chip--btn" (click)="toggleBranchDropdown($event)">
+            <span class="biz-branch-chip__icon">🏪</span>
+            <span class="biz-branch-chip__text fw-bold">{{ selectedBranchDisplayName }}</span>
+            <span class="biz-branch-chip__chevron" [class.biz-branch-chip__chevron--open]="isBranchDropdownOpen">▾</span>
+          </button>
+          <div class="biz-dropdown-menu animate-fade" *ngIf="isBranchDropdownOpen" (click)="$event.stopPropagation()">
+            <div class="biz-dropdown-item" 
+                 *ngFor="let b of branches" 
+                 [class.biz-dropdown-item--active]="b.Branch_Code === branchCode"
+                 (click)="selectBranch(b, $event)">
+              <span>{{ b.Branch_Name }}</span>
+              <span class="biz-dropdown-check" *ngIf="b.Branch_Code === branchCode">✓</span>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="!authService.isAdmin() || branches.length === 0" class="biz-branch-chip">
+          <span class="biz-branch-chip__icon">🏪</span>
+          <span class="biz-branch-chip__text fw-bold">{{ branchName }}</span>
+        </div>
+
+        <button type="button" class="btn biz-save-btn d-inline-flex align-items-center justify-content-center gap-2"
+          [disabled]="saving" (click)="save()">
+          <svg *ngIf="!saving" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+            <polyline points="17 21 17 13 7 13 7 21" />
+            <polyline points="7 3 7 8 15 8" />
+          </svg>
+          <span class="spinner-border spinner-border-sm" *ngIf="saving"></span>
+          <span>{{ saving ? 'Saving…' : 'Save Changes' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Loading ──────────────────────────────────────── -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-secondary mt-2 small">Loading configurations…</p>
+    </div>
+
+    <!-- ── Main Body ─────────────────────────────────────── -->
+    <div *ngIf="!loading" class="p-3 p-sm-4 biz-body">
+      <form>
+        <div class="row g-3 g-sm-4">
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 0 — Outlet Operating Mode & Business Profile
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="biz-section-card">
+              <!-- Section Header -->
+              <div class="biz-section-header d-flex align-items-center gap-2">
+                <div class="biz-section-icon" style="background: rgba(99, 102, 241, 0.1); color: #6366f1;">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                    <polyline points="9 22 9 12 15 12 15 22"/>
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="biz-section-title mb-0">Outlet Operating Mode</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="biz-section-body">
+                <div class="row g-3">
+                  <!-- Restaurant Card Option -->
+                  <div class="col-md-6 col-12">
+                    <div class="p-2.5 px-3 border rounded-3 d-flex align-items-center justify-content-between"
+                         [style.border-color]="billing.Business_Type === 'RESTAURANT' ? 'var(--accent-color, #2563eb)' : 'var(--border-color)'"
+                         [style.border-width]="billing.Business_Type === 'RESTAURANT' ? '2px' : '1px'"
+                         [style.background]="billing.Business_Type === 'RESTAURANT' ? 'rgba(37, 99, 235, 0.04)' : 'transparent'"
+                         style="cursor: pointer; transition: all 0.2s ease; min-height: 48px;"
+                         (click)="billing.Business_Type = 'RESTAURANT'">
+                      <span class="fw-bold text-dark" style="font-size: 13px;">🍽️ Restaurant / Fine Dine</span>
+                      <input type="radio" name="businessTypeRadio" [value]="'RESTAURANT'" [(ngModel)]="billing.Business_Type" class="form-check-input m-0">
+                    </div>
+                  </div>
+
+                  <!-- Bakery / Counter Option -->
+                  <div class="col-md-6 col-12">
+                    <div class="p-2.5 px-3 border rounded-3 d-flex align-items-center justify-content-between"
+                         [style.border-color]="billing.Business_Type === 'BAKERY_COUNTER' ? 'var(--accent-color, #2563eb)' : 'var(--border-color)'"
+                         [style.border-width]="billing.Business_Type === 'BAKERY_COUNTER' ? '2px' : '1px'"
+                         [style.background]="billing.Business_Type === 'BAKERY_COUNTER' ? 'rgba(37, 99, 235, 0.04)' : 'transparent'"
+                         style="cursor: pointer; transition: all 0.2s ease; min-height: 48px;"
+                         (click)="billing.Business_Type = 'BAKERY_COUNTER'">
+                      <span class="fw-bold text-dark" style="font-size: 13px;">🎂 Bakery / Counter / Ice Cream</span>
+                      <input type="radio" name="businessTypeRadio" [value]="'BAKERY_COUNTER'" [(ngModel)]="billing.Business_Type" class="form-check-input m-0">
+                    </div>
+                  </div>
+
+                  <!-- Seating Tables toggle when Bakery Mode is chosen -->
+                  <div class="col-12" *ngIf="billing.Business_Type === 'BAKERY_COUNTER'">
+                    <div class="biz-toggle-row p-3 rounded-3 border d-flex align-items-center justify-content-between">
+                      <span class="biz-field-label fw-bold text-dark">🪑 Enable Seating Tables for Bakery / Counter</span>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input biz-toggle" type="checkbox"
+                          [(ngModel)]="billing.Enable_Table_Management" name="Enable_Table_Management"
+                          id="enableTableMgmt" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Show Product Images on Modern View Toggle -->
+                  <div class="col-12">
+                    <div class="biz-toggle-row p-3 rounded-3 border d-flex align-items-center justify-content-between">
+                      <span class="biz-field-label fw-bold text-dark">🖼️ Show Product Images on modern view</span>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input biz-toggle" type="checkbox"
+                          [(ngModel)]="billing.Show_Product_Images" name="Show_Product_Images"
+                          id="showProductImagesToggle" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Show Product Images on Classic View Toggle -->
+                  <div class="col-12">
+                    <div class="biz-toggle-row p-3 rounded-3 border d-flex align-items-center justify-content-between">
+                      <span class="biz-field-label fw-bold text-dark">🖼️ Show Product Images on classic view</span>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input biz-toggle" type="checkbox"
+                          [(ngModel)]="billing.Show_Product_Images_Classic" name="Show_Product_Images_Classic"
+                          id="showProductImagesClassicToggle" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Enable Modern POS View (Touch / Grid POS) -->
+                  <div class="col-12">
+                    <div class="biz-toggle-row p-3 rounded-3 border d-flex align-items-center justify-content-between">
+                      <span class="biz-field-label fw-bold text-dark">🛒 Enable Modern POS (Touch / Item Grid POS)</span>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input biz-toggle" type="checkbox"
+                          [(ngModel)]="billing.Enable_Modern_POS" name="Enable_Modern_POS"
+                          id="enableModernPosToggle" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Enable Classic POS View (Fast Counter / Grocery POS) -->
+                  <div class="col-12">
+                    <div class="biz-toggle-row p-3 rounded-3 border d-flex align-items-center justify-content-between">
+                      <span class="biz-field-label fw-bold text-dark">⚡ Enable Classic POS (Fast Counter / Grocery View)</span>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input biz-toggle" type="checkbox"
+                          [(ngModel)]="billing.Enable_Classic_POS" name="Enable_Classic_POS"
+                          id="enableClassicPosToggle" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Grams Popup (Weight Quantity Popup) -->
+                  <div class="col-12">
+                    <div class="biz-toggle-row p-3 rounded-3 border d-flex align-items-center justify-content-between">
+                      <div class="d-flex align-items-center gap-2">
+                        <span style="font-size: 16px;">⚖️</span>
+                        <span class="biz-field-label fw-bold text-dark">Grams Popup (Weight Quantity Popup)</span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input biz-toggle" type="checkbox"
+                          [(ngModel)]="billing.Enable_Grams_Popup" name="Enable_Grams_Popup"
+                          id="enableGramsPopupToggle" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Billing Sound / Chime Alert Toggle -->
+                  <div class="col-12">
+                    <div class="biz-toggle-row p-3 rounded-3 border d-flex align-items-center justify-content-between">
+                      <div class="d-flex align-items-center gap-2">
+                        <span style="font-size: 16px;">🔔</span>
+                        <span class="biz-field-label fw-bold text-dark">Enable Billing Sound Alert (Success Chime)</span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input biz-toggle" type="checkbox"
+                          [(ngModel)]="billing.Enable_Billing_Sound" name="Enable_Billing_Sound"
+                          id="enableBillingSoundToggle" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Low Stock Badge (Negative Stock) Toggle -->
+                  <div class="col-12">
+                    <div class="biz-toggle-row p-3 rounded-3 border d-flex align-items-center justify-content-between">
+                      <div class="d-flex align-items-center gap-2">
+                        <span style="font-size: 16px;">📦</span>
+                        <span class="biz-field-label fw-bold text-dark">Low stock badge (Negative stock)</span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input biz-toggle" type="checkbox"
+                          [(ngModel)]="billing.Enable_Low_Stock_Badge" name="Enable_Low_Stock_Badge"
+                          id="enableLowStockBadgeToggle" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Compact Read-Only Server Storage Info Card (50% Width on MD+) -->
+                  <div class="col-md-6 col-12" *ngIf="storageUsage">
+                    <div class="p-3 rounded-3 border d-flex flex-column justify-content-between gap-2.5 h-100" 
+                         style="background: linear-gradient(145deg, #ffffff 0%, rgba(16, 185, 129, 0.04) 100%); border-color: rgba(16, 185, 129, 0.3) !important; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.06); min-height: 88px;">
+                      
+                      <!-- Header: Title, Files & Badge -->
+                      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                          <span style="font-size: 15px;">💾</span>
+                          <span class="fw-bold text-dark" style="font-size: 13px;">Server Media Storage</span>
+                          <span class="text-secondary small">({{ storageUsage.totalFiles || 0 }} files)</span>
+                        </div>
+                        <span class="badge px-2.5 py-1 rounded-pill"
+                              [ngClass]="{
+                                'bg-success-subtle text-success border border-success': storageUsage.statusBadge === 'HEALTHY' || !storageUsage.isLimitReached,
+                                'bg-warning-subtle text-warning border border-warning': storageUsage.warningThresholdReached && !storageUsage.isLimitReached,
+                                'bg-danger-subtle text-danger border border-danger': storageUsage.isLimitReached
+                              }"
+                              style="font-size: 11px; font-weight: 700;">
+                          {{ storageUsage.statusBadge || 'HEALTHY' }}
+                        </span>
+                      </div>
+
+                      <!-- Sub Metrics Line -->
+                      <div class="d-flex align-items-baseline justify-content-between flex-wrap gap-1">
+                        <div class="d-flex align-items-baseline gap-1">
+                          <strong class="font-mono-data text-dark" style="font-size: 14px;">{{ storageUsage.usedSizeMB | number:'1.2-2' }} MB</strong>
+                          <span class="text-secondary small">/ {{ storageUsage.allocatedLimitMB || 500 }} MB</span>
+                        </div>
+                        <span class="text-secondary small font-mono-data">
+                          <strong class="text-success">{{ storageUsage.remainingMB | number:'1.2-2' }} MB</strong> free ({{ storageUsage.usedPercentage | number:'1.1-2' }}%)
+                        </span>
+                      </div>
+
+                      <!-- Visual Progress Bar -->
+                      <div class="progress" style="height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.06);">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated"
+                             role="progressbar"
+                             [style.width.%]="storageUsage.usedPercentage > 100 ? 100 : (storageUsage.usedPercentage < 1 && storageUsage.usedSizeMB > 0 ? 2 : storageUsage.usedPercentage)"
+                             [ngClass]="{
+                               'bg-success': storageUsage.usedPercentage < 75,
+                               'bg-warning': storageUsage.usedPercentage >= 75 && storageUsage.usedPercentage < 90,
+                               'bg-danger': storageUsage.usedPercentage >= 90
+                             }">
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 1 — GST / Tax Settings
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="biz-section-card">
+              <!-- Section Header -->
+              <div class="biz-section-header d-flex align-items-center gap-2">
+                <div class="biz-section-icon gst-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="1" x2="12" y2="23" />
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="biz-section-title mb-0">GST / Tax Settings</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="biz-section-body">
+                <div class="row g-3">
+
+                  <!-- GST Registration toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="biz-toggle-row">
+                      <div>
+                        <span class="biz-field-label">GST Registered</span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input biz-toggle" type="checkbox"
+                          [(ngModel)]="billing.GST_Registered" name="GST_Registered"
+                          id="gstRegistered" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Tax Inclusive toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="biz-toggle-row">
+                      <div>
+                        <span class="biz-field-label">Tax Inclusive Pricing</span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input biz-toggle" type="checkbox"
+                          [(ngModel)]="billing.GST_Inclusive" name="GST_Inclusive"
+                          id="gstInclusive" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Default GST Slab -->
+                  <div class="col-md-6 col-12">
+                    <label class="biz-field-label d-block mb-2" for="defaultGSTSlab">Default GST Slab</label>
+                    <select class="form-select biz-input" id="defaultGSTSlab"
+                      [(ngModel)]="billing.Default_GST_Slab" name="Default_GST_Slab">
+                      <option *ngFor="let slab of gstSlabs" [value]="slab.GST_Percentage || slab.GST_Name">
+                        GST {{ slab.GST_Name || slab.GST_Percentage }}%
+                      </option>
+                      <option [value]="0">0% — Nil Rated</option>
+                      <option [value]="5">5% — Standard Restaurant</option>
+                      <option [value]="12">12%</option>
+                      <option [value]="18">18%</option>
+                      <option [value]="28">28%</option>
+                    </select>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 2 — Service Charge & Rounding
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12" *ngIf="authService.isAdmin() || authService.hasPermission('SETTING_ROUND_OFF_MODE') || authService.hasPermission('SETTING_MIN_ORDER_VALUE') || authService.hasPermission('SETTING_MAX_CASHIER_DISCOUNT') || authService.hasPermission('SETTING_AUTO_DISCOUNT_AFTER') || authService.hasPermission('SETTING_AUTO_DISCOUNT_PCT')">
+            <div class="biz-section-card">
+              <!-- Section Header -->
+              <div class="biz-section-header d-flex align-items-center gap-2">
+                <div class="biz-section-icon rounding-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="biz-section-title mb-0">Billing Rules & Rounding</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="biz-section-body">
+                <div class="row g-3">
+
+                  <!-- Round Off Mode -->
+                  <div class="col-md-4 col-sm-6 col-12" *ngIf="authService.hasPermission('SETTING_ROUND_OFF_MODE')">
+                    <label class="biz-field-label d-block" for="roundOffMode">Round Off Mode</label>
+                    <select class="form-select biz-input" id="roundOffMode"
+                      [(ngModel)]="billing.Round_Off_Mode" name="Round_Off_Mode">
+                      <option value="NEAREST">Nearest ₹1 (standard)</option>
+                      <option value="UP">Always Round Up</option>
+                      <option value="DOWN">Always Round Down</option>
+                    </select>
+                  </div>
+
+                  <!-- Min Order Value -->
+                  <div class="col-md-4 col-sm-6 col-12" *ngIf="authService.hasPermission('SETTING_MIN_ORDER_VALUE')">
+                    <label class="biz-field-label d-block" for="minOrderValue">Minimum Order Value</label>
+                    <div class="input-group">
+                      <span class="input-group-text biz-input-addon">₹</span>
+                      <input type="number" class="form-control biz-input text-end" id="minOrderValue"
+                        placeholder="0" min="0"
+                        [(ngModel)]="billing.Min_Order_Value" name="Min_Order_Value"
+                        style="min-width:0;" />
+                    </div>
+                  </div>
+
+                  <!-- Max Cashier Discount -->
+                  <div class="col-md-4 col-sm-6 col-12" *ngIf="authService.hasPermission('SETTING_MAX_CASHIER_DISCOUNT')">
+                    <label class="biz-field-label d-block" for="maxDiscountPct">Max Cashier Discount</label>
+                    <div class="input-group">
+                      <input type="number" class="form-control biz-input text-end" id="maxDiscountPct"
+                        placeholder="100" min="0" max="100"
+                        [(ngModel)]="billing.Max_Discount_Pct" name="Max_Discount_Pct"
+                        style="min-width:0;" />
+                      <span class="input-group-text biz-input-addon">%</span>
+                    </div>
+                  </div>
+
+                  <!-- Auto Discount Threshold -->
+                  <div class="col-md-6 col-sm-6 col-12" *ngIf="authService.hasPermission('SETTING_AUTO_DISCOUNT_AFTER')">
+                    <label class="biz-field-label d-block" for="autoDiscountAfter">Auto-Apply Discount After</label>
+                    <div class="input-group">
+                      <span class="input-group-text biz-input-addon">₹</span>
+                      <input type="number" class="form-control biz-input text-end" id="autoDiscountAfter"
+                        placeholder="0" min="0"
+                        [(ngModel)]="billing.Auto_Discount_After_Amount" name="Auto_Discount_After_Amount"
+                        style="min-width:0;" />
+                    </div>
+                  </div>
+
+                  <!-- Auto Discount % -->
+                  <div class="col-md-6 col-12" *ngIf="authService.hasPermission('SETTING_AUTO_DISCOUNT_PCT')">
+                    <label class="biz-field-label d-block" for="autoDiscountPct">Auto-Apply Discount %</label>
+                    <div class="input-group">
+                      <input type="number" class="form-control biz-input text-end" id="autoDiscountPct"
+                        placeholder="0" min="0" max="100"
+                        [(ngModel)]="billing.Auto_Discount_Pct" name="Auto_Discount_Pct"
+                        style="min-width:0;" />
+                      <span class="input-group-text biz-input-addon">%</span>
+                    </div>
+                  </div>
+
+                  <!-- Service Charge Rate & Unit Toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                      <label class="biz-field-label m-0" for="serviceChargeVal">Service Charge Rate (Dine In)</label>
+                      <div class="form-check form-switch p-0 m-0 d-flex align-items-center">
+                        <input class="form-check-input biz-toggle m-0" type="checkbox"
+                          [(ngModel)]="billing.Enable_Service_Charge" name="Enable_Service_Charge"
+                          id="enableServiceCharge" style="cursor: pointer;" />
+                      </div>
+                    </div>
+                    <div class="d-flex align-items-stretch">
+                      <div class="biz-unit-toggle">
+                        <button type="button" [class.active]="billing.Service_Charge_Type === 'FIXED'"
+                          [disabled]="!billing.Enable_Service_Charge"
+                          (click)="billing.Service_Charge_Type = 'FIXED'">₹</button>
+                        <button type="button" [class.active]="billing.Service_Charge_Type === 'PCT'"
+                          [disabled]="!billing.Enable_Service_Charge"
+                          (click)="billing.Service_Charge_Type = 'PCT'">%</button>
+                      </div>
+                      <input type="number" class="form-control biz-input biz-unit-input text-end" id="serviceChargeVal"
+                        placeholder="0" min="0" [max]="billing.Service_Charge_Type === 'PCT' ? 100 : 999999"
+                        [disabled]="!billing.Enable_Service_Charge"
+                        [(ngModel)]="billing.Service_Charge_Value" name="Service_Charge_Value"
+                        style="min-width:0;" />
+                    </div>
+                  </div>
+
+                  <!-- Delivery Charge Rate & Unit Toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                      <label class="biz-field-label m-0" for="deliveryChargeVal">Delivery Charge Rate (Take Away / Delivery)</label>
+                      <div class="form-check form-switch p-0 m-0 d-flex align-items-center">
+                        <input class="form-check-input biz-toggle m-0" type="checkbox"
+                          [(ngModel)]="billing.Enable_Delivery_Charge" name="Enable_Delivery_Charge"
+                          id="enableDeliveryCharge" style="cursor: pointer;" />
+                      </div>
+                    </div>
+                    <div class="d-flex align-items-stretch">
+                      <div class="biz-unit-toggle">
+                        <button type="button" [class.active]="billing.Delivery_Charge_Type === 'FIXED'"
+                          [disabled]="!billing.Enable_Delivery_Charge"
+                          (click)="billing.Delivery_Charge_Type = 'FIXED'">₹</button>
+                        <button type="button" [class.active]="billing.Delivery_Charge_Type === 'PCT'"
+                          [disabled]="!billing.Enable_Delivery_Charge"
+                          (click)="billing.Delivery_Charge_Type = 'PCT'">%</button>
+                      </div>
+                      <input type="number" class="form-control biz-input biz-unit-input text-end" id="deliveryChargeVal"
+                        placeholder="0" min="0" [max]="billing.Delivery_Charge_Type === 'PCT' ? 100 : 999999"
+                        [disabled]="!billing.Enable_Delivery_Charge"
+                        [(ngModel)]="billing.Delivery_Charge_Value" name="Delivery_Charge_Value"
+                        style="min-width:0;" />
+                    </div>
+                  </div>
+
+                  <!-- Service / Delivery Charge Override Permissions -->
+                  <div class="col-12 pt-2 border-top border-light">
+                    <label class="biz-field-label d-block mb-2">Service Charge & Delivery Charge Override Roles</label>
+                    <div class="biz-role-pills">
+                      <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="overrideManager"
+                          [(ngModel)]="billing.Allow_Manager_Override_Charge" name="Allow_Manager_Override_Charge" />
+                        <label class="form-check-label" for="overrideManager">Manager</label>
+                      </div>
+                      <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="overrideCashier"
+                          [(ngModel)]="billing.Allow_Cashier_Override_Charge" name="Allow_Cashier_Override_Charge" />
+                        <label class="form-check-label" for="overrideCashier">Cashier</label>
+                      </div>
+                      <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="overrideWaiter"
+                          [(ngModel)]="billing.Allow_Waiter_Override_Charge" name="Allow_Waiter_Override_Charge" />
+                        <label class="form-check-label" for="overrideWaiter">Waiter</label>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /row -->
+      </form>
+    </div><!-- /body -->
+  </div><!-- /card -->
+</div>

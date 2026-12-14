@@ -1,0 +1,225 @@
+<!-- ========================================================================= -->
+<!-- MODE 1 & 4: SURROUNDING SHAPE VIEW (Standard or Micro Chairs)              -->
+<!-- ========================================================================= -->
+<div 
+  class="table-shape-card-wrapper" 
+  *ngIf="layout && (density === 'STANDARD' || density === 'COMPACT')"
+  [class.is-selected]="isSelected"
+  [class.is-disabled]="isDisabled"
+  [class.is-compact-density]="density === 'COMPACT'"
+  [ngClass]="tableStatusClass"
+  [style.width.px]="layout.containerWidth"
+  [style.height.px]="layout.containerHeight"
+  (click)="onCardClick()"
+>
+  <!-- 1. FLOATING SURROUNDING SEATS -->
+  <div 
+    *ngFor="let seat of layout.seats" 
+    class="seat-box"
+    [class.seat-box--compact]="layout.isCompactSeats"
+    [ngClass]="'seat-box--' + seat.status.toLowerCase().replace('_', '-')"
+    [style.left.px]="seat.x"
+    [style.top.px]="seat.y"
+    (click)="onSeatItemClick($event, seat)"
+    [title]="'Seat ' + seat.seatNumber + (seat.originTableName ? ' [Party ' + seat.subBillGroup + ' from ' + seat.originTableName + ']' : '') + ' (' + seat.status + ')'"
+  >
+    <!-- EMPTY STATUS -->
+    <ng-container *ngIf="seat.status === 'EMPTY'">
+      <span class="seat-label">{{ seat.label }}</span>
+    </ng-container>
+
+    <!-- OCCUPIED STATUS (Blue User Icon) -->
+    <ng-container *ngIf="seat.status === 'OCCUPIED'">
+      <svg class="seat-icon seat-icon--user" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+      </svg>
+      <span class="seat-sub-label">{{ seat.label }}</span>
+      <span class="seat-dot seat-dot--green"></span>
+    </ng-container>
+
+    <!-- ORDERING STATUS (Amber Clock Icon) -->
+    <ng-container *ngIf="seat.status === 'ORDERING'">
+      <svg class="seat-icon seat-icon--amber" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 16 14"></polyline>
+      </svg>
+      <span class="seat-sub-label text-amber">{{ seat.label }}</span>
+    </ng-container>
+
+    <!-- SERVED STATUS (Green Check Icon) -->
+    <ng-container *ngIf="seat.status === 'SERVED'">
+      <svg class="seat-icon seat-icon--green" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      <span class="seat-sub-label text-green">{{ seat.label }}</span>
+    </ng-container>
+
+    <!-- BILL REQUESTED STATUS (Purple Bell Icon) -->
+    <ng-container *ngIf="seat.status === 'BILL_REQUESTED'">
+      <svg class="seat-icon seat-icon--purple" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+      </svg>
+      <span class="seat-sub-label text-purple">{{ seat.label }}</span>
+    </ng-container>
+
+    <!-- PAID STATUS (Light Green Completed Check) -->
+    <ng-container *ngIf="seat.status === 'PAID'">
+      <svg class="seat-icon seat-icon--paid" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+      </svg>
+    </ng-container>
+
+    <!-- SUB-BILL PARTY GROUP BADGE (e.g. A, B) -->
+    <span class="seat-group-badge" *ngIf="seat.subBillGroup && seat.status !== 'EMPTY'" 
+      [ngClass]="'seat-group-badge--' + (seat.subBillGroup || '').toLowerCase()"
+      [title]="seat.originTableName ? 'Party ' + seat.subBillGroup + ' (from ' + seat.originTableName + ')' : 'Party ' + seat.subBillGroup">
+      {{ seat.subBillGroup }}<span *ngIf="seat.originTableName" style="font-size: 8px; margin-left: 1px;">*</span>
+    </span>
+  </div>
+
+  <!-- 2. CENTRAL TABLE BODY -->
+  <div 
+    class="table-body-core"
+    [ngClass]="[
+      'table-shape--' + (layout.shape ? layout.shape.toLowerCase() : 'rectangle'),
+      tableStatusClass,
+      isChildTable ? 'is-cluster-child' : '',
+      isLeadTable ? 'is-cluster-lead' : ''
+    ]"
+    [style.width.px]="layout.tableWidth"
+    [style.height.px]="layout.tableHeight"
+    [style.--cluster-primary]="isMergedTable ? clusterTheme.primary : null"
+    [style.--cluster-bg]="isMergedTable ? clusterTheme.background : null"
+    [style.--cluster-border]="isMergedTable ? clusterTheme.border : null"
+    [style.--cluster-glow]="isMergedTable ? clusterTheme.glow : null"
+  >
+    <!-- Table Code & Name -->
+    <div class="table-title-row">
+      <span class="table-name-text">{{ table.Table_Name }}</span>
+      <span class="table-seater-badge">
+        {{ occupiedSeatCount > 0 && occupiedSeatCount < (table.Chair || 4) ? occupiedSeatCount + '/' + (table.Chair || 4) + ' Seated' : (table.Chair || 4) + ' Seater' }}
+      </span>
+    </div>
+
+    <!-- Merged Indicator -->
+    <div *ngIf="isMergedTable" 
+         class="table-merged-badge"
+         [style.background]="clusterTheme.badgeBg"
+         [style.color]="clusterTheme.badgeText"
+         [style.border-color]="clusterTheme.badgeBorder"
+         [title]="isChildTable ? ('Group ' + clusterGroupNumber + ' · Merged with lead table ' + parentTableName) : ('Group ' + clusterGroupNumber + ' (Lead) · Connected tables: ' + clusterMemberNames)">
+      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+      </svg>
+      <span class="badge-text" *ngIf="isChildTable">Group {{ clusterGroupNumber }} · with {{ parentTableName }}</span>
+      <span class="badge-text" *ngIf="isLeadTable">Group {{ clusterGroupNumber }} · Lead</span>
+    </div>
+
+    <!-- Active Order Info (Price & Short KOT) -->
+    <div class="table-active-summary" *ngIf="activeKot">
+      <span class="order-amount">₹{{ (activeKot.Amount || 0) | number:(density === 'COMPACT' ? '1.0-0' : '1.2-2') }}</span>
+      <span class="order-kot-pill" [title]="activeKot.Order_No">{{ getShortKotNo(activeKot.Order_No) }}</span>
+    </div>
+
+    <!-- 3. ACTIONS OVERLAY TOOLBAR -->
+    <div class="table-actions-toolbar" (click)="$event.stopPropagation()">
+      <button *ngIf="!isChildTable && !isLeadTable" class="tbl-action-btn tbl-action-btn--merge" (click)="onActionClick($event, 'MERGE')" title="Merge Tables">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>
+      </button>
+      <button *ngIf="isMergedTable" class="tbl-action-btn tbl-action-btn--unmerge" (click)="onActionClick($event, 'UNMERGE')" title="Unmerge Table">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODE 2: SEAT PILLS VIEW (Way 2 - Integrated Clean Seating Dots/Pills)      -->
+<!-- ========================================================================= -->
+<div 
+  class="table-pills-card-wrapper" 
+  *ngIf="layout && density === 'SEAT_PILLS'"
+  [class.is-selected]="isSelected"
+  [class.is-disabled]="isDisabled"
+  [ngClass]="tableStatusClass"
+  (click)="onCardClick()"
+>
+  <div class="pills-card-header">
+    <div class="pills-title-block">
+      <span class="pills-table-name">{{ table.Table_Name }}</span>
+      <span class="pills-seater-badge">
+        {{ occupiedSeatCount > 0 && occupiedSeatCount < (table.Chair || 4) ? occupiedSeatCount + '/' + (table.Chair || 4) : (table.Chair || 4) + 'S' }}
+      </span>
+      <span class="pills-merged-pill" *ngIf="isMergedTable" [title]="'Merged Group ' + clusterGroupNumber">G{{ clusterGroupNumber }}</span>
+    </div>
+    <div class="pills-header-right">
+      <div class="pills-price-block" *ngIf="activeKot">
+        <span class="pills-amount">₹{{ (activeKot.Amount || 0) | number:'1.0-0' }}</span>
+        <span class="pills-kot" [title]="activeKot.Order_No">{{ getShortKotNo(activeKot.Order_No) }}</span>
+      </div>
+      <button *ngIf="!isChildTable && !isLeadTable" type="button" class="inline-merge-btn inline-merge-btn--merge"
+        (click)="onActionClick($event, 'MERGE')" title="Merge Tables">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>
+      </button>
+      <button *ngIf="isMergedTable" type="button" class="inline-merge-btn inline-merge-btn--unmerge"
+        (click)="onActionClick($event, 'UNMERGE')" title="Unmerge Table">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Interactive Integrated Seat Pills Grid -->
+  <div class="pills-seats-grid">
+    <button 
+      type="button"
+      *ngFor="let seat of layout.seats" 
+      class="seat-pill-btn"
+      [ngClass]="'seat-pill--' + seat.status.toLowerCase().replace('_', '-')"
+      (click)="onSeatItemClick($event, seat)"
+      [title]="'Seat ' + seat.seatNumber + (seat.originTableName ? ' [Party ' + seat.subBillGroup + ' from ' + seat.originTableName + ']' : '') + ' (' + seat.status + ')'"
+    >
+      <span class="pill-num">{{ seat.seatNumber }}</span>
+      <span class="pill-party-badge" *ngIf="seat.subBillGroup && seat.status !== 'EMPTY'">{{ seat.subBillGroup }}</span>
+    </button>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODE 3: QUICK GRID VIEW (Way 3 - Ultra High-Density Speed Tiles)          -->
+<!-- ========================================================================= -->
+<div 
+  class="table-quick-tile-wrapper" 
+  *ngIf="layout && density === 'QUICK_GRID'"
+  [class.is-selected]="isSelected"
+  [class.is-disabled]="isDisabled"
+  [ngClass]="tableStatusClass"
+  (click)="onCardClick()"
+>
+  <div class="tile-header-row">
+    <span class="tile-name">{{ table.Table_Name }}</span>
+    <div class="tile-header-right">
+      <button *ngIf="!isChildTable && !isLeadTable" type="button" class="inline-merge-btn inline-merge-btn--merge"
+        (click)="onActionClick($event, 'MERGE')" title="Merge Tables">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>
+      </button>
+      <button *ngIf="isMergedTable" type="button" class="inline-merge-btn inline-merge-btn--unmerge"
+        (click)="onActionClick($event, 'UNMERGE')" title="Unmerge Table">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <span class="tile-status-dot"></span>
+    </div>
+  </div>
+
+  <div class="tile-mid-row">
+    <span class="tile-seater-tag">
+      {{ occupiedSeatCount > 0 && occupiedSeatCount < (table.Chair || 4) ? occupiedSeatCount + '/' + (table.Chair || 4) + ' Seated' : (table.Chair || 4) + ' Seater' }}
+    </span>
+    <span class="tile-merged-tag" *ngIf="isMergedTable">G{{ clusterGroupNumber }}</span>
+  </div>
+
+  <div class="tile-price-row" *ngIf="activeKot">
+    <span class="tile-amount">₹{{ (activeKot.Amount || 0) | number:'1.0-0' }}</span>
+    <span class="tile-kot">{{ getShortKotNo(activeKot.Order_No) }}</span>
+  </div>
+</div>

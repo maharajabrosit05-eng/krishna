@@ -1,0 +1,154 @@
+<div class="kds-wrapper min-vh-100 p-4 bg-light text-dark">
+  <!-- Top Navigation Header -->
+  <div class="kds-header d-flex flex-wrap justify-content-between align-items-center gap-3 p-3 mb-4 rounded-3 border shadow-sm bg-white">
+    <div class="d-flex align-items-center gap-3">
+      <div class="kds-logo-pulse"></div>
+      <h3 class="mb-0 font-weight-850 tracking-wide text-uppercase text-dark fs-4" style="letter-spacing: -0.5px;">Kitchen Display System</h3>
+    </div>
+    
+    <!-- Active Kitchen Filter Controls -->
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="d-flex align-items-center gap-2">
+        <span class="text-secondary font-weight-700 fs-6">Monitor Section:</span>
+        <select class="form-select bg-white text-dark border-secondary-subtle font-weight-800 rounded-3 shadow-sm py-1 px-3" 
+                style="min-width: 220px; cursor: pointer; height: 42px; font-size: 15px;" 
+                [(ngModel)]="kitchenCode" (change)="onKitchenChange()">
+          <option *ngFor="let k of kitchenList" [value]="k.Kitchen_Code">{{ k.Kitchen_Name }}</option>
+        </select>
+      </div>
+
+      <!-- Hub Connection Status Indicator -->
+      <span class="badge d-flex align-items-center gap-2 py-2 px-3 rounded-pill fs-6 shadow-sm"
+            [class.bg-success-subtle]="connectionState === 'Connected'"
+            [class.text-success]="connectionState === 'Connected'"
+            [class.bg-warning-subtle]="connectionState === 'Connecting' || connectionState === 'Reconnecting'"
+            [class.text-warning]="connectionState === 'Connecting' || connectionState === 'Reconnecting'"
+            [class.bg-danger-subtle]="connectionState === 'Disconnected'"
+            [class.text-danger]="connectionState === 'Disconnected'"
+            style="font-weight: 700; height: 42px;">
+        <span class="status-dot" [class.bg-success]="connectionState === 'Connected'"
+                                 [class.bg-warning]="connectionState === 'Connecting' || connectionState === 'Reconnecting'"
+                                 [class.bg-danger]="connectionState === 'Disconnected'"></span>
+        {{ connectionState }}
+      </span>
+
+      <!-- Total Orders Badge -->
+      <span class="badge bg-primary py-2 px-3 rounded-pill font-weight-800 fs-6 shadow-sm d-flex align-items-center" style="height: 42px;">
+        {{ orders.length }} Orders Pending
+      </span>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="text-center py-5" *ngIf="loading">
+    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+      <span class="visually-hidden">Loading KOTs...</span>
+    </div>
+    <p class="text-secondary mt-3 fs-5 font-weight-700">Fetching kitchen status...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state text-center py-5 rounded-4 border shadow-sm bg-white" *ngIf="!loading && orders.length === 0">
+    <div class="mb-4">
+      <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12 6 12 12 16 14" />
+      </svg>
+    </div>
+    <h3 class="font-weight-800 text-secondary mb-2 fs-4">All Clear! No Pending Orders</h3>
+    <p class="text-secondary-50 fs-6">New orders will show up here automatically in real-time.</p>
+  </div>
+
+  <!-- KDS Cards Grid Layout (4-column on xxl+, 3-column on lg/md, 2-column on sm, 1-column on xs) -->
+  <div class="row g-4" *ngIf="!loading && orders.length > 0">
+    <div class="col-xxl-3 col-xl-4 col-md-6 col-12" *ngFor="let order of orders; trackBy: trackByOrderNo">
+      <div class="kds-card h-100 rounded-3 d-flex flex-column bg-white shadow-sm border border-light" 
+           [ngClass]="getCardBorderClass(getVal(order, 'createdOn'))">
+        
+        <!-- Card Header -->
+        <div class="kds-card-header p-3 border-bottom d-flex justify-content-between align-items-start bg-light rounded-top-3">
+          <div class="flex-grow-1 min-w-0 me-2">
+            <span class="order-type-badge mb-2 d-inline-block text-uppercase font-weight-800 py-1 px-2.5 rounded-2" 
+                  [class.order-type-badge--dinein]="getVal(order, 'orderType').toLowerCase().includes('dine')"
+                  [class.order-type-badge--takeaway]="!getVal(order, 'orderType').toLowerCase().includes('dine')">
+              {{ getVal(order, 'orderType') }}
+            </span>
+            <h4 class="mb-0 font-weight-850 tracking-tight font-mono-data text-dark fs-5 text-truncate" title="{{ getVal(order, 'kotNo') }}">
+              {{ getCleanToken(getVal(order, 'kotNo')) }}
+            </h4>
+          </div>
+          <!-- Timer Badge (With clock icon and real-time mm:ss countdown) -->
+          <div class="timer-badge badge font-weight-800 px-3 py-1.5 rounded-pill text-white shrink-0 text-nowrap d-flex align-items-center gap-1" 
+               [ngClass]="getTimerColorClass(getVal(order, 'createdOn'))">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            {{ getCountdownString(getVal(order, 'createdOn')) }}
+          </div>
+        </div>
+
+        <!-- Card Body -->
+        <div class="kds-card-body p-3 flex-grow-1">
+          <!-- Table/Customer Metadata Section (With beautiful mockup icons) -->
+          <div class="meta-panel mb-3">
+            <div class="row g-2">
+              <!-- Table Cell -->
+              <div class="col-6 text-truncate d-flex align-items-center gap-1">
+                <svg class="text-secondary shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-top: -1px;">
+                  <path d="M3 3h18v4H3z" />
+                  <path d="M4 7v14M20 7v14M8 7v7M16 7v7" />
+                </svg>
+                <div class="text-truncate" style="font-size: 13px;">
+                  <span class="text-secondary font-weight-600">Table: </span>
+                  <strong class="text-dark font-weight-800">{{ getVal(order, 'tableName') }}</strong>
+                </div>
+              </div>
+              <!-- Customer Name Cell -->
+              <div class="col-6 text-truncate d-flex align-items-center justify-content-end gap-1">
+                <svg class="text-secondary shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-top: -1px;">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <div class="text-truncate" style="font-size: 13px;">
+                  <span class="text-secondary font-weight-600">Name: </span>
+                  <strong class="text-dark font-weight-800">{{ getVal(order, 'customerName') }}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Items List -->
+          <ul class="list-unstyled mb-0">
+            <li class="item-row py-2.5 border-bottom border-light" *ngFor="let item of getVal(order, 'items', [])">
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <span class="item-name font-weight-750 text-dark fs-6 flex-grow-1 min-w-0" style="line-height: 1.35;">
+                  {{ getVal(item, 'productName') }}
+                </span>
+                <span class="item-qty badge px-3 py-1.5 font-weight-950 fs-6 rounded-pill shrink-0">
+                  x {{ getVal(item, 'qty') }}
+                </span>
+              </div>
+              <!-- Prep note -->
+              <div class="item-note mt-2 py-1.5 px-2 rounded-2 border-start border-danger border-3 text-danger font-italic font-weight-700 fs-7 d-flex align-items-start gap-1" *ngIf="getVal(item, 'note')">
+                <span class="font-weight-850 text-uppercase shrink-0" style="font-size: 10px; margin-top: 1px;">Note:</span>
+                <span class="text-wrap">{{ getVal(item, 'note') }}</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Card Footer Action -->
+        <div class="p-3 border-top bg-light rounded-bottom-3 mt-auto">
+          <button class="btn btn-success btn-mark-ready w-100 font-weight-800 py-3 rounded-2 text-uppercase d-flex align-items-center justify-content-center gap-2 shadow-sm touch-target" 
+                  (click)="markCompleted(getVal(order, 'kotNo'))">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            Mark Ready
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

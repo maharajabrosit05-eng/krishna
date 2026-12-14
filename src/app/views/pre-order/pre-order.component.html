@@ -1,0 +1,1527 @@
+<div class="preorder-container" [class.preorder-container--drawer]="isDrawerMode" (keydown)="handleGlobalKeydown($event)">
+
+  <!-- ══ PRE-ORDER DRAWER RIGHT-SIDE TOAST NOTIFICATIONS ══ -->
+  <div class="preorder-drawer-toast-container" *ngIf="drawerToasts.length > 0">
+    <div *ngFor="let t of drawerToasts"
+      class="preorder-drawer-toast d-flex align-items-center gap-2.5 p-3 shadow-lg"
+      [class.preorder-toast--error]="t.type === 'error'"
+      [class.preorder-toast--success]="t.type === 'success'"
+      [class.preorder-toast--warning]="t.type === 'warning'"
+      [class.preorder-toast--closing]="t.closing"
+      role="alert">
+      
+      <div class="preorder-toast-icon-box">
+        <span *ngIf="t.type === 'error'">⚠️</span>
+        <span *ngIf="t.type === 'success'">✅</span>
+        <span *ngIf="t.type === 'warning'">⚠️</span>
+        <span *ngIf="t.type === 'info'">ℹ️</span>
+      </div>
+
+      <div class="preorder-toast-text flex-grow-1">
+        <div class="preorder-toast-title font-weight-700" style="font-size: 0.85rem;">
+          {{ t.type === 'error' ? 'Validation Error' : (t.type === 'success' ? 'Success' : 'Notice') }}
+        </div>
+        <div class="preorder-toast-msg" style="font-size: 0.82rem; line-height: 1.35;">
+          {{ t.message }}
+        </div>
+      </div>
+
+      <button type="button" class="btn-close ms-2" (click)="dismissDrawerToast(t.id)" aria-label="Close"></button>
+    </div>
+  </div>
+
+  <!-- ══ TOP HEADER ══════════════════════════════════════════════════════════ -->
+  <header class="preorder-header">
+    <div class="preorder-header__info">
+      <div class="preorder-header__icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </svg>
+      </div>
+      <div>
+        <h2 class="preorder-header__title">POS Order</h2>
+      </div>
+    </div>
+
+    <!-- Header Actions (Dynamic Toggle & Close) -->
+    <div class="preorder-header__actions d-flex align-items-center gap-2">
+      <!-- Single Dynamic Toggle Button (New Order <-> Order List) -->
+      <button type="button" class="btn preorder-dynamic-toggle-btn d-inline-flex align-items-center gap-2"
+        (click)="switchTab(activeTab === 'BOOKING' ? 'LIST' : 'BOOKING')"
+        [title]="activeTab === 'BOOKING' ? 'Switch to Order List' : 'Switch to New Order Booking'">
+        
+        <!-- When on New Order (BOOKING) -> show "Order List" -->
+        <ng-container *ngIf="activeTab === 'BOOKING'">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6" />
+            <line x1="8" y1="12" x2="21" y2="12" />
+            <line x1="8" y1="18" x2="21" y2="18" />
+            <line x1="3" y1="6" x2="3.01" y2="6" />
+            <line x1="3" y1="12" x2="3.01" y2="12" />
+            <line x1="3" y1="18" x2="3.01" y2="18" />
+          </svg>
+          <span class="font-weight-700">Order List</span>
+        </ng-container>
+
+        <!-- When on Order List (LIST) -> show "New Order" -->
+        <ng-container *ngIf="activeTab === 'LIST'">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+          <span class="font-weight-700">New Order</span>
+        </ng-container>
+      </button>
+
+      <!-- Close Drawer Button -->
+      <button *ngIf="isDrawerMode" type="button" class="preorder-close-btn" (click)="onClose()" title="Close Pre-Order Panel (ESC)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ TAB 1: NEW PRE-ORDER BOOKING ═══════════════════════════════════════ -->
+  <div class="preorder-body" *ngIf="activeTab === 'BOOKING'">
+
+    <!-- 1. Top Card: Order Info & Customer (Image 2 Layout) -->
+    <div class="preorder-card preorder-card--meta" [class.has-open-cust-popup]="showAddCustomerModal">
+      
+      <!-- Row 1: Order No & Customer Selector -->
+      <div class="row g-2 align-items-center mb-1">
+
+        <!-- Order No (Big prominent badge) -->
+        <div class="col-md-4 col-sm-5 col-12">
+          <label class="form-label preorder-field-label mb-0">Order No</label>
+          <div class="preorder-order-no-badge">
+            <span class="order-no-text">{{ orderNoPreview }}</span>
+          </div>
+        </div>
+
+        <!-- Customer Selector -->
+        <div class="col-md-8 col-sm-7 col-12 position-relative" [class.z-index-cust-active]="showAddCustomerModal">
+          <label class="form-label preorder-field-label mb-0">
+            Customer <span class="text-danger">*</span>
+          </label>
+          <div class="d-flex align-items-center gap-2">
+            <div class="position-relative flex-grow-1">
+              <input #customerSearchInput type="text" class="form-control preorder-meta-input fw-semibold text-dark w-100"
+                placeholder="Select Customer"
+                [(ngModel)]="customerSearchQuery"
+                (input)="onCustomerSearchInput()"
+                (focus)="onCustomerInputFocus($event)"
+                (click)="autoSelectInput($event)"
+                (blur)="onCustomerBlur()"
+                (keydown)="onCustomerKeyDown($event)" />
+              <span class="preorder-customer-select-chevron" (click)="toggleCustomerDropdown($event)" style="cursor: pointer;" title="Toggle Customer List">⌵</span>
+            </div>
+            <button type="button" class="btn preorder-cust-add-btn" (click)="openAddCustomerModal()" title="Add New Customer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Quick Customer Dropdown (Dropdown with Name + Phone Number from Customer Master) -->
+          <ul class="preorder-autocomplete-dropdown preorder-customer-dropdown" *ngIf="showCustomerDropdown">
+            <li *ngIf="filteredCustomers.length === 0 && !shouldShowAddCustomerOption" class="text-muted text-center py-2">
+              <small>No customers found</small>
+            </li>
+            <li *ngFor="let c of filteredCustomers; let idx = index"
+              [id]="'custItem_' + idx"
+              [class.active]="highlightedCustomerIndex === idx"
+              (mouseenter)="highlightedCustomerIndex = idx"
+              (mousedown)="selectCustomer(c)"
+              class="preorder-customer-item">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="preorder-customer-avatar">
+                    {{ getCustomerInitial(c) }}
+                  </div>
+                  <div>
+                    <div class="preorder-customer-name">{{ getVal(c, 'Customer_Name') }}</div>
+                  </div>
+                </div>
+                <div class="text-end">
+                  <span class="badge preorder-phone-badge font-monospace">
+                    📞 {{ getVal(c, 'Phone_No') || getVal(c, 'Mobile_No') }}
+                  </span>
+                </div>
+              </div>
+            </li>
+
+            <!-- "+ Add to Master" Option at bottom or when no customers match -->
+            <li *ngIf="shouldShowAddCustomerOption"
+              [id]="'custItem_' + filteredCustomers.length"
+              [class.active]="highlightedCustomerIndex === filteredCustomers.length"
+              (mouseenter)="highlightedCustomerIndex = filteredCustomers.length"
+              (mousedown)="quickAddCustomerFromDropdown()"
+              class="preorder-customer-add-master-item">
+              <div class="d-flex align-items-center gap-2">
+                <span class="preorder-add-master-plus-icon">+</span>
+                <span class="preorder-add-master-text">Add "{{ customerSearchQuery.trim() }}" to Master</span>
+              </div>
+            </li>
+          </ul>
+
+          <!-- Add New Customer Popup (Anchored right at Customer Input & + Button) -->
+          <div class="preorder-cust-popup-container" *ngIf="showAddCustomerModal">
+            <div class="preorder-cust-popup-arrow"></div>
+            <div class="preorder-cust-popup-card shadow-lg">
+              
+              <!-- Popup Header -->
+              <div class="preorder-cust-popup-header">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="preorder-cust-popup-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="8.5" cy="7" r="4"></circle>
+                      <line x1="20" y1="8" x2="20" y2="14"></line>
+                      <line x1="23" y1="11" x2="17" y2="11"></line>
+                    </svg>
+                  </div>
+                  <h6 class="preorder-cust-popup-title mb-0">Add New Customer</h6>
+                </div>
+                <button type="button" class="btn btn-sm preorder-cust-popup-close-btn" (click)="closeAddCustomerModal()" title="Close (Esc)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Popup Body -->
+              <div class="preorder-cust-popup-body">
+                <!-- Customer Name -->
+                <div class="mb-3">
+                  <label class="form-label preorder-cust-popup-label mb-1">
+                    Customer Name <span class="text-danger">*</span>
+                  </label>
+                  <input #newCustNameInput type="text"
+                    class="form-control preorder-modal-input"
+                    [(ngModel)]="newCustomerName"
+                    (keydown.enter)="onCustNameEnter($event)"
+                    placeholder="Enter customer name"
+                    autocomplete="off" />
+                </div>
+
+                <!-- Phone Number -->
+                <div class="mb-2">
+                  <label class="form-label preorder-cust-popup-label mb-1">
+                    Phone Number <span class="text-danger">*</span>
+                  </label>
+                  <input #newCustPhoneInput type="text" maxlength="10"
+                    class="form-control preorder-modal-input font-monospace"
+                    [(ngModel)]="newCustomerPhone"
+                    (input)="onNewCustPhoneInput($event)"
+                    (keydown.enter)="onCustPhoneEnter($event)"
+                    placeholder="10-digit mobile number"
+                    autocomplete="off" />
+                </div>
+
+                <!-- Address -->
+                <div class="mb-2">
+                  <label class="form-label preorder-cust-popup-label mb-1">
+                    Address
+                  </label>
+                  <textarea #newCustAddressInput
+                    class="form-control preorder-modal-input"
+                    rows="2"
+                    [(ngModel)]="newCustomerAddress"
+                    (keydown.enter)="onCustAddressEnter($event)"
+                    placeholder="Enter customer address"
+                  ></textarea>
+                </div>
+
+                <!-- GSTIN No -->
+                <div class="mb-2">
+                  <label class="form-label preorder-cust-popup-label mb-1">
+                    GSTIN No
+                  </label>
+                  <input #newCustGstinInput type="text" maxlength="15"
+                    class="form-control preorder-modal-input text-uppercase font-monospace"
+                    [(ngModel)]="newCustomerGstin"
+                    (keydown.enter)="onCustGstinEnter($event)"
+                    placeholder="GSTIN Number (e.g. 33AAAAA0000A1Z5)"
+                    autocomplete="off" />
+                </div>
+              </div>
+
+              <!-- Popup Footer -->
+              <div class="preorder-cust-popup-footer">
+                <button type="button" class="btn btn-primary d-flex align-items-center gap-1 px-3 py-1 fw-semibold"
+                  (click)="saveNewCustomerFromModal()" [disabled]="isSavingNewCustomer"
+                  style="background-color: #2563eb !important; border-color: #2563eb !important; font-size: 0.84rem; border-radius: 6px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                  </svg>
+                  {{ isSavingNewCustomer ? 'Saving...' : 'Save' }}
+                </button>
+                <button type="button" class="btn btn-danger text-white d-flex align-items-center gap-1 px-3 py-1 fw-semibold"
+                  (click)="closeAddCustomerModal()"
+                  style="background-color: #ef4444 !important; border-color: #ef4444 !important; font-size: 0.84rem; border-radius: 6px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                  Close
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Row 2: Remarks (Full width underneath) -->
+      <div class="row g-1">
+        <div class="col-12 position-relative">
+          <label class="form-label preorder-field-label mb-0">Remarks</label>
+          <input #remarksInput
+            type="text"
+            class="form-control preorder-remarks-input-new"
+            [(ngModel)]="remarks"
+            (focus)="autoSelectInput($event)"
+            (click)="autoSelectInput($event)"
+            placeholder=""
+            (keydown)="onRemarksKeydown($event)" />
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 2. Items Table Section (Classic Fast Entry Bar + Items Grid) -->
+    <div class="preorder-card preorder-card--items mt-3">
+
+      <!-- ══ CLASSIC FAST ENTRY BAR (Top Row) ══ -->
+      <div class="preorder-fast-entry-container">
+        <div class="preorder-fast-entry-row">
+
+          <!-- 1. Barcode / Shortcode -->
+          <div class="classic-entry-field classic-entry-field--barcode position-relative">
+            <div class="classic-box-label-wrapper">
+              <label class="classic-box-label">Barcode / Shortcode</label>
+            </div>
+            <input #fastBarcodeInput type="text"
+              class="form-control classic-entry-input font-monospace"
+              [(ngModel)]="fastBarcodeQuery"
+              (input)="onFastBarcodeInput()"
+              (focus)="autoSelectInput($event)"
+              (click)="autoSelectInput($event)"
+              (keydown)="onFastBarcodeKeydown($event)" />
+
+            <!-- Autocomplete Barcode Dropdown -->
+            <ul class="preorder-autocomplete-dropdown preorder-fast-dropdown" *ngIf="fastBarcodeDropdownOpen">
+              <li *ngFor="let p of fastBarcodeResults; let i = index"
+                [id]="'fastBarcodeItem_' + i"
+                [class.active]="i === fastSelectedBarcodeIndex"
+                (mouseenter)="fastSelectedBarcodeIndex = i"
+                (mousedown)="selectFastBarcodeItem(p)"
+                class="preorder-quick-dropdown-item">
+                <div class="d-flex justify-content-between align-items-center gap-3">
+                  <div class="d-flex align-items-center flex-wrap gap-1.5 flex-grow-1">
+                    <span class="product-title">{{ getVal(p, 'Product_Name') }}</span>
+                    <span *ngIf="getVal(p, 'Barcode') || getVal(p, 'Short_Name')" class="product-code-badge">{{ getVal(p, 'Barcode') || getVal(p, 'Short_Name') }}</span>
+                    <span *ngIf="getVal(p, 'Variant_Name')" class="badge bg-light text-secondary border small">
+                      {{ getVal(p, 'Variant_Name') }}
+                    </span>
+                    <span *ngIf="isOpenPriceItem(p)" class="badge bg-warning text-dark small" style="font-size: 0.65rem;">OPEN</span>
+                  </div>
+                  <div class="product-price text-end">
+                    ₹ {{ (getVal(p, 'Selling_Price', 0) | number:'1.2-2') }}
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- 2. Product Name Autocomplete Search -->
+          <div class="classic-entry-field classic-entry-field--search position-relative">
+            <div class="classic-box-label-wrapper">
+              <label class="classic-box-label">Item / Product Name</label>
+            </div>
+            <input #fastItemSearchInput type="text"
+              class="form-control classic-entry-input fw-semibold"
+              [(ngModel)]="fastSearchQuery"
+              (input)="onFastSearchInput()"
+              (keydown)="onFastSearchKeydown($event)" />
+
+            <!-- Autocomplete Product Search Dropdown -->
+            <ul class="preorder-autocomplete-dropdown preorder-fast-dropdown" *ngIf="fastSearchDropdownOpen">
+              <li *ngFor="let p of fastSearchResults; let i = index"
+                [id]="'fastSearchItem_' + i"
+                [class.active]="i === fastSelectedSearchIndex"
+                (mouseenter)="fastSelectedSearchIndex = i"
+                (mousedown)="selectFastSearchItem(p)"
+                class="preorder-quick-dropdown-item">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <div class="d-flex align-items-center flex-wrap gap-1.5 flex-grow-1">
+                    <span class="product-title">{{ getVal(p, 'Product_Name') }}</span>
+                    <span *ngIf="getVal(p, 'Barcode') || getVal(p, 'Short_Name')" class="product-code-badge">{{ getVal(p, 'Barcode') || getVal(p, 'Short_Name') }}</span>
+                    <span *ngIf="getVal(p, 'Variant_Name')" class="badge bg-light text-secondary border small">
+                      {{ getVal(p, 'Variant_Name') }}
+                    </span>
+                    <span class="badge bg-light text-secondary border small font-monospace">
+                      {{ getVal(p, 'UOM_Name') || getVal(p, 'UOM') || 'NOS' }}
+                    </span>
+                    <span *ngIf="isOpenPriceItem(p)" class="badge bg-warning text-dark small" style="font-size: 0.65rem;">OPEN</span>
+                  </div>
+                  <div class="product-price text-end">
+                    ₹ {{ (getVal(p, 'Selling_Price', 0) | number:'1.2-2') }}
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- 3. Item Notes / Cake Message -->
+          <div class="classic-entry-field classic-entry-field--notes">
+            <div class="classic-box-label-wrapper">
+              <label class="classic-box-label">Item Notes / Cake Msg</label>
+            </div>
+            <input #fastNoteInput type="text"
+              class="form-control classic-entry-input"
+              [(ngModel)]="fastEntryNote"
+              (keydown)="onFastNoteKeydown($event)" />
+          </div>
+
+          <!-- 4. Qty (With Grams / KG Weight Modal trigger) -->
+          <div class="classic-entry-field classic-entry-field--qty">
+            <div class="classic-box-label-wrapper justify-content-between">
+              <label class="classic-box-label">Qty</label>
+              <button *ngIf="isItemKg(fastSelectedItem)" type="button"
+                class="preorder-grams-btn-micro"
+                (click)="openKgWeightModalForFastEntry()"
+                title="Open Grams / KG Weight Numpad">
+                ⚖️ G/KG
+              </button>
+            </div>
+            <input #fastQtyInput type="number"
+              class="form-control classic-entry-input text-center font-monospace fw-bold"
+              placeholder="1"
+              [step]="isItemKg(fastSelectedItem) ? '0.001' : '1'"
+              [min]="isItemKg(fastSelectedItem) ? '0.001' : '1'"
+              [(ngModel)]="fastEntryQty"
+              (focus)="onFastQtyFocus()"
+              (keydown)="onFastQtyKeydown($event)" />
+          </div>
+
+          <!-- 5. Price / Rate (Manual empty input if Open Price = 'Y', readonly if fixed) -->
+          <div class="classic-entry-field classic-entry-field--price">
+            <div class="classic-box-label-wrapper justify-content-between">
+              <label class="classic-box-label">Price</label>
+              <span *ngIf="isOpenPriceItem(fastSelectedItem)" class="badge bg-warning text-dark px-1 py-0" style="font-size: 0.65rem;">OPEN</span>
+            </div>
+            <input #fastPriceInput type="number" step="any" min="0"
+              class="form-control classic-entry-input text-end font-monospace fw-bold"
+              [class.open-price-input]="isOpenPriceItem(fastSelectedItem)"
+              [placeholder]="isOpenPriceItem(fastSelectedItem) ? 'Enter Price' : '₹ 0.00'"
+              [readonly]="!isOpenPriceItem(fastSelectedItem)"
+              [(ngModel)]="fastEntryRate"
+              (keydown)="onFastPriceKeydown($event)" />
+          </div>
+
+          <!-- 6. GST % -->
+          <div class="classic-entry-field classic-entry-field--gst">
+            <div class="classic-box-label-wrapper">
+              <label class="classic-box-label">GST</label>
+            </div>
+            <div class="classic-entry-display classic-entry-display--gst font-monospace">
+              <span>{{ fastEntryTaxPercentage }}%</span>
+              <span class="gst-chevron">⌵</span>
+            </div>
+          </div>
+
+          <!-- 7. Amount -->
+          <div class="classic-entry-field classic-entry-field--total">
+            <div class="classic-box-label-wrapper">
+              <label class="classic-box-label">Amount</label>
+            </div>
+            <div class="classic-entry-display classic-entry-display--amount text-end font-monospace fw-bold">
+              ₹ {{ fastEntryAmount | number:'1.2-2' }}
+            </div>
+          </div>
+
+          <!-- 8. Add Action Button -->
+          <div class="classic-entry-field classic-entry-field--actions">
+            <div class="classic-box-label-wrapper"></div>
+            <button type="button" class="btn btn-primary classic-entry-add-btn d-flex align-items-center justify-content-center gap-1"
+              (click)="commitFastEntry()" title="Add to Order (Enter)">
+              <span>+</span> Add
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ══ ITEMS GRID TABLE (CODE COLUMN REMOVED) ══ -->
+      <div class="table-responsive preorder-table-wrapper mt-2" *ngIf="items && items.length > 0">
+        <table class="table table-sm align-middle preorder-table mb-0">
+          <thead>
+            <tr>
+              <th style="width: 38px;" class="text-center">#</th>
+              <th style="min-width: 200px;">ITEM / PRODUCT</th>
+              <th style="min-width: 170px;">ITEM NOTES / CAKE MSG</th>
+              <th style="width: 120px;" class="text-center">QTY</th>
+              <th style="width: 95px;" class="text-end">PRICE (₹)</th>
+              <th style="width: 80px;" class="text-end">GST ₹</th>
+              <th style="width: 100px;" class="text-end">AMOUNT (₹)</th>
+              <th style="width: 75px;" class="text-center">ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Item rows -->
+            <tr *ngFor="let it of items; let idx = index">
+              <!-- # -->
+              <td class="text-center text-muted font-monospace small">{{ idx + 1 }}</td>
+
+              <!-- Product Name, Variant & Badges -->
+              <td>
+                <div class="d-flex align-items-center flex-wrap gap-1">
+                  <span class="fw-bold text-dark">{{ it.Product_Name }}</span>
+                  <span *ngIf="it.Variant_Name" class="text-muted small">({{ it.Variant_Name }})</span>
+                  <span *ngIf="isOpenPriceItem(it)" class="badge bg-warning text-dark ms-1 small" style="font-size: 0.65rem;">OPEN</span>
+                </div>
+              </td>
+
+              <!-- Item Notes / Cake Message -->
+              <td>
+                <input type="text" class="form-control form-control-sm preorder-table-input"
+                  placeholder="Notes / Cake Msg..."
+                  [(ngModel)]="it.Item_Notes"
+                  (keydown.enter)="onTableRowNoteEnter(it, $event)"
+                  (input)="it.Message_Text = it.Item_Notes" />
+              </td>
+
+              <!-- Qty (+ / - buttons and numpad trigger for KG) -->
+              <td>
+                <div class="preorder-table-qty-control d-flex align-items-center justify-content-center gap-1">
+                  <button type="button" class="btn btn-sm preorder-qty-step-btn"
+                    (click)="updateRowQty(it, -1)"
+                    [disabled]="isItemKg(it) ? it.Qty <= 0.05 : it.Qty <= 1">
+                    −
+                  </button>
+                  <input type="number"
+                    [min]="isItemKg(it) ? 0.001 : 1"
+                    [step]="isItemKg(it) ? 0.001 : 1"
+                    class="form-control form-control-sm preorder-table-qty-input font-monospace text-center fw-bold"
+                    [value]="it.Qty"
+                    (input)="onRowQtyInputChange(it, $event)"
+                    (focus)="$any($event.target).select()" />
+                  <button type="button" class="btn btn-sm preorder-qty-step-btn"
+                    (click)="updateRowQty(it, 1)">
+                    +
+                  </button>
+                  <button *ngIf="isItemKg(it)" type="button"
+                    class="btn btn-sm preorder-qty-weight-btn"
+                    (click)="openKgWeightModalForRow(it)"
+                    title="Open Grams / KG Weight Numpad">
+                    ⚖️
+                  </button>
+                </div>
+              </td>
+
+              <!-- Price (₹) -->
+              <td>
+                <input type="number" min="0" step="any"
+                  class="form-control form-control-sm preorder-table-input text-end font-monospace"
+                  [(ngModel)]="it.Rate"
+                  (input)="recalculateRow(it)" />
+              </td>
+
+              <!-- GST ₹ -->
+              <td class="text-end font-monospace text-muted small">
+                {{ it.Tax_Amount | number:'1.2-2' }}
+              </td>
+
+              <!-- Amount (₹) -->
+              <td class="text-end font-monospace fw-bold text-success small">
+                {{ it.Net_Amount | number:'1.2-2' }}
+              </td>
+
+              <!-- Action: Delete icon button -->
+              <td class="text-center">
+                <button type="button" class="btn btn-sm btn-outline-danger preorder-table-delete-icon-btn d-inline-flex align-items-center justify-content-center"
+                  (click)="removeRow(idx)"
+                  title="Delete Item">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                  </svg>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. Bottom Cards: Order Charges, Advance & Summary (3 Columns) -->
+    <div class="row g-3 mt-1">
+
+      <!-- 1. Left Card: Order Charges & Delivery Details -->
+      <div class="col-xl-5 col-lg-5 col-md-12 col-12" [class.z-index-datetime-active]="isDateTimePickerOpen">
+        <div class="preorder-card preorder-card--charges h-100" [class.z-index-datetime-active]="isDateTimePickerOpen">
+          <div class="preorder-card__header charges-header-banner d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="preorder-card__badge-icon">🏷️</span>
+              <h4 class="preorder-card__title mb-0">Order Charges</h4>
+            </div>
+
+            <!-- Delivery Type Segmented Toggle on the Right Side -->
+            <div class="preorder-delivery-toggle ms-auto" role="group" aria-label="Delivery Type Selection">
+              <button type="button" class="toggle-option-btn" [class.active]="deliveryType === 'PICKUP'"
+                (click)="setDeliveryType('PICKUP')">
+                <span class="toggle-icon">🏬</span> Store Pickup
+              </button>
+              <button type="button" class="toggle-option-btn" [class.active]="deliveryType === 'HOME_DELIVERY'"
+                (click)="setDeliveryType('HOME_DELIVERY')">
+                <span class="toggle-icon">🚚</span> Home Delivery
+              </button>
+            </div>
+          </div>
+
+          <div class="order-charges-list mb-2">
+            <!-- 1. Discount (Always Visible) -->
+            <div class="charge-row d-flex align-items-center justify-content-between py-1 border-bottom border-light">
+              <span class="font-weight-600 text-secondary" style="font-size: 0.84rem;">Discount</span>
+              <div class="charge-input-group" style="width: 220px;">
+                <button type="button" class="charge-toggle-btn" [class.active]="discountType === 'AMT'" (click)="setDiscountType('AMT')">₹</button>
+                <button type="button" class="charge-toggle-btn" [class.active]="discountType === 'PCT'" (click)="setDiscountType('PCT')">%</button>
+                <input #discountInput type="number" min="0" [max]="discountType === 'PCT' ? 100 : 999999" class="charge-num-input"
+                  [(ngModel)]="discountValue" (input)="onDiscountValueChange()"
+                  (focus)="autoSelectInput($event)" (click)="autoSelectInput($event)"
+                  (keydown.enter)="onDiscountEnter($event)" placeholder="0" />
+                <button type="button" class="charge-pencil-btn" [class.has-note]="!!discountNote" [class.active]="showDiscountNote"
+                  (click)="showDiscountNote = !showDiscountNote" title="Add Discount Note">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <input *ngIf="showDiscountNote || discountNote" type="text" class="form-control charge-note-input mt-1 mb-1"
+              placeholder="Discount note / reason..." [(ngModel)]="discountNote" />
+
+            <!-- 2. Service Charge (Only for Store Pickup) -->
+            <div class="charge-row d-flex align-items-center justify-content-between py-1 border-bottom border-light" *ngIf="deliveryType === 'PICKUP'">
+              <span class="font-weight-600 text-secondary" style="font-size: 0.84rem;">Service Charge</span>
+              <div class="charge-input-group" style="width: 220px;">
+                <button type="button" class="charge-toggle-btn" [class.active]="serviceChargeType === 'AMT'" (click)="setServiceChargeType('AMT')">₹</button>
+                <button type="button" class="charge-toggle-btn" [class.active]="serviceChargeType === 'PCT'" (click)="setServiceChargeType('PCT')">%</button>
+                <input #serviceChargeInput type="number" min="0" class="charge-num-input"
+                  [(ngModel)]="serviceChargeValue" (input)="onServiceChargeValueChange()"
+                  (focus)="autoSelectInput($event)" (click)="autoSelectInput($event)"
+                  (keydown.enter)="onServiceChargeEnter($event)" placeholder="0" />
+                <button type="button" class="charge-pencil-btn" [class.has-note]="!!serviceChargeNote" [class.active]="showServiceChargeNote"
+                  (click)="showServiceChargeNote = !showServiceChargeNote" title="Add Service Charge Note">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <input *ngIf="showServiceChargeNote || serviceChargeNote" type="text" class="form-control charge-note-input mt-1 mb-1"
+              placeholder="Service charge note..." [(ngModel)]="serviceChargeNote" />
+
+            <!-- 2. Delivery Charge (Only for Home Delivery) -->
+            <div class="charge-row d-flex align-items-center justify-content-between py-1 border-bottom border-light" *ngIf="deliveryType === 'HOME_DELIVERY'">
+              <span class="font-weight-600 text-secondary" style="font-size: 0.84rem;">Delivery Charge</span>
+              <div class="charge-input-group" style="width: 220px;">
+                <button type="button" class="charge-toggle-btn" [class.active]="deliveryChargeType === 'AMT'" (click)="setDeliveryChargeType('AMT')">₹</button>
+                <button type="button" class="charge-toggle-btn" [class.active]="deliveryChargeType === 'PCT'" (click)="setDeliveryChargeType('PCT')">%</button>
+                <input #deliveryChargeInput type="number" min="0" class="charge-num-input"
+                  [(ngModel)]="deliveryChargeValue" (input)="onDeliveryChargeValueChange()"
+                  (focus)="autoSelectInput($event)" (click)="autoSelectInput($event)"
+                  (keydown.enter)="onDeliveryChargeEnter($event)" placeholder="0" />
+                <button type="button" class="charge-pencil-btn" [class.has-note]="!!deliveryChargeNote" [class.active]="showDeliveryChargeNote"
+                  (click)="showDeliveryChargeNote = !showDeliveryChargeNote" title="Add Delivery Charge Note">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <input *ngIf="showDeliveryChargeNote || deliveryChargeNote" type="text" class="form-control charge-note-input mt-1 mb-1"
+              placeholder="Delivery charge note..." [(ngModel)]="deliveryChargeNote" />
+
+            <!-- 3. Additional Charges (Always Visible) -->
+            <div class="charge-row d-flex align-items-center justify-content-between py-1">
+              <span class="font-weight-600 text-secondary" style="font-size: 0.84rem;">Additional Charges</span>
+              <div class="charge-input-group" style="width: 220px;">
+                <button type="button" class="charge-toggle-btn" [class.active]="addChargeType === 'AMT'" (click)="setAddChargeType('AMT')">₹</button>
+                <button type="button" class="charge-toggle-btn" [class.active]="addChargeType === 'PCT'" (click)="setAddChargeType('PCT')">%</button>
+                <input #additionalChargesInput type="number" min="0" class="charge-num-input"
+                  [(ngModel)]="addChargeValue" (input)="onAddChargeValueChange()"
+                  (focus)="autoSelectInput($event)" (click)="autoSelectInput($event)"
+                  (keydown.enter)="onAddChargesEnter($event)" placeholder="0" />
+                <button type="button" class="charge-pencil-btn" [class.has-note]="!!additionalChargesNote" [class.active]="showAddChargeNote"
+                  (click)="showAddChargeNote = !showAddChargeNote" title="Add Additional Charge Note">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <input *ngIf="showAddChargeNote || additionalChargesNote" type="text" class="form-control charge-note-input mt-1 mb-1"
+              placeholder="Additional charge note..." [(ngModel)]="additionalChargesNote" />
+          </div>
+
+          <!-- Payment Details Sub-section -->
+          <div class="preorder-card__header payment-header-banner mt-2">
+            <span class="preorder-card__badge-icon">💳</span>
+            <h5 class="preorder-card__title mb-0">Payment & Delivery Details</h5>
+          </div>
+
+          <div class="row g-2 mt-1">
+            <!-- 1. For Home Delivery: Delivery Address FIRST (Second Image requirement) -->
+            <div class="col-12" *ngIf="deliveryType === 'HOME_DELIVERY'">
+              <label class="form-label font-weight-500 text-secondary mb-1">Delivery Address *</label>
+              <input #deliveryAddressInput type="text" class="form-control preorder-delivery-address-input"
+                placeholder="Street, area, landmarks..." [(ngModel)]="deliveryAddress"
+                (focus)="autoSelectInput($event)" (click)="autoSelectInput($event)"
+                (keydown.enter)="onDeliveryAddressEnter($event)" />
+            </div>
+
+            <!-- 2. Delivery Date & Time controls -->
+            <div class="col-sm-4 col-12">
+              <label class="form-label font-weight-500 text-secondary mb-1">After Days</label>
+              <div class="preorder-after-days-control w-100" title="Enter days from today to auto-pick delivery date">
+                <span class="after-days-text">After</span>
+                <input #afterDaysInput type="number" min="0" max="365" step="1"
+                  class="form-control preorder-after-days-input font-monospace text-center"
+                  [(ngModel)]="deliveryAfterDays"
+                  (input)="onAfterDaysInput()"
+                  (blur)="onAfterDaysBlur()"
+                  (focus)="autoSelectInput($event)" (click)="autoSelectInput($event)"
+                  (keydown.enter)="onAfterDaysEnter($event)"
+                  placeholder="0" />
+                <span class="after-days-text">Days</span>
+              </div>
+            </div>
+
+            <!-- 3. Combined Date & Time Picker (Third Image requirement: 1 click opens both) -->
+            <div class="col-sm-8 col-12 position-relative delivery-datetime-container">
+              <label class="form-label font-weight-500 text-secondary mb-1">Delivery Date & Time *</label>
+              <button type="button" class="preorder-chip-picker w-100" (click)="toggleDateTimePicker($event)"
+                [class.active]="isDateTimePickerOpen" title="Click to select delivery date and time">
+                <span class="picker-icon">📅</span>
+                <span class="picker-text font-monospace text-truncate">{{ formattedDeliveryDateDisplay }} &bull; 🕒 {{ deliveryTime }}</span>
+                <span class="picker-chevron">▾</span>
+              </button>
+
+              <!-- Unified Date & Time Popup -->
+              <div class="preorder-datetime-popup shadow-lg animate-fade" *ngIf="isDateTimePickerOpen" (click)="$event.stopPropagation()">
+                <div class="datetime-popup-body d-flex flex-wrap flex-md-nowrap">
+                  <!-- LEFT: Date Calendar -->
+                  <div class="datetime-date-pane">
+                    <!-- Quick Presets -->
+                    <div class="cal-presets mb-1">
+                      <button type="button" class="cal-preset-btn" (click)="selectDatePreset('today', $event)">Today</button>
+                      <button type="button" class="cal-preset-btn" (click)="selectDatePreset('tomorrow', $event)">Tomorrow</button>
+                      <button type="button" class="cal-preset-btn" (click)="selectDatePreset('dayAfter', $event)">+2 Days</button>
+                      <button type="button" class="cal-preset-btn" (click)="selectDatePreset('nextSun', $event)">This Sun</button>
+                    </div>
+
+                    <!-- Month Header -->
+                    <div class="cal-header">
+                      <button type="button" class="cal-nav-btn" [disabled]="isPrevMonthDisabled()" (click)="prevCalendarMonth($event)" title="Previous month">‹</button>
+                      <div class="cal-month-title">{{ calendarMonthYearLabel }}</div>
+                      <button type="button" class="cal-nav-btn" (click)="nextCalendarMonth($event)" title="Next month">›</button>
+                    </div>
+
+                    <!-- Weekdays -->
+                    <div class="cal-weekdays">
+                      <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                    </div>
+
+                    <!-- Days Grid -->
+                    <div class="cal-grid">
+                      <div *ngFor="let day of calendarDays"
+                        class="cal-day"
+                        [class.cal-day--empty]="day.isEmpty"
+                        [class.cal-day--today]="day.isToday"
+                        [class.cal-day--selected]="day.isSelected"
+                        [class.cal-day--past]="day.isPast"
+                        (click)="onCalendarDayClick(day, $event)">
+                        <span class="cal-day-num" *ngIf="!day.isEmpty">{{ day.dayNumber }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- VERTICAL DIVIDER -->
+                  <div class="datetime-pane-divider d-none d-md-block"></div>
+
+                  <!-- RIGHT: Time Picker -->
+                  <div class="datetime-time-pane">
+                    <div class="time-header-display">
+                      <div class="time-digits font-monospace">
+                        <span class="digit-box">{{ timeHour < 10 ? '0' + timeHour : timeHour }}</span>
+                        <span class="digit-colon">:</span>
+                        <span class="digit-box">{{ timeMinute < 10 ? '0' + timeMinute : timeMinute }}</span>
+                      </div>
+                      <div class="ampm-toggle">
+                        <button type="button" class="ampm-btn" [class.active]="timePeriod === 'AM'" (click)="setTimePeriod('AM', $event)">AM</button>
+                        <button type="button" class="ampm-btn" [class.active]="timePeriod === 'PM'" (click)="setTimePeriod('PM', $event)">PM</button>
+                      </div>
+                    </div>
+
+                    <!-- Custom Hour & Minute Selectors -->
+                    <div class="time-custom-selector mt-1">
+                      <div class="time-section-title">Hour (1 - 12)</div>
+                      <div class="time-units-grid hour-grid">
+                        <button type="button" *ngFor="let h of [1,2,3,4,5,6,7,8,9,10,11,12]"
+                          class="unit-btn" [class.active]="timeHour === h" (click)="setTimeHour(h, $event)">
+                          {{ h }}
+                        </button>
+                      </div>
+
+                      <div class="time-section-title mt-2">Minute</div>
+                      <div class="time-units-grid minute-grid">
+                        <button type="button" *ngFor="let m of [0, 15, 30, 45]"
+                          class="unit-btn" [class.active]="timeMinute === m" (click)="setTimeMinute(m, $event)">
+                          :{{ m < 10 ? '0' + m : m }}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- FOOTER -->
+                <div class="datetime-popup-footer d-flex align-items-center justify-content-between p-2 border-top bg-light">
+                  <div class="selected-preview text-dark font-monospace fw-bold" style="font-size: 0.82rem;">
+                    📅 {{ formattedDeliveryDateDisplay }} &bull; 🕒 {{ deliveryTime }}
+                  </div>
+                  <button type="button" class="btn btn-sm btn-primary px-3 py-1 font-weight-700" (click)="closeDateTimePicker($event)">
+                    Apply
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 2. Middle Card: Advance Payment (One by One Modes List) -->
+      <div class="col-xl-3 col-lg-3 col-md-6 col-12">
+        <div class="preorder-card preorder-card--advance h-100 d-flex flex-column">
+          <div class="preorder-card__header advance-header-banner d-flex align-items-center justify-content-between flex-wrap gap-1 mb-1">
+            <div class="d-flex align-items-center gap-1.5">
+              <span class="preorder-card__badge-icon">💵</span>
+              <h5 class="preorder-card__title mb-0" style="font-size: 0.95rem;">Advance</h5>
+            </div>
+            <div *ngIf="advanceAmount > 0">
+              <span class="badge bg-success font-monospace px-2 py-0.5" style="font-size: 0.80rem; font-weight: 800;">
+                ₹{{ advanceAmount | number:'1.2-2' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Vertical list: Lines one by one (Max 6 modes visible, then scrolls without expanding section) -->
+          <div class="preorder-advance-list flex-grow-1">
+            <div *ngFor="let tender of activeTenders; let idx = index"
+              class="advance-mode-line d-flex align-items-center justify-content-between py-1.5 border-bottom border-light"
+              [class.advance-mode-line--active]="(tender.amount || 0) > 0">
+              <span class="advance-mode-name font-weight-700 text-truncate me-2" [title]="tender.name">
+                {{ tender.name }}
+              </span>
+              <div class="input-group input-group-sm advance-mode-input-group">
+                <span class="input-group-text bg-white text-secondary font-weight-700 px-1.5" style="font-size: 0.80rem;">₹</span>
+                <input [id]="'inlineAdvanceTender_' + idx"
+                  type="number" min="0" step="any"
+                  class="form-control text-end font-monospace font-weight-800 advance-mode-input"
+                  [(ngModel)]="tender.amount"
+                  (ngModelChange)="onInlineTenderChange()"
+                  (keydown)="onInlineTenderKeydown(idx, $event)"
+                  (focus)="onTenderInputFocus($event)"
+                  (click)="onTenderInputFocus($event)"
+                  placeholder="0" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Right Card: Order Summary -->
+      <div class="col-xl-4 col-lg-4 col-md-6 col-12">
+        <div class="preorder-card preorder-card--summary h-100">
+          <div class="preorder-card__header summary-header-banner mb-2">
+            <span class="preorder-card__badge-icon">🧾</span>
+            <h4 class="preorder-card__title" style="font-size: 1rem;">Order Summary</h4>
+          </div>
+
+          <div class="preorder-summary-list">
+            <div class="summary-line">
+              <span class="summary-line__label">Total Qty</span>
+              <span class="summary-line__val font-monospace">{{ totalQuantity | number:'1.0-3' }}</span>
+            </div>
+
+            <div class="summary-line">
+              <span class="summary-line__label">Sub Total</span>
+              <span class="summary-line__val font-monospace">₹ {{ subTotal | number:'1.2-2' }}</span>
+            </div>
+
+            <div class="summary-line">
+              <span class="summary-line__label">GST Tax</span>
+              <span class="summary-line__val font-monospace">₹ {{ totalTax | number:'1.2-2' }}</span>
+            </div>
+
+            <!-- Discount (Always visible, not dynamic) -->
+            <div class="summary-line">
+              <span class="summary-line__label">Discount</span>
+              <span class="summary-line__val font-monospace">- ₹ {{ (discountAmount || 0) | number:'1.2-2' }}</span>
+            </div>
+
+            <!-- Additional Charges (Always visible, not dynamic) -->
+            <div class="summary-line">
+              <span class="summary-line__label">Additional Charges</span>
+              <span class="summary-line__val font-monospace">+ ₹ {{ (additionalCharges || 0) | number:'1.2-2' }}</span>
+            </div>
+
+            <!-- Service Charge (Always visible for Pickup) -->
+            <div class="summary-line" *ngIf="deliveryType === 'PICKUP'">
+              <span class="summary-line__label">Service Charge</span>
+              <span class="summary-line__val font-monospace">+ ₹ {{ (serviceCharge || 0) | number:'1.2-2' }}</span>
+            </div>
+
+            <!-- Delivery Charge (Always visible for Home Delivery) -->
+            <div class="summary-line" *ngIf="deliveryType === 'HOME_DELIVERY'">
+              <span class="summary-line__label">Delivery Charge</span>
+              <span class="summary-line__val font-monospace">+ ₹ {{ (deliveryCharge || 0) | number:'1.2-2' }}</span>
+            </div>
+
+            <div class="summary-divider"></div>
+
+            <!-- Big Total Amount -->
+            <div class="summary-total-banner">
+              <div class="summary-total-banner__label">Total Order Amount</div>
+              <div class="summary-total-banner__val font-monospace">₹ {{ grandTotal | number:'1.2-2' }}</div>
+            </div>
+
+            <!-- Advance Paid & Balance Due on Delivery (Bold & High Visibility) -->
+            <div class="summary-line summary-line--advance mt-2">
+              <span class="summary-line__label text-success">Advance Paid</span>
+              <span class="summary-line__val font-monospace text-success">₹ {{ (advanceAmount || 0) | number:'1.2-2' }}</span>
+            </div>
+
+            <div class="summary-line summary-line--balance">
+              <span class="summary-line__label text-danger">Balance Due on Delivery</span>
+              <span class="summary-line__val font-monospace text-danger">₹ {{ balanceAmount | number:'1.2-2' }}</span>
+            </div>
+          </div>
+
+          <!-- Book & Print Button (With Alt + Enter Shortcut Badge) -->
+          <div class="mt-3 pt-1">
+            <button id="preorderBookPrintBtn" type="button"
+              class="btn preorder-book-print-btn w-100 d-flex align-items-center justify-content-between px-3"
+              [disabled]="isSavingOrder" (click)="savePreOrder()"
+              title="Book and Print Pre-Order (Alt + Enter)" >
+              <div class="d-flex align-items-center gap-2">
+                <svg *ngIf="!isSavingOrder" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                  <rect x="6" y="14" width="12" height="8"></rect>
+                </svg>
+                <span *ngIf="isSavingOrder" class="spinner-border spinner-border-sm me-1" role="status"></span>
+                <span class="font-weight-700">{{ isSavingOrder ? 'Booking & Printing...' : 'Book and Print' }}</span>
+              </div>
+              <span class="btn-shortcut-tag-alt">Alt + Enter</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ══ TAB 2: PRE-ORDERS LIST ═════════════════════════════════════════════ -->
+  <div class="preorder-body" *ngIf="activeTab === 'LIST'">
+
+    <!-- Filters Bar -->
+    <div class="preorder-card mb-3">
+      <!-- 4 Filter Tabs: PENDING | TODAY DELIVERY | COMPLETED | CANCELLED (Compact & Light UI) -->
+      <div class="mb-2">
+        <div class="preorder-filter-tabs-bar">
+          <button type="button" class="filter-bar-tab filter-bar-tab--pending"
+            [class.active]="selectedStatusFilter === 'PENDING'"
+            (click)="setStatusFilter('PENDING')">
+            <span class="tab-label">PENDING</span>
+            <span class="filter-tab-count" *ngIf="pendingCount > 0">{{ pendingCount }}</span>
+          </button>
+
+          <button type="button" class="filter-bar-tab filter-bar-tab--today"
+            [class.active]="selectedStatusFilter === 'TODAY_DELIVERY'"
+            (click)="setStatusFilter('TODAY_DELIVERY')">
+            <span class="tab-label">TODAY DELIVERY</span>
+            <span class="filter-tab-count" *ngIf="todayDeliveryCount > 0">{{ todayDeliveryCount }}</span>
+          </button>
+
+          <button type="button" class="filter-bar-tab filter-bar-tab--completed"
+            [class.active]="selectedStatusFilter === 'COMPLETED'"
+            (click)="setStatusFilter('COMPLETED')">
+            <span class="tab-label">COMPLETED</span>
+            <span class="filter-tab-count" *ngIf="completedCount > 0">{{ completedCount }}</span>
+          </button>
+
+          <button type="button" class="filter-bar-tab filter-bar-tab--cancelled"
+            [class.active]="selectedStatusFilter === 'CANCELLED'"
+            (click)="setStatusFilter('CANCELLED')">
+            <span class="tab-label">CANCELLED</span>
+            <span class="filter-tab-count" *ngIf="cancelledCount > 0">{{ cancelledCount }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Date Filter Inputs -->
+      <div class="row g-2 align-items-center">
+        <!-- Search bar: dynamic width depending on whether date pickers are visible -->
+        <div [ngClass]="(selectedStatusFilter === 'COMPLETED' || selectedStatusFilter === 'CANCELLED') ? 'col-md-5 col-sm-12' : 'col-md-8 col-lg-9 col-sm-8 col-12'">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white">🔍</span>
+            <input type="text" class="form-control" placeholder="Search order no, customer, mobile, bill no..."
+              [(ngModel)]="listSearchQuery" (input)="onListSearchInput()" />
+          </div>
+        </div>
+
+        <!-- Date Range Filter: Only shown for COMPLETED and CANCELLED orders -->
+        <ng-container *ngIf="selectedStatusFilter === 'COMPLETED' || selectedStatusFilter === 'CANCELLED'">
+          <div class="col-md-2 col-sm-5 col-5">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-light text-muted small px-2">From</span>
+              <input type="date" class="form-control form-control-sm font-monospace"
+                [(ngModel)]="listFromDate" (change)="onListDateFilterChange()" title="From Delivery Date" />
+            </div>
+          </div>
+
+          <div class="col-md-2 col-sm-5 col-5">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-light text-muted small px-2">To</span>
+              <input type="date" class="form-control form-control-sm font-monospace"
+                [(ngModel)]="listToDate" (change)="onListDateFilterChange()" title="To Delivery Date" />
+            </div>
+          </div>
+
+          <div class="col-auto" *ngIf="listFromDate || listToDate">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearListDateFilter()" title="Clear date filter">
+              ✕
+            </button>
+          </div>
+        </ng-container>
+
+        <!-- Refresh Action Button -->
+        <div [ngClass]="(selectedStatusFilter === 'COMPLETED' || selectedStatusFilter === 'CANCELLED') ? 'col-md-3 col-sm-12 text-end' : 'col-md-4 col-lg-3 col-sm-4 col-12 text-end'">
+          <button type="button" class="preorder-refresh-btn"
+            (click)="loadOrdersList()" [disabled]="isLoadingList" title="Refresh Pre-Orders List">
+            <svg [class.spin-anim]="isLoadingList" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="preorder-card p-0">
+      <div class="table-responsive preorder-table-wrapper">
+        <table class="table table-hover align-middle mb-0 preorder-list-table">
+          <thead>
+            <tr>
+              <th style="width: 40px;" class="text-center">#</th>
+              <th class="text-center" style="min-width: 140px;">ACTIONS</th>
+              <th>PRE-ORDER NO</th>
+              <th>CUSTOMER</th>
+              <th>DELIVERY DATE / TIME</th>
+              <th class="text-end">TOTAL</th>
+              <th class="text-end">ADVANCE</th>
+              <th class="text-end">BALANCE</th>
+              <th class="text-center">STATUS</th>
+              <th class="text-center">BILL NO</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="isLoadingList">
+              <td colspan="10" class="text-center py-5 text-muted">
+                <span class="spinner-border spinner-border-sm me-2"></span> Loading pre-orders...
+              </td>
+            </tr>
+
+            <tr *ngIf="!isLoadingList && filteredOrderList.length === 0">
+              <td colspan="10" class="text-center py-5 text-muted">
+                <div class="mb-2" style="font-size: 2rem;">📦</div>
+                <div class="fw-semibold">No pre-orders found</div>
+                <small class="text-muted">Click "New Order" above to create an advance booking.</small>
+              </td>
+            </tr>
+
+            <tr *ngFor="let o of filteredOrderList; let i = index"
+              [class.table-warning]="getVal(o, 'Display_Badge') === 'DUE_TODAY' && getVal(o, 'Order_Status') !== 'DELIVERED'">
+              
+              <!-- 1. # -->
+              <td class="text-center font-monospace text-muted">{{ i + 1 }}</td>
+
+              <!-- 2. Actions (Immediately after # / SNO) -->
+              <td class="text-center">
+                <div class="d-flex justify-content-center gap-1">
+
+                  <!-- Settle & Deliver (if not delivered/cancelled) -->
+                  <button *ngIf="getVal(o, 'Order_Status') === 'BOOKED' || getVal(o, 'Order_Status') === 'READY'"
+                    type="button" class="btn btn-sm btn-success py-1 px-2 d-flex align-items-center gap-1"
+                    (click)="openSettleModal(o)" title="Settle Balance & Deliver (Creates Bill)">
+                    <span>✓</span> Deliver
+                  </button>
+
+                  <!-- View / Print Ticket -->
+                  <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 d-flex align-items-center gap-1 font-weight-700"
+                    (click)="viewOrderDetails(o)" title="View Advance Receipt / Print Ticket">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                      <rect x="6" y="14" width="12" height="8"></rect>
+                    </svg>
+                    <span>Receipt</span>
+                  </button>
+
+                  <!-- Cancel Order (if not delivered/cancelled) -->
+                  <button *ngIf="getVal(o, 'Order_Status') === 'BOOKED' || getVal(o, 'Order_Status') === 'READY'"
+                    type="button" class="btn btn-sm btn-outline-danger py-1 px-2"
+                    (click)="openCancelModal(o)" title="Cancel Order">
+                    ✕
+                  </button>
+
+                </div>
+              </td>
+
+              <!-- 3. Order No -->
+              <td>
+                <div class="font-monospace fw-bold text-primary">{{ getVal(o, 'PreOrder_No') }}</div>
+                <small class="text-muted" *ngIf="getVal(o, 'Booking_Date')">{{ formatDisplayDate(getVal(o, 'Booking_Date'), true) }}</small>
+              </td>
+
+              <!-- 4. Customer -->
+              <td>
+                <div class="fw-semibold text-dark">{{ getVal(o, 'Customer_Name') }}</div>
+                <small class="text-muted font-monospace">{{ getVal(o, 'Customer_Mobile') }}</small>
+                <span *ngIf="getVal(o, 'Delivery_Type') === 'HOME_DELIVERY'" class="badge bg-light text-dark ms-1" style="font-size: 0.65rem;">🚚 Home</span>
+              </td>
+
+              <!-- 5. Delivery Date & Time -->
+              <td>
+                <div class="font-monospace fw-semibold">{{ formatDisplayDate(getVal(o, 'Delivery_Date')) }}</div>
+                <small class="text-muted">{{ getVal(o, 'Delivery_Time') || 'Counter Pickup' }}</small>
+                <div *ngIf="getVal(o, 'Display_Badge') === 'DUE_TODAY'" class="badge bg-warning text-dark mt-1" style="font-size: 0.65rem;">
+                  ⏰ DUE TODAY
+                </div>
+              </td>
+
+              <!-- 6. Total -->
+              <td class="text-end font-monospace fw-bold">₹ {{ (getVal(o, 'Net_Amount', 0) | number:'1.2-2') }}</td>
+
+              <!-- 7. Advance -->
+              <td class="text-end font-monospace text-success">
+                <div>₹ {{ (getVal(o, 'Advance_Amount', 0) | number:'1.2-2') }}</div>
+                <small class="text-muted d-block" style="font-size: 0.7rem;" *ngIf="getVal(o, 'Advance_Amount', 0) > 0">{{ getVal(o, 'Advance_Payment_Mode', 'CASH') }}</small>
+              </td>
+
+              <!-- 8. Balance -->
+              <td class="text-end font-monospace fw-bold" [class.text-danger]="getVal(o, 'Balance_Amount', 0) > 0">
+                ₹ {{ (getVal(o, 'Balance_Amount', 0) | number:'1.2-2') }}
+              </td>
+
+              <!-- 9. Status Badge -->
+              <td class="text-center">
+                <span class="badge" [ngClass]="{
+                  'bg-primary': getVal(o, 'Order_Status') === 'BOOKED',
+                  'bg-info text-dark': getVal(o, 'Order_Status') === 'READY',
+                  'bg-success': getVal(o, 'Order_Status') === 'DELIVERED',
+                  'bg-danger': getVal(o, 'Order_Status') === 'CANCELLED'
+                }">{{ getVal(o, 'Order_Status', 'BOOKED') }}</span>
+              </td>
+
+              <!-- 10. Bill No -->
+              <td class="text-center font-monospace">
+                <span *ngIf="getVal(o, 'Bill_No')" class="badge bg-success-subtle text-success border border-success">{{ getVal(o, 'Bill_No') }}</span>
+                <span *ngIf="!getVal(o, 'Bill_No')" class="text-muted">—</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ SETTLEMENT MODAL ═══════════════════════════════════════════════════ -->
+  <div class="preorder-modal-backdrop" *ngIf="showSettleModal" (click)="closeSettleModal()"></div>
+  <div class="preorder-modal-dialog preorder-modal-dialog--settle" *ngIf="showSettleModal">
+    <div class="preorder-modal-content">
+      <!-- HEADER matching Image 2 -->
+      <div class="preorder-settle-modal__header">
+        <div class="d-flex align-items-center gap-2 overflow-hidden">
+          <span class="preorder-settle-header-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+          </span>
+          <span class="preorder-settle-modal__title">Settle & Deliver Pre-Order</span>
+        </div>
+        <button type="button" class="preorder-settle-modal__close-btn" (click)="closeSettleModal()" title="Close (Esc)">✕</button>
+      </div>
+
+      <div class="preorder-modal-body" *ngIf="selectedOrderForSettle">
+        <!-- Summary Display Card matching Image 2 -->
+        <div class="preorder-settle-summary-card">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-secondary font-weight-500">Order No:</span>
+            <strong class="font-monospace text-primary fw-bold">{{ selectedOrderForSettle.PreOrder_No }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-secondary font-weight-500">Customer:</span>
+            <strong class="text-dark fw-bold">{{ selectedOrderForSettle.Customer_Name }} ({{ selectedOrderForSettle.Customer_Mobile }})</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-secondary font-weight-500">Total Order Value:</span>
+            <strong class="font-monospace text-dark fw-bold">₹ {{ selectedOrderForSettle.Net_Amount | number:'1.2-2' }}</strong>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-secondary font-weight-500">Advance Paid:</span>
+            <strong class="font-monospace text-success fw-bold">₹ {{ selectedOrderForSettle.Advance_Amount | number:'1.2-2' }}</strong>
+          </div>
+        </div>
+
+        <!-- Dashed Divider matching Image 2 -->
+        <div class="settle-pay-divider"></div>
+
+        <!-- Body: Dynamic Tender Breakdown (Tender Master Driven - matching Image 2) -->
+        <div class="in-cart-pay-body">
+          <div class="in-cart-pay-row" *ngFor="let tender of settleTenders; let idx = index"
+            [class.in-cart-pay-row--selected]="(tender.amount || 0) > 0">
+            <div class="in-cart-pay-label-col">
+              <span class="in-cart-pay-word" (click)="selectSingleSettleTenderMode(tender)"
+                [title]="'Click to fill ' + tender.name">
+                {{ tender.name }}
+              </span>
+            </div>
+            <div class="in-cart-pay-input-wrap" [class.in-cart-pay-input-wrap--active]="(tender.amount || 0) > 0">
+              <span class="currency-symbol">₹</span>
+              <input [id]="'settleTenderInput_' + idx" type="number" class="in-cart-pay-input font-mono-data"
+                [(ngModel)]="tender.amount" (ngModelChange)="onSettlePaymentAmountChange()"
+                (click)="onTenderInputFocus($event)" (focus)="onTenderInputFocus($event)"
+                (keydown)="onSettleTenderKeyDown(idx, $event)"
+                min="0" step="any" placeholder="0" />
+            </div>
+          </div>
+
+          <!-- Balance Amount Row matching Image 2 -->
+          <div class="in-cart-pay-row in-cart-pay-row--balance">
+            <div class="in-cart-pay-label-col">
+              <span class="in-cart-pay-label in-cart-pay-label--bold">Balance Amount</span>
+            </div>
+            <div class="in-cart-pay-input-wrap in-cart-pay-input-wrap--readonly">
+              <span class="currency-symbol">₹</span>
+              <input type="text" class="in-cart-pay-input in-cart-pay-input--balance font-mono-data"
+                [class.has-change]="settleBalanceDue > 0"
+                [value]="settleBalanceDue | number:'1.2-2'" readonly />
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons: Save Bill & Save & Print matching Image 2 -->
+        <div class="in-cart-pay-actions mt-3">
+          <button type="button" class="in-cart-btn in-cart-btn--save" (click)="confirmSettleOrder(false)"
+            [disabled]="isSettlingOrder" title="Save Bill (F4)">
+            <span *ngIf="isSettlingOrder && !settleWithPrint" class="spinner-border spinner-border-sm me-1"></span>
+            <span>Save Bill</span>
+            <span class="btn-shortcut-badge">F4</span>
+          </button>
+          <button type="button" class="in-cart-btn in-cart-btn--save-print" (click)="confirmSettleOrder(true)"
+            [disabled]="isSettlingOrder" title="Save & Print (F5)">
+            <span *ngIf="isSettlingOrder && settleWithPrint" class="spinner-border spinner-border-sm me-1"></span>
+            <span>Save & Print</span>
+            <span class="btn-shortcut-badge">F5</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══ CANCEL MODAL ═══════════════════════════════════════════════════════ -->
+  <div class="preorder-modal-backdrop" *ngIf="showCancelModal" (click)="closeCancelModal()"></div>
+  <div class="preorder-modal-dialog" *ngIf="showCancelModal">
+    <div class="preorder-modal-content">
+      <div class="preorder-modal-header bg-danger text-white">
+        <h5 class="mb-0">Cancel Pre-Order</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="closeCancelModal()"></button>
+      </div>
+
+      <div class="preorder-modal-body" *ngIf="selectedOrderForCancel">
+        <p class="mb-3">Are you sure you want to cancel Pre-Order <strong class="font-monospace text-dark">{{ selectedOrderForCancel.PreOrder_No }}</strong>?</p>
+
+        <div class="mb-3">
+          <label class="form-label font-weight-600 text-secondary">Cancellation Reason</label>
+          <textarea class="form-control" rows="3" placeholder="e.g. Customer cancelled due to emergency (optional)..."
+            [(ngModel)]="cancellationReason" autofocus></textarea>
+        </div>
+
+        <div class="p-2 px-3 rounded-2 d-flex justify-content-between align-items-center mt-2"
+             style="background: #f8fafc; border: 1.5px dashed #cbd5e1;">
+          <span class="text-secondary font-weight-600" style="font-size: 0.85rem;">
+            Advance Paid:
+          </span>
+          <div class="text-end">
+            <span class="font-monospace fw-bold text-success" style="font-size: 1rem;">
+              ₹ {{ (getVal(selectedOrderForCancel, 'Advance_Amount', 0) | number:'1.2-2') }}
+            </span>
+            <small class="text-muted d-block" style="font-size: 0.72rem;">(Non-Refundable)</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="preorder-modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeCancelModal()">Dismiss</button>
+        <button type="button" class="btn btn-danger btn-sm" [disabled]="isCancellingOrder" (click)="confirmCancelOrder()">
+          <span *ngIf="isCancellingOrder" class="spinner-border spinner-border-sm me-1"></span>
+          {{ isCancellingOrder ? 'Cancelling...' : 'Confirm Cancellation' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PRE-ORDER ADVANCE BOOKING RECEIPT MODAL ═════════════════════════ -->
+  <div class="preorder-modal-backdrop" *ngIf="showDetailModal" (click)="closeDetailModal()"></div>
+  <div class="preorder-modal-dialog preorder-modal-dialog--receipt" *ngIf="showDetailModal" (click)="$event.stopPropagation()">
+    <div class="preorder-modal-content">
+
+      <!-- Modal Title Bar (matches Image 1) -->
+      <div class="preorder-modal-header bg-white d-flex align-items-center justify-content-between py-2 px-3 border-bottom">
+        <h5 class="mb-0 fw-bold text-dark" style="font-size: 1.05rem;">Print Receipt Preview</h5>
+        <button type="button" class="btn btn-sm btn-link text-secondary text-decoration-none p-1 fs-5 lh-1" (click)="closeDetailModal()" title="Close">
+          &times;
+        </button>
+      </div>
+
+      <!-- Loading State -->
+      <div class="preorder-modal-body p-4" *ngIf="isLoadingDetail">
+        <div class="text-center py-5 text-muted">
+          <div class="spinner-border text-primary mb-2" role="status"></div>
+          <div class="fw-semibold">Loading receipt details...</div>
+        </div>
+      </div>
+
+      <!-- Thermal Paper Receipt Body (pure black-and-white thermal printer styling matching Image 1) -->
+      <div class="preorder-modal-body preorder-receipt-modal-body p-3" *ngIf="!isLoadingDetail && selectedOrderDetail">
+        <div class="preorder-receipt-paper">
+
+          <!-- 1. Store Header (Synced with Branch Master + Print Studio) -->
+          <div class="receipt-store-header text-center pb-1">
+            <img *ngIf="receiptLogoUrl" [src]="receiptLogoUrl" alt="Store Logo" class="receipt-store-logo" />
+            <ng-container *ngIf="storeHeaderLines.length > 0; else legacyPreOrderHdr">
+              <div *ngFor="let ln of storeHeaderLines"
+                   [ngClass]="ln.isTitle ? 'receipt-store-name' : 'receipt-store-address'">{{ ln.text }}</div>
+            </ng-container>
+            <ng-template #legacyPreOrderHdr>
+              <div class="receipt-store-name">{{ storeName }}</div>
+              <div class="receipt-store-address" *ngIf="storeTagline">{{ storeTagline }}</div>
+              <div class="receipt-store-address" *ngIf="storeAddress">{{ storeAddress }}</div>
+              <div class="receipt-store-contact" *ngIf="storePhone">{{ storePhoneLabel }}: {{ storePhone }}</div>
+              <div class="receipt-store-contact" *ngIf="storeGstin">GSTIN: {{ storeGstin }}</div>
+            </ng-template>
+          </div>
+
+          <div class="receipt-dashed-divider"></div>
+
+          <!-- 2. Receipt Voucher Title -->
+          <div class="receipt-voucher-title text-center">
+            *** PRE-ORDER ADVANCE RECEIPT ***
+          </div>
+
+          <div class="receipt-dashed-divider"></div>
+
+          <!-- 3. Customer & Order Metadata Block -->
+          <div class="receipt-meta-block">
+            <div class="receipt-line">
+              <span class="receipt-label">Customer:</span>
+              <span class="receipt-value fw-bold">{{ getVal(selectedOrderDetail.header, 'Customer_Name') }} ({{ getVal(selectedOrderDetail.header, 'Customer_Mobile') }})</span>
+            </div>
+            <div class="receipt-line">
+              <span>Date: {{ formatDisplayDate(getVal(selectedOrderDetail.header, 'Booking_Date') || getVal(selectedOrderDetail.header, 'Created_On'), true) }}</span>
+              <span>Type: {{ getVal(selectedOrderDetail.header, 'Delivery_Type') === 'HOME_DELIVERY' ? 'HOME_DELIVERY' : 'STORE_PICKUP' }}</span>
+            </div>
+            <div class="receipt-line">
+              <span>Pre-Order No: <b>{{ getVal(selectedOrderDetail.header, 'PreOrder_No') }}</b></span>
+              <span></span>
+            </div>
+            <div class="receipt-line fw-bold mt-1 pt-1" style="border-top: 1px dashed #000;">
+              <span>Delivery Due:</span>
+              <span>{{ formatDisplayDate(getVal(selectedOrderDetail.header, 'Delivery_Date')) }} &bull; {{ getVal(selectedOrderDetail.header, 'Delivery_Time') || '05:00 PM' }}</span>
+            </div>
+            <div *ngIf="getVal(selectedOrderDetail.header, 'Delivery_Address')" class="receipt-line-full mt-0.5">
+              <span>Address: <b>{{ getVal(selectedOrderDetail.header, 'Delivery_Address') }}</b></span>
+            </div>
+            <div *ngIf="getVal(selectedOrderDetail.header, 'Remarks')" class="receipt-line-full mt-0.5 fst-italic">
+              <span>Remarks: {{ getVal(selectedOrderDetail.header, 'Remarks') }}</span>
+            </div>
+          </div>
+
+          <div class="receipt-dashed-divider"></div>
+
+          <!-- 4. Items Table (Clean, NO Barcode, NO UOM, NO sub-code) -->
+          <div class="receipt-items-container">
+            <table class="receipt-thermal-table w-100">
+              <thead>
+                <tr class="table-border-dashed">
+                  <th style="width: 24px; text-align: left;">#</th>
+                  <th style="text-align: left;">Items</th>
+                  <th style="width: 65px; text-align: right;">Price</th>
+                  <th style="width: 45px; text-align: center;">Qty</th>
+                  <th style="width: 75px; text-align: right;">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let it of selectedOrderDetail.items; let idx = index">
+                  <td class="align-top text-start">{{ idx + 1 }}</td>
+                  <td class="align-top text-start">
+                    <div class="fw-bold">{{ getVal(it, 'Product_Name') }}</div>
+                  </td>
+                  <td class="align-top text-end font-mono">
+                    {{ (getVal(it, 'Rate', 0) | number:'1.2-2') }}
+                  </td>
+                  <td class="align-top text-center font-mono fw-bold">
+                    {{ cleanQty(getVal(it, 'Qty')) }}
+                  </td>
+                  <td class="align-top text-end font-mono fw-bold">
+                    {{ (getVal(it, 'Net_Amount', getVal(it, 'Amount', 0)) | number:'1.2-2') }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="receipt-dashed-divider"></div>
+
+          <!-- 5. Subtotals & Order Total -->
+          <div class="receipt-totals-block">
+            <div class="receipt-line">
+              <span>Subtotal</span>
+              <span class="font-mono">₹ {{ (getVal(selectedOrderDetail.header, 'Sub_Total', 0) | number:'1.2-2') }}</span>
+            </div>
+
+            <div *ngIf="getVal(selectedOrderDetail.header, 'Discount_Amount') > 0" class="receipt-line">
+              <span>Discount</span>
+              <span class="font-mono">(-) ₹ {{ (getVal(selectedOrderDetail.header, 'Discount_Amount', 0) | number:'1.2-2') }}</span>
+            </div>
+
+            <div *ngIf="getVal(selectedOrderDetail.header, 'Service_Charge') > 0" class="receipt-line">
+              <span>Service Charge</span>
+              <span class="font-mono">(+) ₹ {{ (getVal(selectedOrderDetail.header, 'Service_Charge', 0) | number:'1.2-2') }}</span>
+            </div>
+
+            <div *ngIf="getVal(selectedOrderDetail.header, 'Delivery_Charge') > 0" class="receipt-line">
+              <span>Delivery Charge</span>
+              <span class="font-mono">(+) ₹ {{ (getVal(selectedOrderDetail.header, 'Delivery_Charge', 0) | number:'1.2-2') }}</span>
+            </div>
+
+            <div *ngIf="getVal(selectedOrderDetail.header, 'Add_Charge') > 0" class="receipt-line">
+              <span>Additional Charge</span>
+              <span class="font-mono">(+) ₹ {{ (getVal(selectedOrderDetail.header, 'Add_Charge', 0) | number:'1.2-2') }}</span>
+            </div>
+
+            <div *ngIf="getVal(selectedOrderDetail.header, 'Tax_Amount') > 0" class="receipt-line">
+              <span>GST Tax</span>
+              <span class="font-mono">₹ {{ (getVal(selectedOrderDetail.header, 'Tax_Amount', 0) | number:'1.2-2') }}</span>
+            </div>
+
+            <div class="receipt-line fw-bold fs-6 pt-1 mt-0.5 border-top border-dark">
+              <span>TOTAL ORDER AMOUNT</span>
+              <span class="font-mono fs-6">₹ {{ (getVal(selectedOrderDetail.header, 'Net_Amount', 0) | number:'1.2-2') }}</span>
+            </div>
+
+            <!-- Advance Paid -->
+            <div class="receipt-line fw-bold border-top border-dark pt-1 mt-1" style="font-size: 0.82rem;">
+              <span>ADVANCE PAID:</span>
+              <span class="font-mono">₹ {{ (getVal(selectedOrderDetail.header, 'Advance_Amount', 0) | number:'1.2-2') }}</span>
+            </div>
+
+            <!-- Balance Due on Delivery (NO border-top between advance and balance; only border-bottom) -->
+            <div class="receipt-line fw-bold py-1 my-0.5 border-bottom border-dark" style="font-size: 0.85rem; border-bottom-width: 2px !important;">
+              <span>BALANCE DUE ON DELIVERY:</span>
+              <span class="font-mono fw-bold" style="font-size: 0.90rem;">₹ {{ (getVal(selectedOrderDetail.header, 'Balance_Amount', 0) | number:'1.2-2') }}</span>
+            </div>
+          </div>
+
+          <!-- 6. Total Items & Total Qty Summary (Left and Right aligned) -->
+          <div class="d-flex justify-content-between align-items-center py-1 mt-1 border-bottom border-dark fw-bold" style="font-size: 0.78rem;">
+            <span>Total Items: {{ getTotalItemsCount() }}</span>
+            <span>Total Qty: {{ getTotalItemsQty() }}</span>
+          </div>
+
+          <!-- 7. Receipt Footer Notes -->
+          <div class="receipt-footer-notes text-center pt-2" style="font-size: 0.72rem; line-height: 1.4;">
+            <div>* Please produce this receipt during collection.</div>
+            <div>* Pre-order items once prepared are non-refundable.</div>
+            <div class="fw-bold mt-1.5" style="font-size: 0.80rem; letter-spacing: 0.5px;">
+              *** THANK YOU &bull; VISIT AGAIN ***
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Modal Footer (matches Image 1: Close and Print Receipt) -->
+      <div class="preorder-modal-footer bg-light border-top py-2 px-3 d-flex align-items-center justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary px-3 py-1.5 fw-semibold" (click)="closeDetailModal()">
+          Close
+        </button>
+        <button type="button" class="btn btn-primary px-3 py-1.5 fw-bold d-flex align-items-center gap-2 shadow-sm"
+                [disabled]="isPrintingReceipt" (click)="printAdvanceReceipt()" title="Print on Thermal Printer">
+          <span *ngIf="isPrintingReceipt" class="spinner-border spinner-border-sm" role="status"></span>
+          <svg *ngIf="!isPrintingReceipt" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          <span>{{ isPrintingReceipt ? 'Printing...' : 'Print Receipt' }}</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ KG / GRAMS WEIGHT QUANTITY POPUP MODAL (Shared) ═════════════════════ -->
+  <app-kg-weight-modal
+    [isOpen]="showKgWeightModal"
+    titlePrefix="Quantity:"
+    [productName]="getVal(kgModalProduct, 'Product_Name') || ''"
+    [initialQtyKg]="kgModalInitialQty"
+    [fallbackQtyOnEmpty]="1"
+    [contained]="true"
+    (confirmed)="onKgModalConfirmed($event)"
+    (closed)="closeKgWeightModal(true)">
+  </app-kg-weight-modal>
+
+
+  <!-- Add Customer Backdrop -->
+  <div class="preorder-cust-popup-backdrop" *ngIf="showAddCustomerModal" (click)="closeAddCustomerModal()"></div>
+
+</div>

@@ -1,0 +1,79 @@
+<div class="kg-weight-modal-overlay"
+     [class.kg-weight-modal-overlay--contained]="contained"
+     *ngIf="isOpen"
+     (click)="close()">
+  <div class="kg-weight-modal" (click)="$event.stopPropagation()">
+
+    <!-- HEADER -->
+    <div class="kg-weight-modal__header">
+      <div class="d-flex align-items-center gap-2 overflow-hidden">
+        <span class="kg-header-icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+        </span>
+        <span class="kg-weight-modal__title">{{ titlePrefix }} {{ productName }}</span>
+      </div>
+      <button type="button" class="kg-weight-modal__close-btn" (click)="close()" title="Close (Esc)">✕</button>
+    </div>
+
+    <!-- BODY -->
+    <div class="kg-weight-modal__body">
+
+      <!-- 1. DISPLAY SCREEN -->
+      <div class="kg-display-card">
+        <div class="kg-display-val-row">
+          <span class="kg-display-num">{{ enteredValue || '0' }}</span>
+          <span class="kg-display-unit-badge" (click)="toggleUnit()" title="Click to toggle G / KG">
+            {{ activeUnit }}
+          </span>
+        </div>
+      </div>
+
+      <!-- 2. PRESET GRAMS & KG GRID (3x3) -->
+      <div class="kg-presets-grid">
+        <button type="button" class="kg-preset-btn"
+          *ngFor="let preset of presets; let i = index"
+          [class.is-active]="selectedPresetIndex === i"
+          (click)="selectPreset(i)">
+          {{ preset.label }}
+        </button>
+      </div>
+
+      <!-- 3. NUMPAD & ACTION BUTTONS GRID -->
+      <div class="kg-numpad-grid">
+        <div class="kg-numpad-digits">
+          <button type="button" class="kg-num-btn" (click)="onNumberInput('7')">7</button>
+          <button type="button" class="kg-num-btn" (click)="onNumberInput('8')">8</button>
+          <button type="button" class="kg-num-btn" (click)="onNumberInput('9')">9</button>
+
+          <button type="button" class="kg-num-btn" (click)="onNumberInput('4')">4</button>
+          <button type="button" class="kg-num-btn" (click)="onNumberInput('5')">5</button>
+          <button type="button" class="kg-num-btn" (click)="onNumberInput('6')">6</button>
+
+          <button type="button" class="kg-num-btn" (click)="onNumberInput('1')">1</button>
+          <button type="button" class="kg-num-btn" (click)="onNumberInput('2')">2</button>
+          <button type="button" class="kg-num-btn" (click)="onNumberInput('3')">3</button>
+
+          <button type="button" class="kg-num-btn" (click)="onNumberInput('00')">00</button>
+          <button type="button" class="kg-num-btn" (click)="onNumberInput('0')">0</button>
+          <button type="button" class="kg-num-btn" (click)="onNumberInput('.')" title="Decimal point (e.g. 4.5 or 0.250)">.</button>
+        </div>
+
+        <div class="kg-numpad-actions">
+          <button type="button" class="kg-action-btn kg-action-btn--clear" (click)="onClear()" title="Clear (Del key)">
+            <span class="kg-action-title">C</span>
+            <span class="kg-action-sub">(Del)</span>
+          </button>
+          <button type="button" class="kg-action-btn kg-action-btn--enter" (click)="confirm()" title="Confirm (Enter key)">
+            <span class="kg-action-title">Enter</span>
+            <span class="kg-action-sub">(↵)</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -1,0 +1,76 @@
+<div class="container-fluid px-4 py-3">
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Stock Adjustment & Audit">
+      <button actions class="btn btn-primary d-flex align-items-center gap-2" (click)="openAddModal()"
+        style="font-size: 13px; padding: 6px 14px; font-weight: 500;">
+        <span>+</span> New Audit Adjustment
+      </button>
+    </app-common-page-header>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table [data]="adjustmentLogs" [columns]="columns" [loading]="loading" [variantPilot]="true">
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- ===== ADD ADJUSTMENT MODAL ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showModal">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">Physical Stock Count Adjustment</h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label font-weight-500 text-secondary">
+                Raw Material Item <span class="text-danger">*</span>
+              </label>
+              <select class="form-select" [(ngModel)]="newAdjustment.Item_Code" (change)="onItemChange()">
+                <option value="" disabled>Choose Item</option>
+                <option *ngFor="let m of rawMaterials" [value]="m.Item_Code">
+                  {{ m.Item_Name }} ({{ m.UOM_Name || m.UOM_Code }})
+                </option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label font-weight-500 text-secondary">
+                Actual Physical Count in Hand <span class="text-danger">*</span>
+              </label>
+              <div class="input-group">
+                <input type="number" class="form-control font-mono-data text-end" min="0" step="any"
+                  placeholder="0.00" [(ngModel)]="newAdjustment.Physical_Qty" />
+                <span class="input-group-text bg-light text-secondary">{{ selectedItemUom || 'Units' }}</span>
+              </div>
+              <div class="text-muted small mt-1">
+                The system will calculate the difference from current balance and auto-adjust the ledger.
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label font-weight-500 text-secondary">
+                Adjustment Reason <span class="text-danger">*</span>
+              </label>
+              <input type="text" class="form-control" placeholder="e.g. Month-End Physical Count / Discrepancy" [(ngModel)]="newAdjustment.Reason" />
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-primary" (click)="saveAdjustment()" [disabled]="saving">
+            {{ saving ? 'Saving...' : 'Apply Adjustment' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showModal"></div>
+</div>

@@ -1,0 +1,101 @@
+<!--
+  Print & Receipt Settings page commented out as requested.
+  (Original template preserved below in disabled state)
+<div class="hub-page">
+  <div class="hub-header-bar mb-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-6 col-12 d-flex align-items-center gap-2">
+        <button class="settings-back-btn" routerLink="/settings" title="Back to Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <div>
+          <h4 class="mb-0 text-dark font-weight-700" style="font-family: 'Urbanist', sans-serif; letter-spacing: -0.01em; font-size: 1.15rem;">Print & Receipt Settings</h4>
+        </div>
+        <div class="badge-branch-pill d-none d-sm-flex align-items-center px-2 py-0.5 rounded text-secondary" style="font-size: 11px; background: var(--bg-primary); border: 1px solid var(--border-color);">
+          <span>Branch: <strong>{{ branchName }}</strong> ({{ branchCode }})</span>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-12">
+        <div class="d-flex align-items-center justify-content-md-end gap-2">
+          <div class="search-box-wrapper flex-grow-1" style="max-width: 340px;">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-white border-end-0 text-secondary" style="border-color: var(--border-color);">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </span>
+              <input
+                type="text"
+                class="form-control border-start-0"
+                placeholder="Search print modules..."
+                [(ngModel)]="searchQuery"
+                aria-label="Search print settings"
+              />
+              <button *ngIf="searchQuery" class="btn btn-sm btn-light border" (click)="searchQuery = ''" title="Clear search">
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <div class="badge-count-pill d-none d-sm-flex align-items-center gap-1 px-2.5 py-1 rounded">
+            <span class="text-secondary font-weight-600" style="font-size: 11.5px;">Modules:</span>
+            <strong class="text-primary font-mono-data" style="font-size: 12px;">{{ totalModulesCount }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hub-grid">
+    <div *ngFor="let sec of visibleSections" class="category-card" [style.--accent]="sec.color">
+      <div class="card-header-block">
+        <div class="icon-circle" [style.background]="sec.gradient">
+          <span [innerHTML]="sec.headerIcon"></span>
+        </div>
+        <div class="header-text">
+          <h2 class="category-title mb-0">{{ sec.title }}</h2>
+        </div>
+      </div>
+      <div class="card-divider"></div>
+      <div class="items-list">
+        <div
+          *ngFor="let item of sec.items"
+          class="master-item"
+          (click)="navigateTo(item.url)"
+          [title]="'Click to open ' + item.name"
+        >
+          <div class="item-left">
+            <div class="item-icon" [style.background]="getLightColor(item.color)">
+              <span [innerHTML]="item.icon"></span>
+            </div>
+            <span class="item-name">{{ item.name }}</span>
+          </div>
+          <div class="item-right">
+            <svg class="chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="visibleSections.length === 0" class="text-center py-5">
+    <div class="p-4 rounded-3 d-inline-block bg-white border" style="border-color: var(--border-color) !important;">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" class="mb-2">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <h6 class="text-dark font-weight-700 mb-1">No modules found</h6>
+      <p class="text-secondary small mb-3">No print setting module matches "<strong>{{ searchQuery }}</strong>"</p>
+      <button class="btn btn-sm btn-primary" (click)="searchQuery = ''">Clear Search</button>
+    </div>
+  </div>
+</div>
+-->

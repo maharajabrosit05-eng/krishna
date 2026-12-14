@@ -1,0 +1,86 @@
+<div class="container-fluid px-4 py-3">
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Production Batch Entry (Kitchen Prep)">
+      <button actions class="btn btn-primary d-flex align-items-center gap-2" (click)="openAddModal()"
+        style="font-size: 13px; padding: 6px 14px; font-weight: 500;">
+        <span>+</span> Record Kitchen Batch
+      </button>
+    </app-common-page-header>
+
+    <!-- Info Banner -->
+    <div class="card-body bg-light border-bottom py-2 px-3">
+      <div class="d-flex align-items-center gap-2 text-secondary small">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        <span>
+          When the kitchen prepares bulk batches (e.g. 50 Tea, 100 Samosa, 10 Kg Biryani), recording here automatically deducts all raw materials based on the Recipe BOM.
+        </span>
+      </div>
+    </div>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table [data]="productionLogs" [columns]="columns" [loading]="loading" [variantPilot]="true">
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- ===== ADD PRODUCTION MODAL ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showModal">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">Record Kitchen Batch Production</h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label font-weight-500 text-secondary">
+                Finished Menu Dish <span class="text-danger">*</span>
+              </label>
+              <select class="form-select" [(ngModel)]="newProduction.Product_Code">
+                <option value="" disabled>Select Recipe Product</option>
+                <option *ngFor="let r of recipeDishes" [value]="r.Product_Code">
+                  {{ r.Product_Name }} ({{ r.Ingredient_Count }} Ingredients | Cost: ₹{{ r.Total_Recipe_Cost }})
+                </option>
+              </select>
+              <div class="text-muted small mt-1" *ngIf="recipeDishes.length === 0">
+                ⚠️ No recipe BOMs configured yet. Please configure recipes in the Recipe module first.
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label font-weight-500 text-secondary">
+                Batch Quantity Produced <span class="text-danger">*</span>
+              </label>
+              <input type="number" class="form-control font-mono-data text-end" min="1" step="1"
+                placeholder="e.g. 50" [(ngModel)]="newProduction.Produced_Qty" />
+              <div class="text-muted small mt-1">Units/Portions cooked in this batch.</div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label font-weight-500 text-secondary">Remarks / Chef Name</label>
+              <input type="text" class="form-control" placeholder="e.g. Morning Batch / Chef Kumar" [(ngModel)]="newProduction.Remarks" />
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-primary" (click)="saveProduction()" [disabled]="saving || recipeDishes.length === 0">
+            {{ saving ? 'Processing...' : 'Produce & Deduct Stock' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showModal"></div>
+</div>

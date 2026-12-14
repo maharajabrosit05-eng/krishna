@@ -1,0 +1,282 @@
+// ── Reports Settings Page Styles ────────────────────────────────────────
+
+.rpt-config-page {
+  min-height: 100%;
+  font-family: 'Sora', sans-serif !important;
+}
+
+// ── Outer Card ──────────────────────────────────────────────────────────
+.rpt-card {
+  background: var(--bg-secondary, #ffffff) !important;
+  border: 1.5px solid var(--border-color, #cbd5e1) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  /* Ultimate 4-sided 3D floating shadow */
+  box-shadow: 
+    0 25px 50px rgba(0, 0, 0, 0.28), 
+    0 10px 25px rgba(0, 0, 0, 0.20), 
+    0 0 4px rgba(0, 0, 0, 0.35) !important;
+}
+
+// ── Page Header ─────────────────────────────────────────────────────────
+.rpt-header {
+  background: var(--bg-header, #ffffff) !important;
+  border-bottom: 1px solid var(--border-color, #e2e8f0) !important;
+}
+
+.rpt-back-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px !important;
+  border: 1.5px solid var(--border-color, #cbd5e1) !important;
+  background: var(--bg-secondary, #f8fafc) !important;
+  color: var(--text-primary, #1e293b) !important;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: var(--accent-color, #e11d48) !important;
+    border-color: var(--accent-color, #e11d48) !important;
+    color: #ffffff !important;
+    transform: translateX(-1px);
+  }
+}
+
+.rpt-page-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary, #1e293b) !important;
+  letter-spacing: -0.3px;
+}
+
+.rpt-page-subtitle {
+  font-size: 12px;
+  color: var(--text-secondary, #64748b) !important;
+  font-weight: 400;
+}
+
+.rpt-save-btn {
+  min-height: 40px;
+  padding: 0 20px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 8px !important;
+  background: linear-gradient(135deg, #f43f5e, #be123c) !important;
+  border: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.25) !important;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(244, 63, 94, 0.35) !important;
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+// ── Page Body ───────────────────────────────────────────────────────────
+.rpt-body {
+  background: var(--bg-primary, #f1f5f9) !important;
+}
+
+// ── Section Card ────────────────────────────────────────────────────────
+.rpt-section-card {
+  background: var(--bg-secondary, #ffffff) !important;
+  border: 1.5px solid var(--border-color, #cbd5e1) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  /* Ultimate 4-sided 3D floating shadow */
+  box-shadow: 
+    0 25px 50px rgba(0, 0, 0, 0.28), 
+    0 10px 25px rgba(0, 0, 0, 0.20), 
+    0 0 4px rgba(0, 0, 0, 0.35) !important;
+  transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  &:hover {
+    transform: translateY(-3px) scale(1.002);
+    box-shadow: 
+      0 30px 55px rgba(0, 0, 0, 0.30), 
+      0 12px 22px rgba(0, 0, 0, 0.22), 
+      0 0 4px rgba(0, 0, 0, 0.35) !important;
+  }
+}
+
+// ── Section Header ──────────────────────────────────────────────────────
+.rpt-section-header {
+  padding: 14px 20px !important;
+  background: var(--bg-secondary, #f8fafc) !important;
+  border-bottom: 1px solid var(--border-color, #e9eef5) !important;
+}
+
+.rpt-section-icon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+
+  &.eod-icon {
+    background: linear-gradient(135deg, #f43f5e, #be123c);
+    box-shadow: 0 3px 8px rgba(244, 63, 94, 0.25);
+  }
+
+  &.dashboard-icon {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    box-shadow: 0 3px 8px rgba(37, 99, 235, 0.25);
+  }
+}
+
+.rpt-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary, #1e293b) !important;
+  letter-spacing: -0.2px;
+}
+
+.rpt-section-desc {
+  font-size: 11.5px;
+  color: var(--text-secondary, #64748b) !important;
+  font-weight: 400;
+}
+
+// ── Section Body ────────────────────────────────────────────────────────
+.rpt-section-body {
+  padding: 20px !important;
+}
+
+// ── Toggle Row ──────────────────────────────────────────────────────────
+.rpt-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--bg-primary, #f8fafc);
+  border: 1px solid var(--border-color, #e9eef5);
+  gap: 12px;
+  transition: all 0.2s ease;
+  /* Premium 4-sided shadow */
+  box-shadow: 
+    0 10px 20px rgba(0, 0, 0, 0.08), 
+    0 4px 8px rgba(0, 0, 0, 0.06), 
+    0 0 2px rgba(0, 0, 0, 0.1) !important;
+
+  &:hover {
+    border-color: var(--accent-color, #f43f5e);
+    transform: translateY(-1.5px);
+    box-shadow: 
+      0 12px 24px rgba(0, 0, 0, 0.12), 
+      0 6px 12px rgba(0, 0, 0, 0.08), 
+      0 0 2px rgba(0, 0, 0, 0.1) !important;
+  }
+}
+
+.rpt-toggle {
+  width: 44px !important;
+  height: 24px !important;
+  cursor: pointer;
+  background-color: #cbd5e1 !important;
+
+  &:checked {
+    background-color: var(--accent-color, #f43f5e) !important;
+    border-color: var(--accent-color, #f43f5e) !important;
+  }
+
+  &:focus {
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.15) !important;
+    outline: none;
+  }
+}
+
+// ── Checkboxes ──────────────────────────────────────────────────────────
+.rpt-checkbox {
+  width: 18px !important;
+  height: 18px !important;
+  cursor: pointer;
+  border: 1.5px solid var(--border-color, #cbd5e1) !important;
+  border-radius: 4px !important;
+
+  &:checked {
+    background-color: var(--accent-color, #f43f5e) !important;
+    border-color: var(--accent-color, #f43f5e) !important;
+  }
+
+  &:focus {
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.12) !important;
+  }
+}
+
+// ── Field Labels ────────────────────────────────────────────────────────
+.rpt-field-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary, #1e293b) !important;
+}
+
+.rpt-field-desc {
+  font-size: 11.5px;
+  color: var(--text-secondary, #64748b) !important;
+  font-weight: 400;
+}
+
+// ── Input Styles ────────────────────────────────────────────────────────
+.rpt-input {
+  min-height: 42px !important;
+  font-size: 13.5px !important;
+  color: var(--text-primary, #1e293b) !important;
+  background: var(--bg-secondary, #ffffff) !important;
+  border: 1.5px solid var(--border-color, #cbd5e1) !important;
+  border-radius: 7px !important;
+  transition: all 0.2s ease;
+  /* Premium 4-sided shadow */
+  box-shadow: 
+    0 10px 20px rgba(0, 0, 0, 0.08), 
+    0 4px 8px rgba(0, 0, 0, 0.06), 
+    0 0 2px rgba(0, 0, 0, 0.1) !important;
+
+  &:focus {
+    border-color: #f43f5e !important;
+    box-shadow: 
+      0 12px 24px rgba(244, 63, 94, 0.15), 
+      0 6px 12px rgba(244, 63, 94, 0.1), 
+      0 0 2px rgba(244, 63, 94, 0.2) !important;
+    outline: none;
+    transform: translateY(-1px);
+  }
+}
+
+.rpt-input-addon {
+  background: var(--bg-primary, #f1f5f9) !important;
+  border: 1.5px solid var(--border-color, #cbd5e1) !important;
+  color: var(--text-secondary, #64748b) !important;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+// ── Responsive Tweaks ────────────────────────────────────────────────────
+@media (max-width: 575.98px) {
+  .rpt-section-body {
+    padding: 14px !important;
+  }
+
+  .rpt-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .rpt-save-btn {
+    width: 100%;
+  }
+}

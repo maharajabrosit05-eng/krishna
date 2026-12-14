@@ -1,0 +1,1204 @@
+<div class="product-page-container w-100 h-100 p-0 d-flex flex-column flex-grow-1 overflow-hidden" style="min-height: 0;">
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       1. MOBILE VIEW (< 768px): MATCHES USER'S IMAGE 1 (390 x 844) EXACTLY
+       - Card list layout replacing table
+       - Compact mobile app header with back, title, search and filter toggle
+       - Horizontally scrollable chip filter row (Active, Deactive, Branch, Cat)
+       - 44x44px touch targets on all interactive elements
+       - Bottom-right Floating Action Button (+ Add)
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="mobile-products-view d-flex d-md-none flex-column flex-grow-1 overflow-hidden" *ngIf="!isBulkEditMode">
+    
+    <!-- Mobile App Header Bar -->
+    <header class="mobile-app-header d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+      <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+        <button type="button" class="btn-touch-icon back-arrow-btn flex-shrink-0" (click)="goBack()" aria-label="Go Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <h1 class="m-0 mobile-header-title text-truncate">Products and items</h1>
+      </div>
+
+      <div class="d-flex align-items-center gap-1 flex-shrink-0">
+        <!-- Search icon toggle -->
+        <button type="button" class="btn-touch-icon" (click)="toggleMobileSearch()" aria-label="Search">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </button>
+        <!-- Filter sliders toggle -->
+        <button type="button" class="btn-touch-icon" (click)="toggleCategoryDropdown($event)" aria-label="Filters">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+            <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+            <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Expandable Search Bar on Mobile -->
+    <div class="mobile-search-bar px-3 py-2 border-bottom" *ngIf="isMobileSearchOpen">
+      <div class="mobile-search-input-wrap d-flex align-items-center">
+        <svg class="search-icon me-2 text-secondary" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input
+          type="text"
+          class="mobile-search-input flex-grow-1"
+          placeholder="Search by name, code, barcode..."
+          [(ngModel)]="searchQuery"
+          (ngModelChange)="onSearchChange($event)"
+          aria-label="Search products"
+        />
+        <button *ngIf="searchQuery" type="button" class="btn-clear text-secondary" (click)="searchQuery = ''; onSearchChange('')">✕</button>
+      </div>
+    </div>
+
+    <!-- Horizontally Scrollable Filter Chips Row (Image 1) -->
+    <div class="mobile-filter-chips-row d-flex align-items-center gap-2 px-3 py-2 border-bottom">
+      <button
+        type="button"
+        class="filter-chip"
+        [class.chip-active]="statusFilter === 'active'"
+        (click)="statusFilter = 'active'; onStatusFilterChange()"
+      >
+        Active
+      </button>
+      <button
+        type="button"
+        class="filter-chip"
+        [class.chip-active]="statusFilter === 'deactive'"
+        (click)="statusFilter = 'deactive'; onStatusFilterChange()"
+      >
+        Deactive
+      </button>
+
+      <!-- All Branches Chip Dropdown -->
+      <div class="dropdown-chip-wrapper" (click)="$event.stopPropagation()">
+        <button type="button" class="filter-chip chip-dropdown d-flex align-items-center gap-1.5" (click)="toggleBranchDropdown($event)">
+          <span>{{ selectedBranchFilter ? selectedBranchLabel : 'All branches' }}</span>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <div class="searchable-dropdown-menu shadow" *ngIf="isBranchDropdownOpen" (click)="$event.stopPropagation()">
+          <div class="dropdown-search-wrap">
+            <svg class="dropdown-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+              type="text"
+              class="dropdown-search-input"
+              placeholder="Search branches..."
+              [ngModel]="branchSearchQuery"
+              (ngModelChange)="onBranchSearchChange($event)"
+              (keydown)="onBranchKeydown($event)"
+            />
+          </div>
+          <div class="dropdown-options-list">
+            <div
+              *ngFor="let opt of branchOptions; let idx = index"
+              class="dropdown-option"
+              [class.selected]="selectedBranchFilter === opt.code"
+              (click)="selectBranch(opt.code)"
+            >
+              {{ opt.label }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- All Categories Chip Dropdown -->
+      <div class="dropdown-chip-wrapper" (click)="$event.stopPropagation()">
+        <button type="button" class="filter-chip chip-dropdown d-flex align-items-center gap-1.5" (click)="toggleCategoryDropdown($event)">
+          <span>{{ selectedCategoryFilter ? selectedCategoryLabel : 'All cat.' }}</span>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <div class="searchable-dropdown-menu shadow" *ngIf="isCategoryDropdownOpen" (click)="$event.stopPropagation()">
+          <div class="dropdown-search-wrap">
+            <svg class="dropdown-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+              type="text"
+              class="dropdown-search-input"
+              placeholder="Search categories..."
+              [ngModel]="categorySearchQuery"
+              (ngModelChange)="onCategorySearchChange($event)"
+              (keydown)="onCategoryKeydown($event)"
+            />
+          </div>
+          <div class="dropdown-options-list">
+            <div
+              *ngFor="let opt of categoryOptions; let idx = index"
+              class="dropdown-option"
+              [class.selected]="selectedCategoryFilter === opt.code"
+              (click)="selectCategory(opt.code)"
+            >
+              {{ opt.label }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Backdrop (Closes dropdown when tapping outside) -->
+    <div class="mobile-dropdown-backdrop" *ngIf="isBranchDropdownOpen || isCategoryDropdownOpen" (click)="closeDropdowns()"></div>
+
+    <!-- Mobile Product Cards List Container -->
+    <div class="mobile-cards-scroll-container flex-grow-1 px-3 pt-2.5 pb-5 overflow-y-auto">
+      <div class="product-mobile-card mb-3 rounded-3" *ngFor="let p of products" (click)="openEditModal(p)">
+        <!-- Top Line: Product Name on Left, Price on Right -->
+        <div class="card-top-row d-flex align-items-center justify-content-between">
+          <span class="product-card-name text-truncate">{{ p.Product_Name }}</span>
+          <span class="product-card-price ms-2 font-weight-700">Rs. {{ p.Selling_Price | number:'1.0-2' }}</span>
+        </div>
+
+        <!-- Middle Line: Barcode · Category · Unit -->
+        <div class="card-mid-row text-secondary">
+          <span>Barcode: {{ p.Barcode || '-' }}</span>
+          <span class="sep mx-1">·</span>
+          <span>{{ getCategoryName(p.Category_Code) }}</span>
+          <span class="sep mx-1">·</span>
+          <span>{{ getUomName(p.UOM_Code) }}</span>
+        </div>
+
+        <!-- Bottom Line: Status Badge on Left, Edit & Delete Touch Icons on Right -->
+        <div class="card-bottom-row d-flex align-items-center justify-content-between">
+          <span class="status-badge-mobile" [class.status-active]="isActive(p)" [class.status-deactive]="!isActive(p)">
+            {{ isActive(p) ? 'ACTIVE' : 'DEACTIVE' }}
+          </span>
+
+          <div class="card-touch-actions d-flex align-items-center gap-1.5" (click)="$event.stopPropagation()">
+            <!-- Edit Icon Touch Target -->
+            <button type="button" class="btn-touch-action" (click)="openEditModal(p)" aria-label="Edit product">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+            </button>
+            <!-- Delete Icon Touch Target -->
+            <button type="button" class="btn-touch-action delete-action" (click)="openDeleteModal(p)" aria-label="Delete product">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="products.length === 0 && !loading" class="text-center py-5 text-secondary">
+        <p class="mb-0">No products found matching your filters.</p>
+      </div>
+    </div>
+
+    <!-- Floating Action Button (+ Add) (Image 1 Bottom Right) -->
+    <button type="button" class="mobile-fab-btn d-flex align-items-center gap-1.5 shadow" (click)="openAddModal()" aria-label="Add Product">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      <span>Add</span>
+    </button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       2. TABLET & DESKTOP VIEW (≥ 768px): MATCHES USER'S IMAGE 2 AND DESKTOP
+       - Tablet (768px - 1023px): 6 Core Columns, 2-row toolbar, "•••" actions dropdown
+       - Desktop (≥ 1024px): Full table with sticky header, max-width 1600px container
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="card border rounded-2 flex-grow-1 d-none d-md-flex flex-column m-0 overflow-hidden" style="min-height: 0;">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header *ngIf="!isBulkEditMode" title="Products and items"></app-common-page-header>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0 flex-grow-1 d-flex flex-column overflow-hidden" style="min-height: 0;" *ngIf="!isBulkEditMode">
+      <app-data-table class="w-100 h-100 d-flex flex-column flex-grow-1 overflow-hidden" style="min-height: 0;" [data]="products" [columns]="columns" [loading]="loading" [variantPilot]="true"
+        searchPlaceholder="Search by name, code, barcode..."
+        actionPosition="end"
+        [customTemplates]="{
+          Product_Name: productNameTpl,
+          Barcode: itemNoTpl,
+          Selling_Price: salePriceTpl,
+          MRP_Price: mrpTpl,
+          Cost_Price: costPriceTpl,
+          Takeaway_Price: takeawayPriceTpl,
+          Swiggy_Price: swiggyPriceTpl,
+          Zomato_Price: zomatoPriceTpl,
+          Is_Taxable: taxableTpl,
+          Tax_Inclusive: taxInclusiveTpl,
+          Is_Stock_Item: stockItemTpl,
+          Is_Open_Price: openPriceTpl,
+          Image_Url: imageUrlTpl
+        }"
+        (edit)="openEditModal($event)" (delete)="openDeleteModal($event)">
+        
+        <!-- Filters Group: Searchable Branch & Category Dropdowns (matches reference image de24c5b4) -->
+        <div search-suffix class="table-filter-group d-flex align-items-center gap-2">
+          <!-- Searchable Branch Filter Dropdown with Keyboard Nav & Auto-focus -->
+          <div class="searchable-dropdown" (click)="$event.stopPropagation()">
+            <button type="button" class="searchable-dropdown-trigger" (click)="toggleBranchDropdown($event)" title="Filter by Branch">
+              <svg class="trigger-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+              </svg>
+              <span class="trigger-label">{{ selectedBranchLabel }}</span>
+              <svg class="trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+
+            <div class="searchable-dropdown-menu shadow" *ngIf="isBranchDropdownOpen" (click)="$event.stopPropagation()">
+              <div class="dropdown-search-wrap">
+                <svg class="dropdown-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input
+                  type="text"
+                  #branchSearchInput
+                  class="dropdown-search-input"
+                  placeholder="Search branches..."
+                  [ngModel]="branchSearchQuery"
+                  (ngModelChange)="onBranchSearchChange($event)"
+                  (keydown)="onBranchKeydown($event)"
+                />
+              </div>
+              <div class="dropdown-options-list">
+                <div
+                  *ngFor="let opt of branchOptions; let idx = index"
+                  [id]="'br_opt_' + idx"
+                  class="dropdown-option"
+                  [class.selected]="selectedBranchFilter === opt.code"
+                  [class.highlighted]="highlightedBranchIndex === idx"
+                  (mouseenter)="highlightedBranchIndex = idx"
+                  (click)="selectBranch(opt.code)"
+                >
+                  {{ opt.label }}
+                </div>
+                <div class="dropdown-no-results" *ngIf="branchOptions.length <= 1 && branchSearchQuery">
+                  No branches found
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Searchable Category Filter Dropdown with Keyboard Nav & Auto-focus -->
+          <div class="searchable-dropdown" (click)="$event.stopPropagation()">
+            <button type="button" class="searchable-dropdown-trigger" (click)="toggleCategoryDropdown($event)" title="Filter by Category">
+              <svg class="trigger-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+              </svg>
+              <span class="trigger-label">{{ selectedCategoryLabel }}</span>
+              <svg class="trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+
+            <div class="searchable-dropdown-menu shadow" *ngIf="isCategoryDropdownOpen" (click)="$event.stopPropagation()">
+              <div class="dropdown-search-wrap">
+                <svg class="dropdown-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input
+                  type="text"
+                  #categorySearchInput
+                  class="dropdown-search-input"
+                  placeholder="Search categories..."
+                  [ngModel]="categorySearchQuery"
+                  (ngModelChange)="onCategorySearchChange($event)"
+                  (keydown)="onCategoryKeydown($event)"
+                />
+              </div>
+              <div class="dropdown-options-list">
+                <div
+                  *ngFor="let opt of categoryOptions; let idx = index"
+                  [id]="'cat_opt_' + idx"
+                  class="dropdown-option"
+                  [class.selected]="selectedCategoryFilter === opt.code"
+                  [class.highlighted]="highlightedCategoryIndex === idx"
+                  (mouseenter)="highlightedCategoryIndex = idx"
+                  (click)="selectCategory(opt.code)"
+                >
+                  {{ opt.label }}
+                </div>
+                <div class="dropdown-no-results" *ngIf="categoryOptions.length <= 1 && categorySearchQuery">
+                  No categories found
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons in table controls section -->
+        <div header-actions class="product-header-actions d-flex align-items-center gap-2 flex-wrap">
+          <!-- Primary Add Product Button (Always Prominent) -->
+          <button class="btn btn-sm btn-primary btn-add-product d-flex align-items-center gap-1.5" (click)="openAddModal()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Add product</span>
+          </button>
+
+          <!-- Tablet "••• Import / Export / Edit" Dropdown (matches Image 2) -->
+          <div class="dropdown more-actions-dropdown d-none d-md-inline-block d-lg-none" (click)="$event.stopPropagation()">
+            <button type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1.5" (click)="toggleTabletMoreActions($event)" style="font-size: 12px; height: 32px; border-radius: 6px;">
+              <span>••• Import / Export / Edit</span>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="dropdown-menu shadow show py-1" *ngIf="isTabletMoreActionsOpen" style="position: absolute; z-index: 1050; font-size: 12.5px; background: var(--bg-secondary, #ffffff); border: 1px solid var(--border-color, #cbd5e1); border-radius: 6px;">
+              <button type="button" class="dropdown-item py-1.5 px-3 d-flex align-items-center gap-2" (click)="openBulkImportModal(); isTabletMoreActionsOpen = false;">
+                <span>Bulk Import</span>
+              </button>
+              <button type="button" class="dropdown-item py-1.5 px-3 d-flex align-items-center gap-2" (click)="openExportModal(); isTabletMoreActionsOpen = false;">
+                <span>Export</span>
+              </button>
+              <button type="button" class="dropdown-item py-1.5 px-3 d-flex align-items-center gap-2" (click)="openBulkEditModal(); isTabletMoreActionsOpen = false;">
+                <span>Bulk Edit</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Desktop Individual Action Buttons (Hidden on Tablet, visible on Desktop) -->
+          <div class="product-secondary-actions d-none d-lg-flex align-items-center gap-1.5">
+            <!-- Bulk Import Button -->
+            <button type="button" class="btn btn-sm btn-outline-secondary action-btn-compact d-flex align-items-center gap-1.5" (click)="openBulkImportModal()" title="Bulk Excel / CSV Import">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Bulk Import</span>
+            </button>
+
+            <!-- Export Button -->
+            <button type="button" class="btn btn-sm btn-outline-secondary action-btn-compact d-flex align-items-center gap-1.5" (click)="openExportModal()" title="Export products as Excel or PDF">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export</span>
+            </button>
+
+            <!-- Bulk Edit Button -->
+            <button type="button" class="btn btn-sm btn-outline-secondary action-btn-compact d-flex align-items-center gap-1.5" (click)="openBulkEditModal()" title="Bulk Rate/Field Edit">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              <span>Bulk Edit</span>
+            </button>
+          </div>
+
+          <!-- Columns Customization Dropdown (Always Available on Tablet & Desktop) -->
+          <div class="searchable-dropdown columns-dropdown" (click)="$event.stopPropagation()">
+            <button type="button" class="searchable-dropdown-trigger action-btn-compact" (click)="toggleColumnsDropdown($event)" title="Customize visible table columns">
+              <svg class="trigger-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>
+              </svg>
+              <span class="trigger-label">Columns</span>
+              <span class="badge bg-primary text-white" *ngIf="activeOptionalColumnsCount > 0" style="font-size: 10px; padding: 1.5px 5px; border-radius: 8px; font-weight: 500;">
+                +{{ activeOptionalColumnsCount }}
+              </span>
+              <svg class="trigger-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+
+            <!-- Columns Dropdown Menu -->
+            <div class="searchable-dropdown-menu columns-dropdown-menu shadow" *ngIf="isColumnsDropdownOpen" (click)="$event.stopPropagation()">
+              <div class="columns-menu-header d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom">
+                <span class="columns-title">Columns ({{ activeOptionalColumnsCount }}/{{ optionalColumnsDef.length }})</span>
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="btn-link-action text-primary" (click)="selectAllOptionalColumns()">Select All</button>
+                  <span class="action-divider text-muted">•</span>
+                  <button type="button" class="btn-link-action text-secondary" (click)="resetColumnsToDefault()">Reset</button>
+                </div>
+              </div>
+
+              <div class="dropdown-search-wrap">
+                <svg class="dropdown-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input
+                  type="text"
+                  class="dropdown-search-input"
+                  placeholder="Search columns..."
+                  [(ngModel)]="columnsSearchQuery"
+                />
+              </div>
+
+              <div class="dropdown-options-list" style="max-height: 280px;">
+                <div
+                  *ngFor="let opt of filteredOptionalColumns"
+                  class="dropdown-option columns-option"
+                  [class.selected]="isOptionalColumnActive(opt.key)"
+                  (click)="toggleOptionalColumn(opt.key)"
+                >
+                  <span class="column-name-text">{{ opt.label }}</span>
+                  <input
+                    type="checkbox"
+                    class="form-check-input m-0 column-checkbox"
+                    [checked]="isOptionalColumnActive(opt.key)"
+                    (click)="$event.stopPropagation(); toggleOptionalColumn(opt.key)"
+                  />
+                </div>
+                <div class="dropdown-no-results" *ngIf="filteredOptionalColumns.length === 0">
+                  No columns found
+                </div>
+              </div>
+
+              <div class="columns-menu-footer pt-2 mt-2 border-top d-flex align-items-center justify-content-between">
+                <span class="footer-note">Auto-saved to device</span>
+                <button type="button" class="btn btn-sm btn-primary done-btn" (click)="isColumnsDropdownOpen = false">Done</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </app-data-table>
+
+      <!-- Tablet Bottom Helper Note (Image 2) -->
+      <div class="tablet-helper-note py-2 px-3 border-top text-secondary d-none d-md-block d-lg-none bg-light" style="font-size: 12px; font-weight: 500;">
+        Unit, MRP, Actions hidden. Row tap opens edit and delete.
+      </div>
+
+      <!-- Custom Table Column Templates -->
+      <ng-template #productNameTpl let-row>
+        <span class="text-dark fw-medium" style="font-size: 12.5px;">{{ row.Product_Name }}</span>
+      </ng-template>
+
+      <ng-template #itemNoTpl let-row>
+        <span class="font-mono-data text-dark" style="font-size: 12px;">{{ row.Barcode || '-' }}</span>
+      </ng-template>
+
+      <ng-template #salePriceTpl let-row>
+        <span class="font-mono-data fw-semibold text-dark" style="font-size: 12px;">Rs. {{ row.Selling_Price | number:'1.0-2' }}</span>
+      </ng-template>
+
+      <ng-template #mrpTpl let-row>
+        <span class="font-mono-data text-secondary" style="font-size: 12px;">Rs. {{ row.MRP_Price | number:'1.0-2' }}</span>
+      </ng-template>
+
+      <!-- Optional Column Templates -->
+      <ng-template #costPriceTpl let-row>
+        <span class="font-mono-data text-dark" style="font-size: 12px;">
+          {{ (row.Cost_Price !== null && row.Cost_Price !== undefined && row.Cost_Price !== '') ? ('Rs. ' + (row.Cost_Price | number:'1.0-2')) : '—' }}
+        </span>
+      </ng-template>
+
+      <ng-template #takeawayPriceTpl let-row>
+        <span class="font-mono-data fw-medium text-dark" style="font-size: 12px;">
+          {{ (row.Takeaway_Price !== null && row.Takeaway_Price !== undefined && row.Takeaway_Price !== '') ? ('Rs. ' + (row.Takeaway_Price | number:'1.0-2')) : '—' }}
+        </span>
+      </ng-template>
+
+      <ng-template #swiggyPriceTpl let-row>
+        <span class="font-mono-data fw-medium" style="font-size: 12px; color: #ea580c;">
+          {{ (row.Swiggy_Price !== null && row.Swiggy_Price !== undefined && row.Swiggy_Price !== '') ? ('Rs. ' + (row.Swiggy_Price | number:'1.0-2')) : '—' }}
+        </span>
+      </ng-template>
+
+      <ng-template #zomatoPriceTpl let-row>
+        <span class="font-mono-data fw-medium" style="font-size: 12px; color: #dc2626;">
+          {{ (row.Zomato_Price !== null && row.Zomato_Price !== undefined && row.Zomato_Price !== '') ? ('Rs. ' + (row.Zomato_Price | number:'1.0-2')) : '—' }}
+        </span>
+      </ng-template>
+
+      <ng-template #taxableTpl let-row>
+        <span class="badge" [ngClass]="row.Is_Taxable === 'Y' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-light text-secondary border'" style="font-size: 11px; font-weight: 500; padding: 2px 7px;">
+          {{ row.Is_Taxable === 'Y' ? 'Yes' : 'No' }}
+        </span>
+      </ng-template>
+
+      <ng-template #taxInclusiveTpl let-row>
+        <span class="badge" [ngClass]="row.Tax_Inclusive === 'Y' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-light text-secondary border'" style="font-size: 11px; font-weight: 500; padding: 2px 7px;">
+          {{ row.Tax_Inclusive === 'Y' ? 'Yes' : 'No' }}
+        </span>
+      </ng-template>
+
+      <ng-template #stockItemTpl let-row>
+        <span class="badge" [ngClass]="row.Is_Stock_Item === 'Y' ? 'bg-info-subtle text-info border border-info-subtle' : 'bg-light text-secondary border'" style="font-size: 11px; font-weight: 500; padding: 2px 7px;">
+          {{ row.Is_Stock_Item === 'Y' ? 'Yes' : 'No' }}
+        </span>
+      </ng-template>
+
+      <ng-template #openPriceTpl let-row>
+        <span class="badge" [ngClass]="row.Is_Open_Price === 'Y' ? 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' : 'bg-light text-secondary border'" style="font-size: 11px; font-weight: 500; padding: 2px 7px;">
+          {{ row.Is_Open_Price === 'Y' ? 'Yes' : 'No' }}
+        </span>
+      </ng-template>
+
+      <ng-template #imageUrlTpl let-row>
+        <ng-container *ngIf="row.Image_Url">
+          <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center p-1" style="width: 26px; height: 26px; border-radius: 6px;" (click)="openImagePreview(row.Image_Url, row.Product_Name, $event)" title="View Image">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </ng-container>
+        <span *ngIf="!row.Image_Url" class="text-muted" style="font-size: 12px;">—</span>
+      </ng-template>
+    </div>
+
+    <!-- ===== BULK EDIT INLINE SPREADSHEET TABLE SECTION ===== -->
+    <div class="card-body p-0 flex-grow-1 d-flex flex-column overflow-hidden" *ngIf="isBulkEditMode">
+      <app-product-bulk-edit-modal
+        [isInline]="true"
+        [isOpen]="isBulkEditMode"
+        [productsList]="allProductsList"
+        [categories]="categories"
+        [uoms]="uoms"
+        [gsts]="gsts"
+        [hsns]="hsns"
+        [kitchens]="kitchens"
+        (closed)="exitBulkEditMode()"
+        (saved)="onBulkEditSaved($event)">
+      </app-product-bulk-edit-modal>
+    </div>
+  </div>
+
+  <!-- ===== ADD/EDIT MODAL SECTION ===== -->
+  <div class="modal show" style="display: block; background-color: rgba(15, 23, 42, 0.55);" *ngIf="showModal">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">{{ isEditMode ? 'Edit Product' : 'Add Product' }}</h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <form #productForm="ngForm" (ngSubmit)="saveProduct(productForm)" appFormKeyboardUx>
+          <div class="modal-body p-3">
+
+            <!-- SECTION 1: Product Details -->
+            <div class="form-section-header mb-3">
+              <span>Product Details</span>
+            </div>
+
+            <div class="row g-2 mb-2">
+              <!-- Left side: Product Form Fields (col-lg-8 col-md-7 col-12) -->
+              <div class="col-lg-8 col-md-7 col-12">
+                <div class="row g-2">
+                  <!-- Product Name (Required) -->
+                  <div class="col-sm-6 col-12">
+                    <label class="form-label font-weight-500 text-secondary" for="productName">
+                      Product Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" id="productName" name="Product_Name" class="form-control"
+                      placeholder="Enter Product Name" [(ngModel)]="currentProduct.Product_Name"
+                      (ngModelChange)="onProductNameInput()" />
+                  </div>
+
+                  <!-- Short Name (Optional) -->
+                  <div class="col-sm-6 col-12">
+                    <label class="form-label font-weight-500 text-secondary" for="shortName">
+                      Short Name
+                    </label>
+                    <input type="text" id="shortName" name="Short_Name" class="form-control"
+                      placeholder="Enter Short Name" [(ngModel)]="currentProduct.Short_Name"
+                      (ngModelChange)="onShortNameInput()" />
+                  </div>
+
+                  <!-- Barcode (Optional) -->
+                  <div class="col-sm-6 col-12">
+                    <label class="form-label font-weight-500 text-secondary" for="barcode">
+                      Barcode
+                    </label>
+                    <input type="text" id="barcode" name="Barcode" class="form-control" placeholder="Enter Barcode"
+                      [(ngModel)]="currentProduct.Barcode" />
+                  </div>
+
+                  <!-- Display Order (Optional) -->
+                  <div class="col-sm-6 col-12">
+                    <label class="form-label font-weight-500 text-secondary" for="displayOrder">
+                      Display Order
+                    </label>
+                    <input type="number" id="displayOrder" name="Display_Order" class="form-control"
+                      placeholder="Enter Display Order" [(ngModel)]="currentProduct.Display_Order" min="0" step="1"
+                      (input)="validateDisplayOrder()" />
+                    <div class="text-danger small mt-1" *ngIf="displayOrderErrorMessage">
+                      {{ displayOrderErrorMessage }}
+                    </div>
+                  </div>
+
+                  <!-- Product Description (Optional, Textarea) -->
+                  <div class="col-12">
+                    <label class="form-label font-weight-500 text-secondary" for="productDescription">
+                      Product Description
+                    </label>
+                    <textarea id="productDescription" name="Product_Description" class="form-control"
+                      placeholder="Enter Product Description" [(ngModel)]="currentProduct.Product_Description"
+                      style="height: 64px;"></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right side: Product Image Card (col-lg-4 col-md-5 col-12) -->
+              <div class="col-lg-4 col-md-5 col-12">
+                <div class="product-image-card card h-100 border rounded-3 p-3 shadow-none"
+                  style="background-color: var(--bg-primary); border-color: var(--border-color) !important;">
+                  
+                  <!-- Hidden File Inputs -->
+                  <input #fileInput type="file" accept="image/jpeg,image/png,image/webp,image/gif"
+                    style="display: none;" (change)="onFileSelected($event)">
+                  <input #cameraInput type="file" accept="image/*" capture="environment"
+                    style="display: none;" (change)="onFileSelected($event)">
+
+                  <div class="d-flex align-items-center justify-content-between mb-2">
+                    <label class="form-label font-weight-600 text-secondary mb-0" style="font-size: 12.5px;">
+                      Product Image
+                    </label>
+                  </div>
+
+                  <!-- Image Preview Box -->
+                  <div class="product-image-dropzone position-relative d-flex flex-column align-items-center justify-content-center rounded-3 overflow-hidden"
+                    [class.has-image]="!!(currentProduct.Image_Url || imagePreviewUrl)"
+                    [class.is-loading]="imageUploading || imageCompressing">
+
+                    <!-- Loading / Compressing Spinner Overlay -->
+                    <div class="image-loading-overlay position-absolute w-100 h-100 d-flex flex-column align-items-center justify-content-center"
+                      *ngIf="imageUploading || imageCompressing">
+                      <div class="spinner-border spinner-border-sm text-primary mb-2" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                      </div>
+                      <span class="badge bg-dark bg-opacity-75 text-white font-weight-500" style="font-size: 11px;">
+                        {{ imageCompressing ? 'Compressing...' : 'Uploading...' }}
+                      </span>
+                    </div>
+
+                    <!-- Render Image if Available -->
+                    <ng-container *ngIf="imagePreviewUrl || currentProduct.Image_Url; else noImageTemplate">
+                      <img [src]="imagePreviewUrl || currentProduct.Image_Url" alt="Product Image"
+                        class="product-image-preview img-fluid"
+                        (error)="onImageLoadError($event)" />
+
+                      <!-- Floating Quick Action Badges / Buttons on top of image -->
+                      <div class="image-floating-bar position-absolute top-0 end-0 p-2 d-flex gap-1"
+                        *ngIf="!imageUploading && !imageCompressing">
+                        <button type="button" class="btn btn-sm btn-danger shadow-sm p-1 rounded-circle d-flex align-items-center justify-content-center"
+                          style="width: 28px; height: 28px;" (click)="removeProductImage()" title="Delete Image">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                          </svg>
+                        </button>
+                      </div>
+
+                      <div class="image-status-pill position-absolute bottom-0 start-0 m-2"
+                        *ngIf="!imageUploading && !imageCompressing">
+                        <span class="badge bg-success bg-opacity-90 text-white d-flex align-items-center gap-1 shadow-sm px-2 py-1"
+                          style="font-size: 10px; font-weight: 500;">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                          </svg>
+                          Ready
+                        </span>
+                      </div>
+                    </ng-container>
+
+                    <!-- Empty State Placeholder Template -->
+                    <ng-template #noImageTemplate>
+                      <div class="empty-image-placeholder text-center p-3" *ngIf="!imageUploading && !imageCompressing">
+                        <div class="placeholder-icon mb-2 mx-auto d-flex align-items-center justify-content-center rounded-circle"
+                          style="width: 46px; height: 46px; background: rgba(37, 99, 235, 0.08); color: var(--accent-color, #2563eb);">
+                          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <polyline points="21 15 16 10 5 21"/>
+                          </svg>
+                        </div>
+                        <div class="text-secondary font-weight-500" style="font-size: 11.5px;">No image selected</div>
+                      </div>
+                    </ng-template>
+                  </div>
+
+                  <!-- Upload & Camera Action Buttons (Max-width aligned with image frame) -->
+                  <div class="image-actions-row d-flex gap-2 mt-2">
+                    <!-- Browse / Upload File -->
+                    <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1 d-flex align-items-center justify-content-center gap-1 shadow-xs"
+                      [disabled]="imageUploading || imageCompressing || storageUsage?.isLimitReached"
+                      (click)="triggerFileInput(fileInput)"
+                      style="font-size: 11.5px; padding: 6px 10px; font-weight: 500; border-radius: 8px;">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                      </svg>
+                      {{ (currentProduct.Image_Url || imagePreviewUrl) ? 'Change' : 'Upload' }}
+                    </button>
+
+                    <!-- Camera Snap -->
+                    <button type="button" class="btn btn-sm btn-primary flex-grow-1 d-flex align-items-center justify-content-center gap-1 shadow-xs"
+                      [disabled]="imageUploading || imageCompressing || storageUsage?.isLimitReached"
+                      (click)="triggerCameraInput(cameraInput)"
+                      style="background-color: var(--accent-color, #2563eb) !important; border-color: var(--accent-color, #2563eb) !important; font-size: 11.5px; padding: 6px 10px; font-weight: 500; border-radius: 8px;">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                        <circle cx="12" cy="13" r="4"/>
+                      </svg>
+                      Camera
+                    </button>
+                  </div>
+
+                  <!-- Error message display if any -->
+                  <div class="text-danger small mt-2 d-flex align-items-center gap-1" *ngIf="imageErrorMessage"
+                    style="font-size: 10.5px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="8" x2="12" y2="12"></line>
+                      <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <span>{{ imageErrorMessage }}</span>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION: Classification Dropdowns Toggle Header -->
+            <div class="form-section-header mb-3 mt-4 d-flex align-items-center justify-content-between cursor-pointer"
+              (click)="addClassificationDetails = !addClassificationDetails; onClassificationToggleChange()"
+              [class.section-collapsed]="!addClassificationDetails">
+              <div class="d-flex align-items-center">
+                <!-- Chevron Indicator -->
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                  stroke-linecap="round" stroke-linejoin="round" class="me-2 transition-transform"
+                  [style.transform]="addClassificationDetails ? 'rotate(90deg)' : 'rotate(0deg)'">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+                <span>Classification Details</span>
+              </div>
+              <div class="form-check form-switch p-0 m-0 d-flex align-items-center gap-2"
+                (click)="$event.stopPropagation()">
+                <span class="font-weight-600 text-uppercase-tracked"
+                  style="font-size: 10px; letter-spacing: 0.05em; color: inherit; opacity: 0.85;">Include</span>
+                <input class="form-check-input" type="checkbox" id="addClassificationDetails"
+                  name="AddClassificationDetails" [(ngModel)]="addClassificationDetails"
+                  (change)="onClassificationToggleChange()"
+                  style="cursor: pointer; float: none; margin: 0; width: 34px; height: 18px;" />
+              </div>
+            </div>
+
+            <div class="row g-3 mb-4" *ngIf="addClassificationDetails">
+              <!-- Category (Dropdown, Required) -->
+              <div class="col-md-4">
+                <label class="form-label font-weight-500 text-secondary" for="categoryCode">
+                  Category <span class="text-danger">*</span>
+                </label>
+                <select id="categoryCode" name="Category_Code" class="form-select"
+                  [(ngModel)]="currentProduct.Category_Code" (change)="onCategoryChange()" #catField="ngModel">
+                  <option value="" disabled selected>Select Category</option>
+                  <option *ngFor="let cat of categories" [value]="cat.Category_Code">
+                    {{ cat.Category_Name }}
+                  </option>
+                </select>
+                <div class="text-danger small mt-1" *ngIf="catField.invalid && (catField.dirty || catField.touched)">
+                  Category is required.
+                </div>
+              </div>
+
+              <!-- UOM (Dropdown, Required) -->
+              <div class="col-md-4">
+                <label class="form-label font-weight-500 text-secondary" for="uomCode">
+                  UOM <span class="text-danger">*</span>
+                </label>
+                <select id="uomCode" name="UOM_Code" class="form-select" [(ngModel)]="currentProduct.UOM_Code"
+                  (change)="onUomChange()" #uomField="ngModel">
+                  <option value="" disabled selected>Select UOM</option>
+                  <option *ngFor="let u of uoms" [value]="u.UOM_Code">
+                    {{ u.UOM_Name }}
+                  </option>
+                </select>
+                <div class="text-danger small mt-1" *ngIf="uomField.invalid && (uomField.dirty || uomField.touched)">
+                  UOM is required.
+                </div>
+              </div>
+
+              <!-- Variant (Dropdown, Optional) -->
+              <div class="col-md-4">
+                <label class="form-label font-weight-500 text-secondary" for="variantCode">
+                  Variant
+                </label>
+                <select id="variantCode" name="Variant_Code" class="form-select"
+                  [(ngModel)]="currentProduct.Variant_Code" (change)="onVariantChange()">
+                  <option value="" selected>Select Variant</option>
+                  <option *ngFor="let v of variantsMaster" [value]="v.Variant_Code">
+                    {{ v.Variant_Name }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- HSN (Dropdown, Optional) -->
+              <div class="col-md-4">
+                <label class="form-label font-weight-500 text-secondary" for="hsnCode">
+                  HSN
+                </label>
+                <select id="hsnCode" name="HSN_Code" class="form-select" [(ngModel)]="currentProduct.HSN_Code"
+                  (change)="onHsnChange()">
+                  <option value="" selected>Select HSN</option>
+                  <option *ngFor="let h of hsns" [value]="h.Hsn_Code">
+                    {{ h.Hsn_Name }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- GST (Dropdown, Optional) -->
+              <div class="col-md-4">
+                <label class="form-label font-weight-500 text-secondary" for="gstCode">
+                  GST %
+                </label>
+                <select id="gstCode" name="GST_Code" class="form-select" [(ngModel)]="currentProduct.GST_Code"
+                  (change)="onGstChange()">
+                  <option value="" selected>Select GST</option>
+                  <option *ngFor="let g of gsts" [value]="g.GST_Code">
+                    {{ (g.GST_Name === 'NIL' || g.GST_Name === 'EXEMPT') ? g.GST_Name : (g.GST_Name?.endsWith('%') ? g.GST_Name : (g.GST_Name + '%')) }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Kitchen (Dropdown, Optional) (Bakery Mode: commented out)
+              <div class="col-md-4">
+                <label class="form-label font-weight-500 text-secondary" for="kitchenCode">
+                  Kitchen
+                </label>
+                <select id="kitchenCode" name="Kitchen_Code" class="form-select"
+                  [(ngModel)]="currentProduct.Kitchen_Code" (change)="onKitchenChange()">
+                  <option value="" selected>Select Kitchen</option>
+                  <option *ngFor="let k of kitchens" [value]="k.Kitchen_Code">
+                    {{ k.Kitchen_Name }}
+                  </option>
+                </select>
+              </div>
+              -->
+            </div>
+
+            <!-- SECTION 2: Pricing Details (Channel-Specific Prices) -->
+            <div class="form-section-header mb-3 mt-4">
+              <span>Pricing Details (Multi-Channel)</span>
+            </div>
+
+            <div class="row g-2 mb-2">
+              <!-- Cost Price (Optional, Default 0) -->
+              <div class="col-md-4 col-sm-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="costPrice">
+                  Cost Price
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light text-secondary font-weight-600">₹</span>
+                  <input type="number" step="0.01" min="0" id="costPrice" name="Cost_Price"
+                    class="form-control text-end font-mono-data" placeholder="0.00" style="min-width: 0;"
+                    [(ngModel)]="currentProduct.Cost_Price" (input)="validateCostPrice()"
+                    (focus)="$event.target.select()" (click)="$event.target.select()" />
+                </div>
+                <div class="text-danger small mt-1" *ngIf="costPriceErrorMessage">
+                  {{ costPriceErrorMessage }}
+                </div>
+              </div>
+
+              <!-- MRP Price (Optional, Default 0) -->
+              <div class="col-md-4 col-sm-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="mrpPrice">
+                  MRP Price
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light text-secondary font-weight-600">₹</span>
+                  <input type="number" step="0.01" min="0" id="mrpPrice" name="MRP_Price"
+                    class="form-control text-end font-mono-data" placeholder="0.00" style="min-width: 0;"
+                    [(ngModel)]="currentProduct.MRP_Price" (input)="validateMrpPrice()"
+                    (focus)="$event.target.select()" (click)="$event.target.select()" />
+                </div>
+                <div class="text-danger small mt-1" *ngIf="mrpPriceErrorMessage">
+                  {{ mrpPriceErrorMessage }}
+                </div>
+              </div>
+
+              <!-- Selling Price / Dine-In (Required, Must be > 0) -->
+              <div class="col-md-4 col-sm-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="sellingPrice">
+                  Selling Price (Dine In) <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light text-secondary font-weight-600">₹</span>
+                  <input type="number" step="0.01" id="sellingPrice" name="Selling_Price"
+                    class="form-control text-end font-mono-data" placeholder="0.00" style="min-width: 0;"
+                    [(ngModel)]="currentProduct.Selling_Price" (input)="validateSellingPrice()"
+                    (focus)="$event.target.select()" (click)="$event.target.select()" />
+                </div>
+                <div class="text-danger small mt-1" *ngIf="sellingPriceErrorMessage">
+                  {{ sellingPriceErrorMessage }}
+                </div>
+              </div>
+
+              <!-- Takeaway / Parcel Price -->
+              <div class="col-md-4 col-sm-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="takeawayPrice">
+                  Takeaway / Parcel Price
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light text-secondary font-weight-600">₹</span>
+                  <input type="number" step="0.01" min="0" id="takeawayPrice" name="Takeaway_Price"
+                    class="form-control text-end font-mono-data" placeholder="0.00" style="min-width: 0;"
+                    [(ngModel)]="currentProduct.Takeaway_Price" (input)="validateTakeawayPrice()"
+                    (focus)="$event.target.select()" (click)="$event.target.select()" />
+                </div>
+                <div class="text-danger small mt-1" *ngIf="takeawayPriceErrorMessage">
+                  {{ takeawayPriceErrorMessage }}
+                </div>
+              </div>
+
+              <!-- Zomato Price (Optional, Fallback to Selling Price) -->
+              <div class="col-md-4 col-sm-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="zomatoPrice">
+                  Zomato Price
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light text-secondary font-weight-600">₹</span>
+                  <input type="number" step="0.01" min="0" id="zomatoPrice" name="Zomato_Price"
+                    class="form-control text-end font-mono-data" placeholder="0.00" style="min-width: 0;"
+                    [(ngModel)]="currentProduct.Zomato_Price" (input)="validateZomatoPrice()"
+                    (focus)="$event.target.select()" (click)="$event.target.select()" />
+                </div>
+                <div class="text-danger small mt-1" *ngIf="zomatoPriceErrorMessage">
+                  {{ zomatoPriceErrorMessage }}
+                </div>
+              </div>
+
+              <!-- Swiggy Price (Optional, Fallback to Selling Price) -->
+              <div class="col-md-4 col-sm-6 col-12">
+                <label class="form-label font-weight-500 text-secondary" for="swiggyPrice">
+                  Swiggy Price
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light text-secondary font-weight-600">₹</span>
+                  <input type="number" step="0.01" min="0" id="swiggyPrice" name="Swiggy_Price"
+                    class="form-control text-end font-mono-data" placeholder="0.00" style="min-width: 0;"
+                    [(ngModel)]="currentProduct.Swiggy_Price" (input)="validateSwiggyPrice()"
+                    (focus)="$event.target.select()" (click)="$event.target.select()" />
+                </div>
+                <div class="text-danger small mt-1" *ngIf="swiggyPriceErrorMessage">
+                  {{ swiggyPriceErrorMessage }}
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 3: Product Flags -->
+            <div class="form-section-header mb-3 mt-4">
+              <span>Product Flags</span>
+            </div>
+
+            <div class="row g-2 px-1">
+              <!-- Is Taxable Toggle -->
+              <div class="col-md-4 col-sm-6 col-12">
+                <div class="product-flag-pill d-flex align-items-center justify-content-between px-3 py-2 bg-light rounded-2 border">
+                  <span class="flag-label">Is Taxable</span>
+                  <div class="form-check form-switch p-0 m-0">
+                    <input class="form-check-input" type="checkbox" id="isTaxable" name="Is_Taxable"
+                      [checked]="currentProduct.Is_Taxable === 'Y'" (change)="toggleTaxable($event)" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tax Inclusive Toggle -->
+              <div class="col-md-4 col-sm-6 col-12">
+                <div class="product-flag-pill d-flex align-items-center justify-content-between px-3 py-2 bg-light rounded-2 border">
+                  <span class="flag-label">Tax Inclusive</span>
+                  <div class="form-check form-switch p-0 m-0">
+                    <input class="form-check-input" type="checkbox" id="taxInclusive" name="Tax_Inclusive"
+                      [checked]="currentProduct.Tax_Inclusive === 'Y'" (change)="toggleTaxInclusive($event)" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Is Stock Item Toggle -->
+              <div class="col-md-4 col-sm-6 col-12">
+                <div class="product-flag-pill d-flex align-items-center justify-content-between px-3 py-2 bg-light rounded-2 border">
+                  <span class="flag-label">Is Stock Item</span>
+                  <div class="form-check form-switch p-0 m-0">
+                    <input class="form-check-input" type="checkbox" id="isStockItem" name="Is_Stock_Item"
+                      [checked]="currentProduct.Is_Stock_Item === 'Y'" (change)="toggleStockItem($event)" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Is Available Toggle -->
+              <div class="col-md-4 col-sm-6 col-12">
+                <div class="product-flag-pill d-flex align-items-center justify-content-between px-3 py-2 bg-light rounded-2 border">
+                  <span class="flag-label">Is Available</span>
+                  <div class="form-check form-switch p-0 m-0">
+                    <input class="form-check-input" type="checkbox" id="isAvailable" name="Is_Available"
+                      [checked]="currentProduct.Is_Available === 'Y'" (change)="toggleAvailable($event)" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Is Active Toggle -->
+              <div class="col-md-4 col-sm-6 col-12">
+                <div class="product-flag-pill d-flex align-items-center justify-content-between px-3 py-2 bg-light rounded-2 border">
+                  <span class="flag-label">Is Active</span>
+                  <div class="form-check form-switch p-0 m-0">
+                    <input class="form-check-input" type="checkbox" id="isActive" name="Is_Active"
+                      [checked]="currentProduct.Is_Active === 'A'" (change)="toggleActiveState($event)" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Is Open Price Toggle -->
+              <div class="col-md-4 col-sm-6 col-12">
+                <div class="product-flag-pill d-flex align-items-center justify-content-between px-3 py-2 bg-light rounded-2 border">
+                  <span class="flag-label d-flex align-items-center gap-1">
+                    Open Price
+                    <span class="badge bg-warning text-dark px-1 py-0" style="font-size: 9px; line-height: 1.2;">MANUAL</span>
+                  </span>
+                  <div class="form-check form-switch p-0 m-0">
+                    <input class="form-check-input" type="checkbox" id="isOpenPrice" name="Is_Open_Price"
+                      [checked]="currentProduct.Is_Open_Price === 'Y'" (change)="toggleOpenPrice($event)" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 4: Multi-Branch Availability & Assignment -->
+            <div class="form-section-header mb-3 mt-4">
+              <span>Multi-Branch Availability & Assignment</span>
+            </div>
+
+            <div class="row g-3 mb-4 px-1">
+              <div class="col-12">
+                <div class="d-flex align-items-center gap-4 mb-2">
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="branchMode" id="allBranchesRadio"
+                      [checked]="isAllBranchesSelected" (change)="toggleAllBranches(true)" />
+                    <label class="form-check-label font-weight-600 text-secondary" for="allBranchesRadio" style="cursor: pointer;">
+                      All Branches (Available Everywhere)
+                    </label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="branchMode" id="specificBranchesRadio"
+                      [checked]="!isAllBranchesSelected" (change)="toggleAllBranches(false)" />
+                    <label class="form-check-label font-weight-600 text-secondary" for="specificBranchesRadio" style="cursor: pointer;">
+                      Specific Branches Only
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Specific Branch Checkbox Pills -->
+                <div class="d-flex flex-wrap gap-2 mt-2" *ngIf="!isAllBranchesSelected">
+                  <div *ngFor="let b of branches"
+                    (click)="toggleBranchSelection(b.Branch_Code)"
+                    class="d-flex align-items-center gap-2 px-3 py-2 rounded-2 border"
+                    [style.background-color]="isBranchChecked(b.Branch_Code) ? 'var(--status-active-bg, #e0f2fe)' : 'var(--bg-secondary)'"
+                    [style.border-color]="isBranchChecked(b.Branch_Code) ? 'var(--accent-color, #2563eb)' : 'var(--border-color)'"
+                    style="cursor: pointer; user-select: none; transition: all 0.2s;">
+                    <input type="checkbox" class="form-check-input m-0"
+                      [checked]="isBranchChecked(b.Branch_Code)"
+                      (click)="$event.stopPropagation(); toggleBranchSelection(b.Branch_Code)" />
+                    <span class="font-weight-600" style="font-size: 12px;"
+                      [style.color]="isBranchChecked(b.Branch_Code) ? 'var(--accent-color, #2563eb)' : 'var(--text-primary)'">
+                      {{ b.Branch_Code }} - {{ b.Restaurant_Name || b.Branch_Name }}
+                    </span>
+                  </div>
+                  <div *ngIf="branches.length === 0" class="text-muted small py-1">
+                    No branches configured.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2"
+              [disabled]="saving"
+              style="background-color: #2563eb !important; border-color: #2563eb !important; padding: 6px 14px !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 4px !important;">
+              <svg *ngIf="!isEditMode" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>
+              <svg *ngIf="isEditMode" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              </svg>
+              {{ saving ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save') }}
+            </button>
+            <button type="button" class="btn text-white d-flex align-items-center gap-2" (click)="closeModal()"
+              style="background-color: #ef4444 !important; border-color: #ef4444 !important; padding: 6px 14px !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 4px !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+              Close
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DELETE CONFIRMATION MODAL SECTION ===== -->
+  <div class="modal show" style="display: block; background-color: rgba(15, 23, 42, 0.55); z-index: 1060;" *ngIf="showDeleteModal">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0 rounded-3">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title font-display text-danger">Delete Product?</h5>
+          <button type="button" class="btn-close" (click)="closeDeleteModal()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="m-0 text-secondary">
+            Are you sure you want to delete product <strong>{{ productToDelete?.Product_Name }}</strong>?
+          </p>
+        </div>
+        <div class="modal-footer bg-light border-top">
+          <button type="button" class="btn btn-outline-secondary" (click)="closeDeleteModal()">Cancel</button>
+          <button type="button" class="btn btn-danger text-white" (click)="confirmDelete()" [disabled]="deleting">
+            {{ deleting ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== IMAGE PREVIEW LIGHTBOX MODAL ===== -->
+  <div class="modal show" style="display: block; background-color: rgba(15, 23, 42, 0.65); z-index: 1070;" *ngIf="showImagePreviewModal" (click)="closeImagePreview()">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;" (click)="$event.stopPropagation()">
+      <div class="modal-content shadow-lg border-0 rounded-3 overflow-hidden">
+        <div class="modal-header py-2 px-3 bg-light border-bottom d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center gap-2">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-primary"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+            <h6 class="modal-title m-0 text-dark font-weight-600" style="font-size: 13px;">{{ previewImageProductName || 'Product Image Preview' }}</h6>
+          </div>
+          <button type="button" class="btn-close" (click)="closeImagePreview()"></button>
+        </div>
+        <div class="modal-body p-3 text-center bg-white d-flex align-items-center justify-content-center" style="min-height: 260px;">
+          <img [src]="previewImageUrl" [alt]="previewImageProductName" class="img-fluid rounded border shadow-sm" style="max-height: 320px; object-fit: contain;" />
+        </div>
+        <div class="modal-footer py-2 px-3 bg-light border-top d-flex justify-content-between align-items-center">
+          <span class="text-muted small" style="font-size: 11px;">Product Photo</span>
+          <button type="button" class="btn btn-sm btn-secondary" (click)="closeImagePreview()" style="font-size: 12px; padding: 4px 14px;">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart Bulk Import Modal (Billman Auto-Mapping Architecture) -->
+  <app-bulk-import-modal
+    [isOpen]="isBulkImportOpen"
+    [categories]="categories"
+    [uoms]="uoms"
+    [gsts]="gsts"
+    [hsns]="hsns"
+    [existingProducts]="allProductsList"
+    [defaultBranchCodes]="defaultBranchCodesString"
+    (closed)="isBulkImportOpen = false"
+    (importCompleted)="onBulkImportSuccess($event)">
+  </app-bulk-import-modal>
+
+  <!-- Export Modal (Excel & PDF) -->
+  <app-product-export-modal
+    [isOpen]="isExportModalOpen"
+    [allProducts]="allProductsList"
+    [filteredProducts]="products"
+    [currentBranchName]="selectedBranchLabel"
+    (closed)="isExportModalOpen = false">
+  </app-product-export-modal>
+
+</div>

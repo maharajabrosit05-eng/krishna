@@ -1,0 +1,140 @@
+.role-access-container {
+  padding: 1.5rem;
+  background: var(--bg-primary, #f8fafc);
+  min-height: 100vh;
+}
+
+.header-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.back-arrow-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  transition: all 150ms ease;
+
+  &:hover {
+    background: #1e40af;
+    border-color: #1e40af;
+    color: #ffffff;
+    transform: translateX(-2px);
+  }
+}
+
+.save-perm-btn {
+  span, span.btn-text-label {
+    transform: none !important;
+    display: inline-block;
+  }
+  &:hover span, &:hover span.btn-text-label {
+    transform: none !important;
+  }
+}
+
+.role-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: 50px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: all 150ms ease;
+
+  &:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+    color: #1e293b;
+  }
+
+  &.active {
+    background: #1E40AF !important;
+    border-color: #1E40AF !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(30, 64, 175, 0.25);
+  }
+}
+
+.category-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.permission-item-box {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0 !important;
+  transition: all 150ms ease;
+  min-height: 72px;
+
+  &:hover {
+    border-color: #cbd5e1 !important;
+    background: #f8fafc;
+  }
+
+  &.allowed {
+    border-color: #93c5fd !important;
+    background: #f0f7ff !important;
+    box-shadow: 0 2px 8px rgba(30, 64, 175, 0.06);
+
+    .item-title {
+      color: #1e40af !important;
+    }
+  }
+
+  .item-title {
+    font-size: 13.5px;
+    line-height: 1.3;
+  }
+
+  .item-desc {
+    font-size: 11.5px;
+    margin-top: 2px;
+  }
+}
+
+.custom-switch {
+  width: 44px !important;
+  height: 24px !important;
+  cursor: pointer;
+
+  &:checked {
+    background-color: #1E40AF !important;
+    border-color: #1E40AF !important;
+  }
+}
+
+/* ── Dark Mode ── */
+:host-context([data-theme="dark"]) {
+  .role-access-container { background: #0f172a; }
+  .header-card, .category-card {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+  }
+  .role-pill-btn {
+    background: #1e293b;
+    border-color: #475569;
+    color: #94a3b8;
+    &:hover { background: #334155; color: #e2e8f0; }
+  }
+  .permission-item-box {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+    .item-title { color: #e2e8f0 !important; }
+    &.allowed {
+      background: rgba(30, 64, 175, 0.2) !important;
+      border-color: #3b82f6 !important;
+      .item-title { color: #60a5fa !important; }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+export interface ProductRow {
+  sno?: number;
+  Product_Id?: string;
+  Product_Code?: string;
+  Product_Name?: string;
+  Short_Name?: string;
+  Product_Description?: string | null;
+  Barcode?: string | null;
+  Category_Code?: string | null;
+  Category_Name?: string | null;
+  UOM_Code?: string | null;
+  UOM_Name?: string | null;
+  HSN_Code?: string | null;
+  HSN_Name?: string | null;
+  GST_Code?: string | null;
+  GST_Name?: string | null;
+  Variant_Code?: string | null;
+  Variant_Name?: string | null;
+  Kitchen_Code?: string | null;
+  Kitchen_Name?: string | null;
+  MRP_Price?: string;
+  Cost_Price?: string;
+  Selling_Price?: string;
+  Takeaway_Price?: string;
+  Zomato_Price?: string;
+  Swiggy_Price?: string;
+  Is_Taxable?: string;
+  Tax_Inclusive?: string;
+  Is_Stock_Item?: string;
+  Is_Available?: string;
+  Display_Order?: string;
+  Is_Active?: string;
+  Branch_Codes?: string;
+  Mapped_Branches?: string;
+  Created_By?: string;
+  Created_On?: string;
+  Updated_By?: string;
+  Updated_On?: string;
+  Image_Url?: string | null;
+  Current_Stock?: number;
+  Is_Open_Price?: string;
+  Is_Favorite?: string;
+}
+

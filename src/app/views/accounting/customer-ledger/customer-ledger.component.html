@@ -1,0 +1,683 @@
+<div class="customer-ledger-page-container">
+  <!-- Day Book Style Modern Header (Matching Image 3) -->
+  <header class="daybook-header">
+    <div class="header-left">
+      <button type="button" class="btn-back" (click)="goBack()" title="Back to Accounts" aria-label="Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <div class="title-meta">
+        <span class="breadcrumb-text">Masters / Accounts</span>
+        <h1 class="page-title">Customer Ledger & Due Receivables</h1>
+      </div>
+    </div>
+
+    <!-- Header Actions (Branch Selector & Modern Refresh) -->
+    <div class="header-actions">
+      <!-- Branch Selector -->
+      <div class="compact-select-wrap" title="Filter by Branch">
+        <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18M3 7v14M21 7v14M6 11h2M6 15h2M11 11h2M11 15h2M16 11h2M16 15h2M3 7l9-4 9 4"></path>
+        </svg>
+        <select 
+          class="header-select" 
+          [(ngModel)]="selectedBranch" 
+          (change)="loadCustomerDues()"
+        >
+          <option value="ALL">All Branches</option>
+          <option *ngFor="let b of branches" [value]="b.branch_Code">{{ b.branch_Name }}</option>
+        </select>
+        <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </div>
+
+      <!-- Modern Refresh Button -->
+      <button 
+        type="button"
+        class="btn-header-refresh"
+        (click)="loadCustomerDues()"
+        [disabled]="isLoading"
+        title="Refresh Customer Dues"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" [class.spin-anim]="isLoading">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        <span>Refresh</span>
+      </button>
+    </div>
+  </header>
+
+    <!-- Top KPI Summary Cards -->
+    <div class="px-3 pt-3 pb-2">
+      <div class="row g-2">
+
+        <!-- Card 1: Total Outstanding Dues -->
+        <div class="col-md-4 col-sm-6 col-12">
+          <div class="kpi-card kpi-danger">
+            <div class="kpi-icon-wrap bg-danger-subtle text-danger">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-label">Total Outstanding Due</span>
+              <h3 class="kpi-value text-danger font-mono-data mb-0">₹{{ totalOutstandingDue | number:'1.2-2' }}</h3>
+              <span class="kpi-subtext text-secondary">Receivables from Credit Customers</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Customers with Active Dues -->
+        <div class="col-md-4 col-sm-6 col-12">
+          <div class="kpi-card kpi-warning">
+            <div class="kpi-icon-wrap bg-warning-subtle text-warning-emphasis">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-label">Due Customer Accounts</span>
+              <h3 class="kpi-value text-dark font-mono-data mb-0">{{ totalDueCustomersCount }}</h3>
+              <span class="kpi-subtext text-secondary">Customers currently owing money</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Unpaid Bills Count -->
+        <div class="col-md-4 col-sm-12 col-12">
+          <div class="kpi-card kpi-primary">
+            <div class="kpi-icon-wrap bg-primary-subtle text-primary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-label">Unpaid Credit Bills</span>
+              <h3 class="kpi-value text-primary font-mono-data mb-0">{{ totalUnpaidBillsCount }}</h3>
+              <span class="kpi-subtext text-secondary">Bills pending settlement</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Search & Filter Bar & Table Section -->
+    <div class="customer-ledger-table-card mt-3">
+      <div class="px-3 py-2 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <!-- Left: Search Input + Segmented Filter Tabs -->
+        <div class="d-flex align-items-center flex-wrap gap-2 flex-grow-1" style="min-width: 0;">
+          <div class="customer-search-box flex-grow-1">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              class="customer-search-input"
+              placeholder="Search by name, phone or code"
+              [(ngModel)]="searchQuery"
+              (ngModelChange)="onSearchChange()"
+            />
+            <button *ngIf="searchQuery" type="button" class="customer-search-clear" (click)="searchQuery = ''; onSearchChange()" aria-label="Clear search">✕</button>
+          </div>
+
+          <!-- Segmented Pill Filter: With dues | All customers -->
+          <div class="segmented-filter-group" role="tablist" aria-label="Customer due filter">
+            <button
+              type="button"
+              class="segmented-tab-btn"
+              [class.active]="filterOnlyDues"
+              (click)="setDueFilter(true)"
+            >
+              <span>With dues</span>
+              <span class="segmented-count-badge">{{ totalDueCustomersCount }}</span>
+            </button>
+            <button
+              type="button"
+              class="segmented-tab-btn"
+              [class.active]="!filterOnlyDues"
+              (click)="setDueFilter(false)"
+            >
+              <span>All customers</span>
+              <span class="segmented-count-badge">{{ customerDues.length }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Showing count -->
+        <span class="text-secondary font-weight-500" style="font-size: 12px; white-space: nowrap;">
+          Showing: <strong class="text-dark">{{ filteredDues.length }}</strong> of {{ customerDues.length }}
+        </span>
+      </div>
+
+    <!-- Customer Dues Table -->
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 ledger-table">
+          <thead class="table-mint-header">
+            <tr>
+              <th class="text-center" style="width: 50px;">S.No</th>
+              <th>Customer Name</th>
+              <th>Phone</th>
+              <th class="text-end">Credit Limit</th>
+              <th class="text-end">Outstanding Due</th>
+              <th class="text-end">Available Credit</th>
+              <th class="text-center">Unpaid Bills</th>
+              <th class="text-center" style="min-width: 215px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Loading Indicator -->
+            <tr *ngIf="isLoading">
+              <td colspan="8" class="text-center py-5 text-secondary">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                Loading customer ledger dues...
+              </td>
+            </tr>
+
+            <!-- Empty State -->
+            <tr *ngIf="!isLoading && filteredDues.length === 0">
+              <td colspan="8" class="text-center py-5 text-secondary">
+                <div class="mb-2">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-muted">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M16 16s-1.5-2-4-2-4 2-4 2"></path>
+                    <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                    <line x1="15" y1="9" x2="15.01" y2="9"></line>
+                  </svg>
+                </div>
+                <div class="font-weight-600 text-dark">No Customer Ledger Records Found</div>
+                <div style="font-size: 12px;">Try adjusting your search criteria or branch selection.</div>
+              </td>
+            </tr>
+
+            <!-- Data Rows -->
+            <tr *ngFor="let c of filteredDues; let idx = index" [class.table-due-row]="c.Total_Due_Amount > 0">
+              <td class="text-center text-secondary font-mono-data" style="font-size: 12px;">{{ idx + 1 }}</td>
+              
+              <!-- Customer Name -->
+              <td>
+                <div class="font-weight-600 text-dark" style="font-size: 13px;">{{ c.Customer_Name }}</div>
+              </td>
+
+              <!-- Phone -->
+              <td>
+                <span *ngIf="c.Phone_No" class="font-mono-data text-secondary" style="font-size: 12px;">{{ c.Phone_No }}</span>
+                <span *ngIf="!c.Phone_No" class="text-muted" style="font-size: 11px;">-</span>
+              </td>
+
+              <!-- Credit Limit -->
+              <td class="text-end font-mono-data" style="font-size: 12.5px;">
+                <span *ngIf="c.Credit_Limit > 0">₹{{ c.Credit_Limit | number:'1.2-2' }}</span>
+                <span *ngIf="c.Credit_Limit <= 0" class="text-muted">No Limit</span>
+              </td>
+
+              <!-- Outstanding Due (Highlight) -->
+              <td class="text-end font-mono-data">
+                <span *ngIf="c.Total_Due_Amount > 0" class="badge-due-amount">
+                  ₹{{ c.Total_Due_Amount | number:'1.2-2' }}
+                </span>
+                <span *ngIf="c.Total_Due_Amount <= 0" class="badge-zero-due">
+                  ₹0.00
+                </span>
+              </td>
+
+              <!-- Available Credit -->
+              <td class="text-end font-mono-data" style="font-size: 12.5px;">
+                <span *ngIf="c.Credit_Limit > 0" [class.text-danger]="c.Available_Credit <= 0" [class.text-success]="c.Available_Credit > 0">
+                  ₹{{ c.Available_Credit | number:'1.2-2' }}
+                </span>
+                <span *ngIf="c.Credit_Limit <= 0" class="text-muted">-</span>
+              </td>
+
+              <!-- Unpaid Bills -->
+              <td class="text-center font-mono-data">
+                <span *ngIf="c.Unpaid_Bill_Count > 0" class="badge bg-warning-subtle text-warning-emphasis font-weight-600 px-2 py-1 rounded-pill" style="font-size: 11px;">
+                  {{ c.Unpaid_Bill_Count }} Bill{{ c.Unpaid_Bill_Count > 1 ? 's' : '' }}
+                </span>
+                <span *ngIf="c.Unpaid_Bill_Count <= 0" class="text-muted" style="font-size: 11px;">0</span>
+              </td>
+
+              <!-- Actions -->
+              <td class="text-center">
+                <div class="action-btns-wrap">
+                  <!-- View Statement Button -->
+                  <button 
+                    type="button"
+                    class="btn-action-statement"
+                    (click)="openStatementModal(c)"
+                    title="View Customer Ledger Statement"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                    </svg>
+                    <span>Statement</span>
+                  </button>
+
+                  <!-- Collect Payment Button (Receipt Voucher) -->
+                  <button 
+                    type="button"
+                    class="btn-action-pay btn-action-collect-soft"
+                    *ngIf="c.Total_Due_Amount > 0"
+                    (click)="collectPayment(c)"
+                    title="Collect Due Payment via Receipt Voucher"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>Collect</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================================= -->
+<!-- CUSTOMER LEDGER STATEMENT MODAL (Clean Balance-Due & Period Drill-down UI)              -->
+<!-- ========================================================================================= -->
+<div class="modal-backdrop fade show" *ngIf="selectedCustomer"></div>
+<div class="modal fade show d-block" tabindex="-1" *ngIf="selectedCustomer" (click)="closeStatementModal()">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable customer-statement-dialog" (click)="$event.stopPropagation()">
+    <div class="modal-content statement-modal-content shadow-lg border-0 rounded-4 overflow-hidden">
+
+      <!-- Modal Header: Avatar + Name + Phone + Close X -->
+      <div class="statement-modal-header">
+        <div class="statement-customer-identity">
+          <div class="statement-avatar-circle">
+            {{ getCustomerInitial(selectedCustomer.Customer_Name) }}
+          </div>
+          <div class="statement-identity-text">
+            <h5 class="statement-customer-name">{{ selectedCustomer.Customer_Name }}</h5>
+            <span class="statement-customer-phone font-mono-data" *ngIf="selectedCustomer.Phone_No">{{ selectedCustomer.Phone_No }}</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn-statement-header-close" (click)="closeStatementModal()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="statement-modal-body">
+        <!-- Hero Balance Due + Print & Collect Actions -->
+        <div class="statement-hero-row">
+          <div class="statement-balance-block">
+            <div class="balance-due-caption">Balance due</div>
+            <div
+              class="balance-due-hero font-mono-data"
+              [class.is-clear]="(isStatementLoading ? selectedCustomer.Total_Due_Amount : statementClosingBalance) <= 0"
+            >
+              ₹{{ (isStatementLoading ? selectedCustomer.Total_Due_Amount : statementClosingBalance) | number:'1.2-2' }}
+            </div>
+            <div class="balance-billed-paid-meta font-mono-data">
+              Billed ₹{{ statementTotalBilled | number:'1.2-2' }} · Paid ₹{{ statementTotalPaid | number:'1.2-2' }}
+            </div>
+          </div>
+
+          <div class="statement-hero-actions">
+            <div class="statement-print-dropdown" (click)="$event.stopPropagation()">
+              <button
+                type="button"
+                class="btn-statement-print"
+                [class.active]="isPrintDropdownOpen"
+                [disabled]="isPrintingDetailed"
+                (click)="togglePrintDropdown($event)"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                  <rect x="6" y="14" width="12" height="8"></rect>
+                </svg>
+                <span>{{ isPrintingDetailed ? 'Loading items...' : 'Print' }}</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+
+              <div *ngIf="isPrintDropdownOpen" class="statement-print-menu">
+                <button type="button" class="print-menu-item" (click)="printStatement()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                    <rect x="6" y="14" width="12" height="8"></rect>
+                  </svg>
+                  <span>Print Summary</span>
+                </button>
+                <button
+                  type="button"
+                  class="print-menu-item"
+                  [disabled]="isPrintingDetailed || statementRows.length === 0"
+                  (click)="onPrintWithItemsOption()"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                    <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                    <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                    <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                  </svg>
+                  <span>Print With Items</span>
+                </button>
+              </div>
+            </div>
+
+            <button
+              *ngIf="selectedCustomer.Total_Due_Amount > 0 || statementClosingBalance > 0"
+              type="button"
+              class="btn-statement-collect-cta font-mono-data"
+              (click)="collectPayment(selectedCustomer); closeStatementModal()"
+            >
+              Collect ₹{{ ((statementClosingBalance > 0 && !isStatementLoading) ? statementClosingBalance : selectedCustomer.Total_Due_Amount) | number:'1.2-2' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Period Preset Pills Row -->
+        <div class="statement-preset-pills">
+          <button
+            type="button"
+            class="period-pill-btn"
+            [class.active]="activePeriodPreset === 'thisMonth'"
+            (click)="setPeriodPreset('thisMonth')"
+          >
+            This month
+          </button>
+          <button
+            type="button"
+            class="period-pill-btn"
+            [class.active]="activePeriodPreset === 'last30'"
+            (click)="setPeriodPreset('last30')"
+          >
+            Last 30 days
+          </button>
+          <button
+            type="button"
+            class="period-pill-btn"
+            [class.active]="activePeriodPreset === 'thisYear'"
+            (click)="setPeriodPreset('thisYear')"
+          >
+            This year
+          </button>
+          <button
+            type="button"
+            class="period-pill-btn"
+            [class.active]="activePeriodPreset === 'custom'"
+            (click)="setPeriodPreset('custom')"
+          >
+            Custom
+          </button>
+        </div>
+
+        <!-- Custom From / To Date Pickers & Status Filter -->
+        <div class="statement-date-row justify-content-between">
+          <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div class="statement-date-field">
+              <label class="date-caption">From</label>
+              <input
+                type="date"
+                class="statement-date-input font-mono-data"
+                [(ngModel)]="statementFromDate"
+                (change)="onCustomDateChange()"
+              />
+            </div>
+            <div class="statement-date-field">
+              <label class="date-caption">To</label>
+              <input
+                type="date"
+                class="statement-date-input font-mono-data"
+                [(ngModel)]="statementToDate"
+                (change)="onCustomDateChange()"
+              />
+            </div>
+          </div>
+
+          <div class="statement-status-filter">
+            <button type="button" class="st-filter-btn" [class.active]="statementStatusFilter === 'OPEN'" (click)="statementStatusFilter = 'OPEN'">Unpaid / Partial</button>
+            <button type="button" class="st-filter-btn" [class.active]="statementStatusFilter === 'PAID'" (click)="statementStatusFilter = 'PAID'">Paid Bills</button>
+            <button type="button" class="st-filter-btn" [class.active]="statementStatusFilter === 'RECEIPT'" (click)="statementStatusFilter = 'RECEIPT'">Receipts</button>
+            <button type="button" class="st-filter-btn" [class.active]="statementStatusFilter === 'ALL'" (click)="statementStatusFilter = 'ALL'">All</button>
+          </div>
+        </div>
+
+        <!-- Clean Bill-Wise Statement Table Card -->
+        <div class="statement-table-card">
+          <div class="table-responsive" style="max-height: 440px;">
+            <table class="table align-middle mb-0 statement-clean-table">
+              <thead>
+                <tr>
+                  <th style="width: 55px;" class="text-center">S.No</th>
+                  <th style="width: 112px;">Date</th>
+                  <th style="width: 145px;">Voucher No</th>
+                  <th style="width: 145px;">Bill No</th>
+                  <th class="text-end" style="width: 115px;">Billed Amt</th>
+                  <th class="text-end" style="width: 115px;">Paid Amt</th>
+                  <th class="text-center" style="width: 145px;">Status / Items</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Opening Balance Row -->
+                <tr class="opening-row" *ngIf="statementStatusFilter === 'ALL'">
+                  <td class="text-center font-mono-data text-muted">-</td>
+                  <td class="font-mono-data text-secondary">{{ formatVoucherDate(statementFromDate) }}</td>
+                  <td class="text-muted">-</td>
+                  <td class="details-title-cell">Opening balance</td>
+                  <td class="text-end font-mono-data text-muted">-</td>
+                  <td class="text-end font-mono-data text-muted">-</td>
+                  <td class="text-center text-muted">-</td>
+                </tr>
+
+                <!-- Loading -->
+                <tr *ngIf="isStatementLoading">
+                  <td colspan="7" class="text-center py-4 text-secondary">
+                    <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+                    Loading statement records...
+                  </td>
+                </tr>
+
+                <!-- Empty State -->
+                <tr *ngIf="!isStatementLoading && filteredStatementRows.length === 0">
+                  <td colspan="7" class="text-center py-4 text-muted small">
+                    No transactions found for this filter.
+                  </td>
+                </tr>
+
+                <!-- Transaction Rows -->
+                <ng-container *ngFor="let s of filteredStatementRows; let i = index">
+                  <tr>
+                    <td class="text-center font-mono-data text-secondary">{{ i + 1 }}</td>
+                    <td class="font-mono-data text-secondary">{{ formatVoucherDate(s.Voucher_Date) }}</td>
+                    <td class="font-mono-data fw-semibold">{{ s.Voucher_No }}</td>
+                    <td>
+                      <div class="details-title-cell font-mono-data" *ngIf="s.Voucher_Type === 'SALES'">
+                        {{ s.Bill_No || s.Bill_Or_Receipt_Ref || '-' }}
+                      </div>
+                      <div class="details-title-cell font-mono-data receipt-bill-nos-cell" *ngIf="s.Voucher_Type === 'RECEIPT'" [title]="formatReceiptBillNumbers(s)">
+                        {{ formatReceiptBillNumbers(s) }}
+                      </div>
+                      <div class="details-subtitle-cell" *ngIf="s.Voucher_Type !== 'SALES' && s.Voucher_Type !== 'RECEIPT'">
+                        {{ formatNarration(s) }}
+                      </div>
+                    </td>
+                    <td class="text-end font-mono-data">
+                      {{ s.Billed_Due_Amount > 0 ? ('₹' + (s.Billed_Due_Amount | number:'1.2-2')) : '-' }}
+                    </td>
+                    <td class="text-end font-mono-data text-success">
+                      <ng-container *ngIf="s.Voucher_Type === 'SALES'">
+                        {{ (s.Bill_Paid_Amount || 0) > 0 ? ('₹' + (s.Bill_Paid_Amount | number:'1.2-2')) : '-' }}
+                      </ng-container>
+                      <ng-container *ngIf="s.Voucher_Type !== 'SALES'">
+                        {{ s.Collected_Paid_Amount > 0 ? ('₹' + (s.Collected_Paid_Amount | number:'1.2-2')) : '-' }}
+                      </ng-container>
+                    </td>
+                    <td class="text-center">
+                      <div class="d-inline-flex align-items-center justify-content-center gap-1">
+                        <span
+                          class="st-pill"
+                          [class.st-paid]="s.Settlement_Status === 'PAID'"
+                          [class.st-partial]="s.Settlement_Status === 'PARTIAL'"
+                          [class.st-unpaid]="s.Settlement_Status === 'UNPAID'"
+                          [class.st-receipt]="s.Voucher_Type === 'RECEIPT'"
+                        >
+                          {{ s.Settlement_Status || s.Voucher_Type }}
+                        </span>
+                        <button
+                          *ngIf="s.Voucher_Type === 'SALES' && s.Bill_Id"
+                          type="button"
+                          class="btn-items-toggle"
+                          [class.active]="viewingBillRow?.Bill_Id === s.Bill_Id"
+                          (click)="toggleBillItems(s)"
+                        >
+                          Items
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Expandable Food Items Row (Used during Print With Items) -->
+                  <tr *ngIf="s.Bill_Id && expandedBillIds.has(s.Bill_Id!)" class="bill-items-expand-row">
+                    <td colspan="7" class="p-2 bg-light">
+                      <div *ngIf="loadingBillItemsId === s.Bill_Id" class="small text-secondary py-1 px-2">
+                        Loading items for {{ s.Bill_No || s.Bill_Or_Receipt_Ref }}...
+                      </div>
+                      <div *ngIf="loadingBillItemsId !== s.Bill_Id" class="table-responsive">
+                        <table class="table table-sm mb-0 bill-items-subtable">
+                          <thead>
+                            <tr>
+                              <th>Item Name ({{ s.Bill_No || s.Bill_Or_Receipt_Ref }})</th>
+                              <th class="text-center" style="width: 70px;">Qty</th>
+                              <th class="text-end" style="width: 90px;">Rate</th>
+                              <th class="text-end" style="width: 100px;">Total</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr *ngFor="let it of billItemsMap[s.Bill_Id!] || []">
+                              <td>{{ it.Product_Name }} <small *ngIf="it.Variant_Name" class="text-muted">({{ it.Variant_Name }})</small></td>
+                              <td class="text-center font-mono-data">{{ it.Qty }}</td>
+                              <td class="text-end font-mono-data">₹{{ it.Rate | number:'1.2-2' }}</td>
+                              <td class="text-end font-mono-data fw-semibold">₹{{ it.Net_Amount | number:'1.2-2' }}</td>
+                            </tr>
+                            <tr *ngIf="(billItemsMap[s.Bill_Id!] || []).length === 0">
+                              <td colspan="4" class="text-center text-muted small">No item lines found.</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </td>
+                  </tr>
+                </ng-container>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Top-Down Animated Bill Items Popup (Same style as Receipt Voucher) -->
+<div
+  *ngIf="viewingBillRow"
+  class="cl-bill-items-backdrop"
+  (click)="closeBillItemsPopup()"
+>
+  <div
+    class="cl-bill-items-sheet shadow-lg"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="cl-sheet-header d-flex align-items-center justify-content-between gap-2">
+      <div class="d-flex flex-column gap-1">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="cl-sheet-title">
+            Bill Items — {{ viewingBillRow.Bill_No || viewingBillRow.Bill_Or_Receipt_Ref || viewingBillRow.Voucher_No }}
+          </span>
+          <span class="cl-sheet-meta-pill font-mono-data">{{ formatVoucherDate(viewingBillRow.Voucher_Date) }}</span>
+          <span class="cl-sheet-meta-pill font-mono-data">{{ viewingBillRow.Voucher_No }}</span>
+        </div>
+        <div class="cl-sheet-sub font-mono-data">
+          Billed: ₹{{ viewingBillRow.Billed_Due_Amount | number:'1.2-2' }} ·
+          Paid: ₹{{ (viewingBillRow.Bill_Paid_Amount || 0) | number:'1.2-2' }} ·
+          <span class="text-danger">Due: ₹{{ viewingBillDueAmount | number:'1.2-2' }}</span>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="cl-sheet-close-btn"
+        (click)="closeBillItemsPopup()"
+        aria-label="Close"
+        title="Close"
+      >
+        ✕
+      </button>
+    </div>
+
+    <div class="cl-sheet-body">
+      <div *ngIf="loadingBillItemsId === viewingBillRow.Bill_Id" class="text-center py-4 text-secondary fw-semibold">
+        <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+        Loading items for {{ viewingBillRow.Bill_No || viewingBillRow.Bill_Or_Receipt_Ref }}...
+      </div>
+
+      <div *ngIf="loadingBillItemsId !== viewingBillRow.Bill_Id" class="table-responsive cl-sheet-table-scroll">
+        <table class="table table-sm table-hover align-middle mb-0 cl-sheet-items-table">
+          <thead>
+            <tr>
+              <th class="text-center" style="width: 55px;">S.No</th>
+              <th>Item Name</th>
+              <th class="text-center" style="width: 80px;">Qty</th>
+              <th class="text-end" style="width: 110px;">Rate</th>
+              <th class="text-end" style="width: 120px;">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let it of viewingBillItems; let idx = index">
+              <td class="text-center font-mono-data">{{ idx + 1 }}</td>
+              <td>
+                <span class="fw-semibold">{{ it.Product_Name }}</span>
+                <span *ngIf="it.Variant_Name" class="text-secondary ms-1 small">({{ it.Variant_Name }})</span>
+              </td>
+              <td class="text-center font-mono-data">{{ it.Qty }}</td>
+              <td class="text-end font-mono-data">₹{{ it.Rate | number:'1.2-2' }}</td>
+              <td class="text-end font-mono-data fw-semibold">₹{{ it.Net_Amount | number:'1.2-2' }}</td>
+            </tr>
+            <tr *ngIf="viewingBillItems.length === 0">
+              <td colspan="5" class="text-center py-4 text-muted fw-semibold">
+                No items found for bill {{ viewingBillRow.Bill_No || viewingBillRow.Bill_Or_Receipt_Ref }}.
+              </td>
+            </tr>
+          </tbody>
+          <tfoot *ngIf="viewingBillItems.length > 0">
+            <tr class="cl-sheet-total-row">
+              <td colspan="4" class="ps-2">Items Total</td>
+              <td class="text-end font-mono-data">₹{{ viewingBillItemsTotal | number:'1.2-2' }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,94 @@
+<div class="tender-mapping-page-container">
+  <!-- Header -->
+  <app-common-page-header title="Tender-to-Ledger Auto-Posting Matrix">
+    <div actions class="d-flex align-items-center gap-2">
+      <button class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1" (click)="goBack()">
+        <span>←</span> Back to Hub
+      </button>
+    </div>
+  </app-common-page-header>
+
+  <!-- Info Alert -->
+  <div class="alert alert-info border-0 rounded-3 py-2.5 px-3 mb-3 d-flex align-items-center gap-2">
+    <span class="fs-5">ℹ️</span>
+    <span class="small text-dark">
+      <strong>Automated Double-Entry Posting:</strong> When a cashier bills an order using any payment mode below, the POS posting engine will automatically debit the mapped accounting ledger and credit Sales Revenue.
+    </span>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading Tender Mappings...</span>
+    </div>
+    <p class="text-secondary small mt-2 mb-0">Loading payment mode mappings...</p>
+  </div>
+
+  <!-- Mapping Table -->
+  <div *ngIf="!loading" class="tender-mapping-table-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 mapping-table">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 50px;" class="text-center">#</th>
+              <th style="width: 120px;">Tender Code</th>
+              <th>POS Payment Mode</th>
+              <th>Mapped Accounting Ledger</th>
+              <th>Account Group</th>
+              <th style="width: 120px;" class="text-center">Account Nature</th>
+              <th style="width: 110px;" class="text-center">Posting Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="tenderMappings.length === 0">
+              <td colspan="7" class="text-center text-muted py-4">
+                No tender records found in Tender_Master.
+              </td>
+            </tr>
+            <tr *ngFor="let t of tenderMappings; let i = index">
+              <td class="text-center text-secondary small font-mono-data">{{ i + 1 }}</td>
+              <td>
+                <code class="tender-code-badge">{{ t.Tender_Code }}</code>
+              </td>
+              <td>
+                <strong class="text-dark">{{ t.Tender_Name }}</strong>
+              </td>
+              <td style="min-width: 250px;">
+                <div class="d-flex align-items-center gap-2">
+                  <select
+                    class="form-select form-select-sm"
+                    [ngModel]="t.Ledger_Code"
+                    (ngModelChange)="onLedgerChange(t, $event)"
+                    [disabled]="updating[t.Tender_Code]"
+                  >
+                    <option value="" disabled>-- Select Ledger Account --</option>
+                    <option *ngFor="let l of availableLedgers" [value]="l.Ledger_Code">
+                      {{ l.Ledger_Name }} ({{ l.Ledger_Code }})
+                    </option>
+                  </select>
+                  <span *ngIf="updating[t.Tender_Code]" class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                </div>
+              </td>
+              <td class="text-secondary small">
+                {{ t.Group_Name || '-' }}
+              </td>
+              <td class="text-center">
+                <span *ngIf="t.Primary_Nature" class="badge bg-light text-secondary border small">
+                  {{ t.Primary_Nature }}
+                </span>
+                <span *ngIf="!t.Primary_Nature" class="text-muted small">-</span>
+              </td>
+              <td class="text-center">
+                <span *ngIf="t.Ledger_Code" class="badge bg-success-subtle text-success border">
+                  ✓ Ready
+                </span>
+                <span *ngIf="!t.Ledger_Code" class="badge bg-danger-subtle text-danger border">
+                  ⚠ Unmapped
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>

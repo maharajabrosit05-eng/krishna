@@ -1,0 +1,473 @@
+<div class="container-fluid px-3 py-2 px-sm-4 py-sm-3" style="font-family: 'Sora', sans-serif !important;">
+  <div class="card shadow-sm border-0 rounded-3 card-3d">
+    <!-- Header Block -->
+    <div
+      class="card-header bg-header d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center p-3 gap-2 border-0 header-3d">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn settings-back-btn" routerLink="/settings/hub"
+          title="Back to Settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <h5 class="mb-0 text-dark header-title font-weight-700">KOT Printer Settings</h5>
+      </div>
+
+      <!-- Branch Selector and Layout View Toggle -->
+      <div class="d-flex flex-wrap align-items-center gap-2 gap-sm-3">
+        <!-- Layout View Toggle Options (Radio buttons) -->
+        <div class="d-flex align-items-center gap-2">
+          <span class="text-secondary font-weight-600 small">Select View:</span>
+          <div class="btn-group border rounded-pill overflow-hidden bg-light p-1" role="group" style="height: 34px;">
+            <input type="radio" class="btn-check" name="viewModeRadio" id="viewGrid" value="grid" [(ngModel)]="viewMode"
+              [checked]="viewMode === 'grid'">
+            <label
+              class="btn btn-outline-primary border-0 rounded-pill px-2.5 py-0.5 font-weight-600 text-nowrap d-flex align-items-center justify-content-center"
+              for="viewGrid" style="font-size: 12px; height: 26px;">
+              <span>📱</span> Grid
+            </label>
+
+            <input type="radio" class="btn-check" name="viewModeRadio" id="viewSingle" value="single"
+              [(ngModel)]="viewMode" [checked]="viewMode === 'single'">
+            <label
+              class="btn btn-outline-primary border-0 rounded-pill px-2.5 py-0.5 font-weight-600 text-nowrap d-flex align-items-center justify-content-center"
+              for="viewSingle" style="font-size: 12px; height: 26px;">
+              <span>📖</span> Single
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Body Section -->
+    <div class="card-body bg-white p-3 p-sm-4 rounded-bottom-3 content-3d">
+      <!-- Loading Spinner -->
+      <div *ngIf="loading" class="d-flex justify-content-center align-items-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <span class="ms-3 text-primary font-weight-500 small">Loading kitchen settings...</span>
+      </div>
+
+      <!-- No Records Found -->
+      <div *ngIf="!loading && kotPrintList.length === 0" class="text-center py-5 text-muted">
+        <h6 class="mb-1 font-weight-600">No Kitchens Configured</h6>
+        <p class="small text-secondary mb-0">Add a kitchen master before setting up printers.</p>
+      </div>
+
+      <!-- Main Config Views (Loaded status) -->
+      <div *ngIf="!loading && kotPrintList.length > 0">
+
+        <!-- Grid View Layout (Multi-cards) -->
+        <div *ngIf="viewMode === 'grid'" class="row g-3 g-sm-4 justify-content-center">
+          <div class="col-xxl-4 col-md-6 col-12" *ngFor="let item of kotPrintList; let idx = index">
+            <div class="card section-3d border-0 h-100 overflow-hidden">
+              <!-- Kitchen Name Header -->
+              <div class="card-header purpleBg bg-primary text-center p-2.5 border-0">
+                <h6 class="mb-0 text-white font-weight-700" style="font-size: 14px;">{{ item.Kitchen_Name }}</h6>
+              </div>
+
+              <div class="card-body p-3">
+                <div class="row g-3">
+                  <!-- Printer Width -->
+                  <div class="col-12">
+                    <label class="form-label font-weight-600 text-secondary small mb-1">Printer Width *</label>
+                    <select class="form-select input-3d" style="height: 38px; font-size: 13px;" [(ngModel)]="item.Printer_Width">
+                      <option *ngFor="let w of printWidthList" [value]="getVal(w, 'Pixel')">{{ getVal(w,
+                        'Printer_Width') }}</option>
+                    </select>
+                  </div>
+
+                  <!-- Print Interface -->
+                  <div class="col-12">
+                    <label class="form-label font-weight-600 text-secondary small mb-1">Print Interface *</label>
+                    <select class="form-select input-3d" style="height: 38px; font-size: 13px;" [(ngModel)]="item.Printer_Interface"
+                      (change)="selectRowInterface(idx, item.Printer_Interface)">
+                      <option *ngFor="let i of interfaceList" [value]="getVal(i, 'Printer_Interface')">{{ getVal(i,
+                        'Printer_Interface') }}</option>
+                    </select>
+                  </div>
+
+                  <!-- Select Printer Dropdown -->
+                  <div class="col-12">
+                    <label class="form-label font-weight-600 text-secondary small mb-1">Select Printer Device *</label>
+                    <select class="form-select input-3d" style="height: 38px; font-size: 13px;"
+                      [(ngModel)]="selectedPrinterCodes[idx]"
+                      (change)="onPrinterMasterSelect(idx, selectedPrinterCodes[idx])">
+                      <option value="">-- Choose Printer --</option>
+                      <option *ngFor="let p of getFilteredPrinters(item.Printer_Interface)"
+                        [value]="getVal(p, 'Printer_Code')">
+                        {{ getVal(p, 'Printer_Name') }} ({{ getVal(p, 'Paper_Size') }})
+                      </option>
+                    </select>
+                  </div>
+
+                  <!-- Printer Name (Driver) -->
+                  <div class="col-12" *ngIf="showDriver[idx]">
+                    <label class="form-label font-weight-600 text-secondary small mb-1">Printer Name (Driver Name)</label>
+                    <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;"
+                      placeholder="e.g. Kitchen Printer" [(ngModel)]="item.Printer_Name" readonly disabled>
+                  </div>
+
+                  <!-- Ethernet IP & Port -->
+                  <div class="col-12" *ngIf="showEthernet[idx]">
+                    <div class="row g-2">
+                      <div class="col-8">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">IP Address</label>
+                        <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;"
+                          placeholder="192.168.1.100" [(ngModel)]="item.IP_Address" readonly disabled>
+                      </div>
+                      <div class="col-4">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">Port</label>
+                        <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;" placeholder="9100"
+                          [(ngModel)]="item.Port_Number" readonly disabled>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Bluetooth Name & Address -->
+                  <div class="col-12" *ngIf="showBluetooth[idx]">
+                    <div class="row g-2">
+                      <div class="col-6">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">Bluetooth Name</label>
+                        <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;" placeholder="BT-KOT"
+                          [(ngModel)]="item.Bluetooth_Name" readonly disabled>
+                      </div>
+                      <div class="col-6">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">MAC Address</label>
+                        <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;"
+                          placeholder="00:11:22:33:44:55" [(ngModel)]="item.Bluetooth_Add" readonly disabled>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Toggle: Print as Image -->
+                  <div class="col-12 mt-2">
+                    <div class="toggle-card-row">
+                      <div>
+                        <span class="font-weight-600 text-secondary d-block" style="font-size: 13px;">Print as Image</span>
+                        <small class="text-muted text-secondary" style="font-size: 11.5px;">Print KOT in graphical mode</small>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input switch-3d" type="checkbox"
+                          style="min-width: 40px; min-height: 22px;" [checked]="item.Print_As_Image === '1'"
+                          (change)="CheckRowItem($event, idx)">
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- No of Prints (Copies) -->
+                  <div class="col-12 border-top border-light pt-2">
+                    <label class="form-label font-weight-600 text-secondary small mb-1">No. of Prints (Copies)</label>
+                    <input type="number" class="form-control input-3d" style="height: 38px; font-size: 13px;"
+                      [(ngModel)]="item.No_Of_Print" min="1" max="100">
+                  </div>
+
+                  <!-- Test Print Text -->
+                  <div class="col-12">
+                    <label class="form-label font-weight-600 text-secondary small mb-1">Test Print Text (Optional)</label>
+                    <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;"
+                      placeholder="Type test message to print" [(ngModel)]="item.Test_Print_Text">
+                  </div>
+
+                  <!-- Feed Length Settings -->
+                  <div class="col-12">
+                    <div class="row g-2">
+                      <div class="col-6">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">Start Feed Length</label>
+                        <input type="text" class="form-control input-3d text-end" style="height: 38px; font-size: 13px;"
+                          maxlength="2" [(ngModel)]="item.Start_Feed_Length">
+                      </div>
+                      <div class="col-6">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">End Feed Length</label>
+                        <input type="text" class="form-control input-3d text-end" style="height: 38px; font-size: 13px;"
+                          maxlength="2" [(ngModel)]="item.End_Feed_Length">
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Image Print Command -->
+                  <div class="col-12">
+                    <label class="form-label font-weight-600 text-secondary small mb-1">Image Print Command *</label>
+                    <select class="form-select input-3d" style="height: 38px; font-size: 13px;"
+                      [(ngModel)]="item.Image_Print_Command">
+                      <option *ngFor="let img of imgCommandList" [value]="getVal(img, 'Command_Name')">{{ getVal(img,
+                        'Command_Name') }}</option>
+                    </select>
+                  </div>
+
+                  <!-- Commands Grid -->
+                  <div class="col-12">
+                    <div class="row g-2">
+                      <div class="col-6">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">Start Command</label>
+                        <select class="form-select input-3d" style="height: 38px; font-size: 13px;" [(ngModel)]="item.Start_Command">
+                          <option *ngFor="let s of startCommandList" [value]="getVal(s, 'Command_Name')">{{ getVal(s,
+                            'Command_Name') }}</option>
+                        </select>
+                      </div>
+                      <div class="col-6">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">End Command</label>
+                        <select class="form-select input-3d" style="height: 38px; font-size: 13px;" [(ngModel)]="item.End_Command">
+                          <option *ngFor="let e of endCommandList" [value]="getVal(e, 'Command_Name')">{{ getVal(e,
+                            'Command_Name') }}</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Cash Drawer Command -->
+                  <div class="col-12 mb-1">
+                    <label class="form-label font-weight-600 text-secondary small mb-1">Cash Drawer Command *</label>
+                    <select class="form-select input-3d" style="height: 38px; font-size: 13px;"
+                      [(ngModel)]="item.Cash_Drawer_Command">
+                      <option *ngFor="let d of drawerCommandList" [value]="getVal(d, 'Command_Name')">{{ getVal(d,
+                        'Command_Name') }}</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Footer Action Controls -->
+              <div
+                class="card-footer bg-light p-2 border-top border-light d-flex justify-content-between gap-2 mt-auto">
+                <button type="button" class="btn btn-test-print d-flex align-items-center justify-content-center gap-1"
+                  style="height: 38px; font-size: 13px; padding: 0 12px;" (click)="testRowPrint(idx)">
+                  <span>⚡</span> <span>Test Print</span>
+                </button>
+                <button type="button" class="btn btn-save-gradient d-flex align-items-center justify-content-center gap-1"
+                  style="height: 38px; font-size: 13px; padding: 0 14px;" [disabled]="savingIndex === idx" (click)="saveRowSettings(idx)">
+                  <span *ngIf="savingIndex !== idx">💾</span>
+                  <span *ngIf="savingIndex === idx" class="spinner-border spinner-border-sm"></span>
+                  <span>{{ savingIndex === idx ? 'Saving...' : 'Save' }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single Tab/Split View Layout -->
+        <div *ngIf="viewMode === 'single'" class="row g-3 g-sm-4 mt-1">
+          <!-- Left Side: Kitchen Name List Sidebar (Col-3) -->
+          <div class="col-lg-3 col-md-4 col-12">
+            <div class="list-group shadow-sm rounded-3 border overflow-hidden bg-white">
+              <button type="button" *ngFor="let item of kotPrintList; let idx = index"
+                class="list-group-item list-group-item-action border-0 border-bottom py-2.5 px-3 d-flex justify-content-between align-items-center select-kitchen-tab"
+                [class.active-kitchen]="selectedKitchenIndex === idx" (click)="selectedKitchenIndex = idx">
+                <span class="font-weight-600" style="font-size: 13.5px;">{{ item.Kitchen_Name }}</span>
+                <span class="badge rounded-pill bg-primary text-white" *ngIf="selectedKitchenIndex === idx"
+                  style="font-size: 10px; padding: 4px 8px;">Active</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Side: Selected Kitchen Configuration Form (Col-9) -->
+          <div class="col-lg-9 col-md-8 col-12">
+            <div class="card border shadow-sm rounded-3 bg-white">
+              <!-- Selected Kitchen Title Header -->
+              <div class="card-header bg-light p-3 border-bottom border-light">
+                <h6 class="mb-0 text-primary font-weight-700" style="font-size: 14px;">Settings for: <span class="text-dark">{{
+                    kotPrintList[selectedKitchenIndex].Kitchen_Name }}</span></h6>
+              </div>
+
+              <!-- Two Column Form Details -->
+              <div class="card-body p-3 p-sm-4">
+                <div class="row g-3 g-sm-4">
+                  <!-- Left Form Column: Hardware Connection -->
+                  <div class="col-md-6 col-12">
+                    <div class="section-3d p-3 p-sm-4">
+                      <h6 class="mb-3 text-primary font-weight-700 border-bottom border-light pb-2" style="font-size: 14px;">Hardware Connection</h6>
+
+                      <!-- Printer Width -->
+                      <div class="mb-3">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">Printer Width *</label>
+                        <select class="form-select input-3d" style="height: 38px; font-size: 13px;"
+                          [(ngModel)]="kotPrintList[selectedKitchenIndex].Printer_Width">
+                          <option *ngFor="let w of printWidthList" [value]="getVal(w, 'Pixel')">{{ getVal(w,
+                            'Printer_Width') }}</option>
+                        </select>
+                      </div>
+
+                      <!-- Print Interface -->
+                      <div class="mb-3">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">Print Interface *</label>
+                        <select class="form-select input-3d" style="height: 38px; font-size: 13px;"
+                          [(ngModel)]="kotPrintList[selectedKitchenIndex].Printer_Interface"
+                          (change)="selectRowInterface(selectedKitchenIndex, kotPrintList[selectedKitchenIndex].Printer_Interface)">
+                          <option *ngFor="let i of interfaceList" [value]="getVal(i, 'Printer_Interface')">{{ getVal(i,
+                            'Printer_Interface') }}</option>
+                        </select>
+                      </div>
+
+                      <!-- Select Printer Dropdown -->
+                      <div class="mb-3">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">Select Printer Device *</label>
+                        <select class="form-select input-3d" style="height: 38px; font-size: 13px;"
+                          [(ngModel)]="selectedPrinterCodes[selectedKitchenIndex]"
+                          (change)="onPrinterMasterSelect(selectedKitchenIndex, selectedPrinterCodes[selectedKitchenIndex])">
+                          <option value="">-- Choose Printer --</option>
+                          <option
+                            *ngFor="let p of getFilteredPrinters(kotPrintList[selectedKitchenIndex].Printer_Interface)"
+                            [value]="getVal(p, 'Printer_Code')">
+                            {{ getVal(p, 'Printer_Name') }} ({{ getVal(p, 'Paper_Size') }})
+                          </option>
+                        </select>
+                      </div>
+
+                      <!-- Printer Name (Driver) -->
+                      <div class="mb-3" *ngIf="showDriver[selectedKitchenIndex]">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">Printer Name (Driver Name)</label>
+                        <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;"
+                          placeholder="e.g. Kitchen Printer"
+                          [(ngModel)]="kotPrintList[selectedKitchenIndex].Printer_Name" readonly disabled>
+                      </div>
+
+                      <!-- Ethernet IP & Port -->
+                      <div class="row g-2 g-sm-3 mb-3" *ngIf="showEthernet[selectedKitchenIndex]">
+                        <div class="col-8">
+                          <label class="form-label font-weight-600 text-secondary small mb-1">IP Address</label>
+                          <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;"
+                            placeholder="192.168.1.100" [(ngModel)]="kotPrintList[selectedKitchenIndex].IP_Address"
+                            readonly disabled>
+                        </div>
+                        <div class="col-4">
+                          <label class="form-label font-weight-600 text-secondary small mb-1">Port</label>
+                          <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;" placeholder="9100"
+                            [(ngModel)]="kotPrintList[selectedKitchenIndex].Port_Number" readonly disabled>
+                        </div>
+                      </div>
+
+                      <!-- Bluetooth Name & Address -->
+                      <div class="row g-2 g-sm-3 mb-3" *ngIf="showBluetooth[selectedKitchenIndex]">
+                        <div class="col-6">
+                          <label class="form-label font-weight-600 text-secondary small mb-1">Bluetooth Name</label>
+                          <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;"
+                            placeholder="BT-KOT" [(ngModel)]="kotPrintList[selectedKitchenIndex].Bluetooth_Name"
+                            readonly disabled>
+                        </div>
+                        <div class="col-6">
+                          <label class="form-label font-weight-600 text-secondary small mb-1">MAC Address</label>
+                          <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;"
+                            placeholder="00:11:22:33:44:55"
+                            [(ngModel)]="kotPrintList[selectedKitchenIndex].Bluetooth_Add" readonly disabled>
+                        </div>
+                      </div>
+
+                      <!-- Toggle: Print as Image -->
+                      <div class="col-12 mb-3">
+                        <div class="toggle-card-row">
+                          <div>
+                            <span class="font-weight-600 text-secondary d-block" style="font-size: 13px;">Print as Image</span>
+                            <small class="text-muted text-secondary" style="font-size: 11.5px;">Print KOT in graphical mode</small>
+                          </div>
+                          <div class="form-check form-switch p-0 m-0">
+                            <input class="form-check-input switch-3d" type="checkbox"
+                              style="min-width: 40px; min-height: 22px;"
+                              [checked]="kotPrintList[selectedKitchenIndex].Print_As_Image === '1'"
+                              (change)="CheckRowItem($event, selectedKitchenIndex)">
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- No of Prints (Copies) -->
+                      <div class="mb-3">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">No. of Prints (Copies)</label>
+                        <input type="number" class="form-control input-3d" style="height: 38px; font-size: 13px;"
+                          [(ngModel)]="kotPrintList[selectedKitchenIndex].No_Of_Print" min="1" max="100">
+                      </div>
+
+                      <!-- Test Print Text -->
+                      <div class="mb-1">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">Test Print Text (Optional)</label>
+                        <input type="text" class="form-control input-3d" style="height: 38px; font-size: 13px;"
+                          placeholder="Type test message to print"
+                          [(ngModel)]="kotPrintList[selectedKitchenIndex].Test_Print_Text">
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Right Form Column: Layout & Commands -->
+                  <div class="col-md-6 col-12">
+                    <div class="section-3d p-3 p-sm-4">
+                      <h6 class="mb-3 text-primary font-weight-700 border-bottom border-light pb-2" style="font-size: 14px;">Layout & Commands</h6>
+
+                      <!-- Feed Length Settings -->
+                      <div class="row g-2 g-sm-3 mb-3">
+                        <div class="col-6">
+                          <label class="form-label font-weight-600 text-secondary small mb-1">Start Feed Length</label>
+                          <input type="text" class="form-control input-3d text-end" style="height: 38px; font-size: 13px;"
+                            maxlength="2" [(ngModel)]="kotPrintList[selectedKitchenIndex].Start_Feed_Length">
+                        </div>
+                        <div class="col-6">
+                          <label class="form-label font-weight-600 text-secondary small mb-1">End Feed Length</label>
+                          <input type="text" class="form-control input-3d text-end" style="height: 38px; font-size: 13px;"
+                            maxlength="2" [(ngModel)]="kotPrintList[selectedKitchenIndex].End_Feed_Length">
+                        </div>
+                      </div>
+
+                      <!-- Image Print Command -->
+                      <div class="mb-3">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">Image Print Command *</label>
+                        <select class="form-select input-3d" style="height: 38px; font-size: 13px;"
+                          [(ngModel)]="kotPrintList[selectedKitchenIndex].Image_Print_Command">
+                          <option *ngFor="let img of imgCommandList" [value]="getVal(img, 'Command_Name')">{{
+                            getVal(img, 'Command_Name') }}</option>
+                        </select>
+                      </div>
+
+                      <!-- Commands Grid -->
+                      <div class="row g-2 g-sm-3 mb-3">
+                        <div class="col-6">
+                          <label class="form-label font-weight-600 text-secondary small mb-1">Start Command</label>
+                          <select class="form-select input-3d" style="height: 38px; font-size: 13px;"
+                            [(ngModel)]="kotPrintList[selectedKitchenIndex].Start_Command">
+                            <option *ngFor="let s of startCommandList" [value]="getVal(s, 'Command_Name')">{{ getVal(s,
+                              'Command_Name') }}</option>
+                          </select>
+                        </div>
+                        <div class="col-6">
+                          <label class="form-label font-weight-600 text-secondary small mb-1">End Command</label>
+                          <select class="form-select input-3d" style="height: 38px; font-size: 13px;"
+                            [(ngModel)]="kotPrintList[selectedKitchenIndex].End_Command">
+                            <option *ngFor="let e of endCommandList" [value]="getVal(e, 'Command_Name')">{{ getVal(e,
+                              'Command_Name') }}</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <!-- Cash Drawer Command -->
+                      <div class="mb-1">
+                        <label class="form-label font-weight-600 text-secondary small mb-1">Cash Drawer Command *</label>
+                        <select class="form-select input-3d" style="height: 38px; font-size: 13px;"
+                          [(ngModel)]="kotPrintList[selectedKitchenIndex].Cash_Drawer_Command">
+                          <option *ngFor="let d of drawerCommandList" [value]="getVal(d, 'Command_Name')">{{ getVal(d,
+                            'Command_Name') }}</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons footer -->
+              <div
+                class="card-footer bg-light p-3 border-top border-light d-flex justify-content-end gap-2 gap-sm-3 rounded-bottom-3">
+                <button type="button" class="btn btn-test-print d-flex align-items-center justify-content-center gap-2"
+                  style="height: 38px; min-width: 110px; font-size: 13px; padding: 0 14px;" (click)="testRowPrint(selectedKitchenIndex)">
+                  <span>⚡</span> <span>Test Print</span>
+                </button>
+                <button type="button" class="btn btn-save-gradient d-flex align-items-center justify-content-center gap-2"
+                  style="height: 38px; min-width: 90px; font-size: 13px; padding: 0 16px;" [disabled]="savingIndex === selectedKitchenIndex"
+                  (click)="saveRowSettings(selectedKitchenIndex)">
+                  <span *ngIf="savingIndex !== selectedKitchenIndex">💾</span>
+                  <span *ngIf="savingIndex === selectedKitchenIndex" class="spinner-border spinner-border-sm"></span>
+                  <span>{{ savingIndex === selectedKitchenIndex ? 'Saving...' : 'Save' }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>

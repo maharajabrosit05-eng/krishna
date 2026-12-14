@@ -1,0 +1,105 @@
+<div class="role-access-container">
+
+  <!-- ── TOP HEADER BAR ── -->
+  <div class="header-card shadow-sm border-0 rounded-4 mb-4 p-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <button type="button" class="btn btn-outline-secondary back-arrow-btn rounded-circle d-flex align-items-center justify-content-center shadow-sm"
+                title="Back to Masters" (click)="goBack()">
+          <span class="fs-5 fw-bold leading-none">←</span>
+        </button>
+        <div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h4 class="fw-bold mb-0 text-dark">Role Access Control Master</h4>
+            <span *ngIf="isBakery" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 font-mono-data fw-bold" style="font-size: 11px;">
+              🎂 Bakery / Quick-Serve Active (KOT features auto-hidden)
+            </span>
+            <span *ngIf="!isBakery" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 font-mono-data fw-bold" style="font-size: 11px;">
+              🍽️ Restaurant Mode Active (With KOT)
+            </span>
+          </div>
+          <p class="text-muted small mb-0">Dynamically toggle module, master, report & field-level access per role</p>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <span *ngIf="hasUnsavedChanges" class="text-warning small fw-bold d-flex align-items-center gap-1 me-2">
+          <span class="spinner-grow spinner-grow-sm" style="width: 8px; height: 8px;"></span> Auto-saving...
+        </span>
+        <button type="button" class="btn btn-primary px-4 py-2 rounded-pill fw-bold shadow-sm d-flex align-items-center gap-2 save-perm-btn"
+                [disabled]="saving || loading" (click)="saveChanges()">
+          <span *ngIf="saving" class="spinner-border spinner-border-sm"></span>
+          <span class="btn-text-label">{{ saving ? 'Saving Changes...' : '💾 Save Permissions' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── ROLE SELECTOR PILLS ── -->
+    <div class="role-pills-row mt-4 pt-3 border-top d-flex align-items-center gap-2 flex-wrap">
+      <span class="text-secondary small fw-bold text-uppercase me-2">Select Target Role:</span>
+      <button *ngFor="let r of roles" type="button"
+              class="role-pill-btn"
+              [class.active]="selectedRole === r"
+              (click)="selectRole(r)">
+        <span class="role-icon">{{ r === 'MANAGER' ? '👔' : (r === 'CASHIER' ? '💳' : '🍽️') }}</span>
+        <span>{{ r }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── LOADING SPINNER ── -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <div class="text-muted mt-2 small">Loading permissions for {{ selectedRole }}...</div>
+  </div>
+
+  <!-- ── PERMISSIONS ACCORDION CARDS ── -->
+  <div *ngIf="!loading" class="permissions-content d-flex flex-column gap-4">
+
+    <div *ngFor="let cat of categoryKeys" class="card category-card border-0 shadow-sm rounded-4 overflow-hidden">
+      <!-- Category Card Header -->
+      <div class="card-header bg-white py-3 px-4 d-flex flex-wrap align-items-center justify-content-between gap-3 border-bottom">
+        <div>
+          <h6 class="fw-bold mb-1 text-primary">{{ cat.title }}</h6>
+          <span class="text-muted small">{{ cat.desc }}</span>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 text-success fw-semibold small" (click)="setAllCategory(cat.key, true)">
+            Enable Category
+          </button>
+          <span class="text-muted">|</span>
+          <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 text-danger fw-semibold small" (click)="setAllCategory(cat.key, false)">
+            Disable Category
+          </button>
+        </div>
+      </div>
+
+      <!-- Items Grid -->
+      <div class="card-body p-4">
+        <div class="row g-3">
+          <div *ngFor="let item of getItemsByCategory(cat.key)" class="col-lg-4 col-md-6 col-12">
+            <div class="permission-item-box p-3 rounded-3 border d-flex align-items-center justify-content-between"
+                 [class.allowed]="item.Is_Allowed">
+              <div class="item-info pe-2">
+                <div class="d-flex align-items-center flex-wrap gap-1">
+                  <span class="fw-bold text-dark item-title">{{ item.Display_Name }}</span>
+                  <span *ngIf="item.Mode === 'WithKOT'" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-0.5" style="font-size: 10px;">🍽️ With KOT</span>
+                  <span *ngIf="item.Mode === 'WithoutKOT'" class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2 py-0.5" style="font-size: 10px;">🎂 Bakery</span>
+                </div>
+                <div *ngIf="item.Description" class="small text-muted item-desc mt-0.5">{{ item.Description }}</div>
+              </div>
+              <div class="form-check form-switch m-0 p-0">
+                <input class="form-check-input custom-switch" type="checkbox" role="switch"
+                       [(ngModel)]="item.Is_Allowed"
+                       (change)="onToggleItem()" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,84 @@
+<div class="container-fluid px-3 py-2 px-sm-4 py-sm-3" style="font-family: 'Sora', sans-serif !important;">
+  <div class="card shadow-sm border-0 rounded-3 card-3d">
+    <!-- Header -->
+    <div class="card-header bg-header d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center p-3 gap-2 border-0 header-3d">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn settings-back-btn" routerLink="/settings" title="Back to Settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <h5 class="mb-0 text-dark header-title font-weight-700">Kitchen Settings</h5>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-save-gradient d-inline-flex align-items-center justify-content-center gap-2" 
+                style="height: 38px; min-width: 90px; padding: 0 16px; font-size: 13px;" [disabled]="saving" (click)="save()">
+          <span *ngIf="!saving">💾</span>
+          <span *ngIf="saving" class="spinner-border spinner-border-sm"></span>
+          <span>{{ saving ? 'Saving...' : 'Save' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card-body bg-light p-3 p-sm-4">
+      <!-- Loading spinner -->
+      <div *ngIf="loading" class="text-center py-4">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="text-secondary mt-2 small">Loading kitchen settings...</p>
+      </div>
+
+      <!-- Form Content -->
+      <form *ngIf="!loading" class="section-card p-3 p-sm-4">
+        <div class="row g-3">
+          <!-- Output Mode -->
+          <div class="col-md-6 col-12" *ngIf="authService.hasPermission('SETTING_KITCHEN_CONFIG')">
+            <label class="form-label font-weight-600 text-dark small mb-1.5">Kitchen Output Mode</label>
+            <select class="form-select form-select-sm font-weight-500" style="height: 38px; font-size: 13px;" [(ngModel)]="kitchen.Output_Mode" name="Output_Mode">
+              <option value="PRINTER">Printer Only (Traditional paper tickets)</option>
+              <option value="KDS">KDS Only (Display screens only)</option>
+              <option value="BOTH">Both (KDS screen + backup printer ticket)</option>
+            </select>
+          </div>
+
+          <!-- KDS Screen Layout -->
+          <div class="col-md-6 col-12">
+            <label class="form-label font-weight-600 text-dark small mb-1.5">KDS Screen Layout <span class="badge-cs" title="Comment Setting (CS)">CS</span></label>
+            <select class="form-select form-select-sm font-weight-500" style="height: 38px; font-size: 13px;" [(ngModel)]="kitchen.KDS_Layout" name="KDS_Layout">
+              <option value="CARD">Card Grid View</option>
+              <option value="LIST">Row List View</option>
+            </select>
+          </div>
+
+          <!-- KDS Sound Alert -->
+          <div class="col-md-6 col-12">
+            <div class="p-2.5 px-3 border rounded-3 d-flex align-items-center justify-content-between" style="min-height: 48px;">
+              <span class="font-weight-600 text-dark" style="font-size: 13px;">🔔 KDS Sound Alert on New KOT <span class="badge-cs" title="Comment Setting (CS)">CS</span></span>
+              <div class="form-check form-switch p-0 m-0">
+                <input class="form-check-input switch-3d" type="checkbox" [(ngModel)]="kitchen.KDS_Sound_Alert" name="KDS_Sound_Alert" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Warning Time Threshold -->
+          <div class="col-md-3 col-sm-6 col-12">
+            <label class="form-label font-weight-600 text-dark small mb-1.5">Yellow Warning Alert <span class="badge-cs" title="Comment Setting (CS)">CS</span></label>
+            <div class="input-group">
+              <input type="number" class="form-control text-end" style="height: 38px; font-size: 13px; min-width: 0;" [(ngModel)]="kitchen.Yellow_Warning_Minutes" name="Yellow_Warning_Minutes" />
+              <span class="input-group-text bg-light text-secondary" style="font-size: 12px;">mins</span>
+            </div>
+          </div>
+
+          <!-- Red Danger Time Threshold -->
+          <div class="col-md-3 col-sm-6 col-12">
+            <label class="form-label font-weight-600 text-dark small mb-1.5">Red Danger Alert <span class="badge-cs" title="Comment Setting (CS)">CS</span></label>
+            <div class="input-group">
+              <input type="number" class="form-control text-end" style="height: 38px; font-size: 13px; min-width: 0;" [(ngModel)]="kitchen.Red_Danger_Minutes" name="Red_Danger_Minutes" />
+              <span class="input-group-text bg-light text-secondary" style="font-size: 12px;">mins</span>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

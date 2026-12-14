@@ -1,0 +1,164 @@
+<div class="print-studio-container">
+
+  <!-- ========================================================================= -->
+  <!-- TOP HEADER & PILL NAVIGATION (DITTO BILLMAN) -->
+  <!-- ========================================================================= -->
+  <header class="ps-header">
+    <div class="ps-title-row">
+      <div class="ps-main-title">
+        <svg class="palette-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
+          <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+          <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
+          <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+          <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.992 6.012 17.465 2 12 2z"/>
+        </svg>
+        <span>Print & Design</span>
+        <span class="info-badge" title="Configure thermal receipt design, columns, typography & KOT station printer routing">ⓘ</span>
+      </div>
+
+      <div class="ps-header-controls">
+        <div class="ps-branch-selector">
+          <label class="ps-branch-lbl" for="psBranchSelect">Branch</label>
+          <select id="psBranchSelect"
+                  class="ps-branch-select"
+                  [ngModel]="branchCode"
+                  (ngModelChange)="onBranchChange($event)">
+            @for (b of branches; track b.Branch_Code) {
+              <option [value]="b.Branch_Code">{{ b.Branch_Name }} ({{ b.Branch_Code }})</option>
+            }
+            @if (branches.length === 0) {
+              <option [value]="branchCode">{{ branchCode }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="ps-search-bar">
+          <input type="text" [(ngModel)]="searchFilter" placeholder="Find a setting.. e.g. logo, paper size, tax" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Navigation Tabs -->
+    <div class="ps-nav-pills">
+      <button class="pill-btn" [class.active]="activeTab === 'receipt'" (click)="activeTab = 'receipt'">
+        Receipt Design (Thermal)
+      </button>
+      <button class="pill-btn" [class.active]="activeTab === 'printers'" (click)="activeTab = 'printers'">
+        Printers & Paper
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 1: RECEIPT DESIGN (THERMAL) - 2-PANE STUDIO -->
+  <!-- ========================================================================= -->
+  <div class="ps-tab-content" *ngIf="activeTab === 'receipt'">
+    <div *ngIf="isLoadingTemplate" class="d-flex align-items-center justify-content-center py-5 text-secondary gap-2">
+      <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+      <span style="font-size: 13px; font-weight: 600;">Loading receipt template from database...</span>
+    </div>
+
+    <div class="ps-workspace-grid" *ngIf="!isLoadingTemplate">
+
+      <!-- LEFT COLUMN: THERMAL CONTROLS & SETTINGS (SCROLLABLE) -->
+      <div class="ps-controls-col">
+        <app-thermal-designer
+          [layout]="layout"
+          [branchCode]="branchCode"
+          [branchData]="selectedBranchData"
+          [paperSize]="previewPaperSize"
+          [isSaving]="isSaving"
+          [isDirty]="isDirty"
+          (branchPrintChanged)="branchPrintRev = branchPrintRev + 1"
+          (layoutChange)="onLayoutChange($event)"
+          (saveRequested)="saveChanges(true)"
+          (resetRequested)="resetToDefault()"
+          (applyToAllRequested)="applyToAllDocuments()">
+        </app-thermal-designer>
+      </div>
+
+      <!-- RIGHT COLUMN: REAL-TIME STICKY RECEIPT SIMULATOR -->
+      <div class="ps-preview-col">
+        <app-live-thermal-preview
+          [layout]="layout"
+          [branchCode]="branchCode"
+          [branchData]="selectedBranchData"
+          [branchPrintRev]="branchPrintRev"
+          [paperSize]="previewPaperSize"
+          [activeSlip]="activeSlip"
+          [previewMode]="previewMode"
+          [defaultPrinter]="defaultReceiptPrinter"
+          (paperSizeChange)="onPaperSizeChange($event)"
+          (slipChange)="onSlipChange($event)"
+          (modeChange)="onModeChange($event)">
+        </app-live-thermal-preview>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TAB 2: PRINTERS & PAPER (RECEIPT PRINTER SETTINGS + KOT ROUTING MATRIX) -->
+  <!-- ========================================================================= -->
+  <div class="ps-tab-content" *ngIf="activeTab === 'printers'">
+    <div class="hardware-hub-layout">
+
+      <!-- Sub-Navigation Toggle: Receipt vs KOT -->
+      <div class="printer-sub-nav">
+        <button type="button" 
+                class="sub-pill-btn" 
+                [class.active]="printerSubTab === 'receipt'" 
+                (click)="printerSubTab = 'receipt'">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          Receipt
+        </button>
+
+        <!-- Bakery Mode: KOT printer routing tab commented out
+        <button type="button" 
+                class="sub-pill-btn" 
+                [class.active]="printerSubTab === 'kot'" 
+                (click)="printerSubTab = 'kot'">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          KOT
+        </button>
+        -->
+      </div>
+
+      <!-- Receipt Multi-Counter Station Routing Matrix -->
+      <div *ngIf="printerSubTab === 'receipt'">
+        <app-receipt-counter-matrix
+          [counters]="receiptCounters"
+          [printerList]="printerDriverList"
+          [isSaving]="isSaving"
+          [branchCode]="branchCode"
+          [(defaultReceiptPrinter)]="defaultReceiptPrinter"
+          (saveAll)="saveReceiptCounters()"
+          (testCounter)="testPrintCounter($event)"
+          (printersChanged)="loadSystemPrinters()">
+        </app-receipt-counter-matrix>
+      </div>
+
+      <!-- KOT Multi-Kitchen Station Routing Matrix (Bakery Mode: commented out)
+      <div *ngIf="printerSubTab === 'kot'">
+        <app-kot-routing-matrix
+          [stations]="kotStations"
+          [printerList]="printerDriverList"
+          [isSaving]="isSaving"
+          (saveAll)="saveKOTRouting()"
+          (testStation)="testPrintKOT($event)">
+        </app-kot-routing-matrix>
+      </div>
+      -->
+
+    </div>
+  </div>
+
+</div>

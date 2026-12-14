@@ -1,0 +1,242 @@
+<div class="container-fluid px-4 py-3">
+
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Expense Entry">
+      <button actions class="btn btn-primary d-flex align-items-center gap-2" (click)="openAddModal()"
+        style="font-size: 13px; padding: 6px 14px; font-weight: 500;">
+        <span>+</span> Add Expense
+      </button>
+    </app-common-page-header>
+
+    <!-- ===== SEARCH / 5-TIER FILTER SECTION ===== -->
+    <div class="card shadow-sm border-0 rounded-3 mb-3">
+      <div class="card-body p-3">
+        <div class="row align-items-end g-3">
+
+          <!-- Branch Filter -->
+          <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+            <label class="form-label text-secondary small font-weight-600 uppercase-tracked">Branch</label>
+            <select class="form-select form-select-sm" [(ngModel)]="selectedBranchCode" (change)="onBranchFilterChange()"
+              [disabled]="!isAdmin">
+              <option value="ALL" *ngIf="isAdmin">All Branches</option>
+              <option *ngFor="let b of branches" [value]="b.Branch_Code">{{ b.Branch_Name }}</option>
+            </select>
+          </div>
+
+          <!-- Counter / Till Filter -->
+          <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+            <label class="form-label text-secondary small font-weight-600 uppercase-tracked">Counter / Till</label>
+            <select class="form-select form-select-sm" [(ngModel)]="selectedTill" (change)="onTillFilterChange()"
+              [disabled]="!isAdmin">
+              <option value="ALL" *ngIf="isAdmin">All Counters</option>
+              <option *ngFor="let c of counters" [value]="c.Counter_Code || c.Till_Code">{{ c.Counter_Name || c.Counter_Code }}</option>
+            </select>
+          </div>
+
+          <!-- Shift Filter -->
+          <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+            <label class="form-label text-secondary small font-weight-600 uppercase-tracked">Shift</label>
+            <select class="form-select form-select-sm" [(ngModel)]="selectedShiftCode" (change)="onShiftFilterChange()"
+              [disabled]="!isAdmin">
+              <option value="ALL" *ngIf="isAdmin">All Shifts</option>
+              <option *ngFor="let s of shifts" [value]="s.Shift_Code">{{ s.Shift_Name }}</option>
+            </select>
+          </div>
+
+          <!-- From Date -->
+          <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+            <label class="form-label text-secondary small font-weight-600 uppercase-tracked">From Date</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="fromDate" (change)="fetchEntries()" />
+          </div>
+
+          <!-- To Date -->
+          <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+            <label class="form-label text-secondary small font-weight-600 uppercase-tracked">To Date</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="toDate" (change)="fetchEntries()" />
+          </div>
+
+          <!-- Total Amount & Reset Button -->
+          <div class="col-xl-2 col-lg-3 col-md-4 col-sm-12 d-flex gap-2 align-items-end">
+            <div class="flex-grow-1">
+              <label class="form-label text-secondary small font-weight-600 uppercase-tracked">Total Amount</label>
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light text-primary font-weight-600">₹</span>
+                <input type="text" class="form-control bg-light font-weight-600 text-primary" [value]="totalAmountFormatted"
+                  readonly disabled style="font-family: inherit;" />
+              </div>
+            </div>
+            <button class="btn btn-outline-primary btn-sm d-flex align-items-center justify-content-center"
+              (click)="resetDateRange()" title="Reset Filters" style="height: 31px; min-width: 36px; padding: 0 10px;">
+              Reset
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table [data]="entries" [columns]="columns" [loading]="loading" [variantPilot]="true"
+        [showDeleteAction]="true" (edit)="openEditModal($event)" (delete)="openDeleteModal($event)">
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- ===== ADD/EDIT MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showModal">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">{{ isEditMode ? 'Edit Expense' : 'Add Expense' }}</h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <form #entryForm="ngForm" (ngSubmit)="saveEntry(entryForm)" appFormKeyboardUx>
+          <div class="modal-body p-4">
+
+            <!-- Branch Select -->
+            <div class="mb-3">
+              <label class="form-label text-secondary font-weight-500">Branch / Location <span class="text-danger">*</span></label>
+              <select class="form-select" [(ngModel)]="modalBranchCode" name="modalBranchCode" (change)="onModalBranchChange()"
+                [disabled]="!isAdmin" required>
+                <option *ngFor="let b of branches" [value]="b.Branch_Code">{{ b.Branch_Name }}</option>
+              </select>
+            </div>
+
+            <!-- Counter / Till Select & Shift Select (2 Column Row) -->
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <label class="form-label text-secondary font-weight-500">Counter / Till <span class="text-danger">*</span></label>
+                <select class="form-select" [(ngModel)]="modalTillCode" name="modalTillCode" [disabled]="!isAdmin" required>
+                  <option *ngFor="let c of modalCounters" [value]="c.Counter_Code || c.Till_Code">{{ c.Counter_Name || c.Counter_Code }}</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label text-secondary font-weight-500">Shift <span class="text-danger">*</span></label>
+                <select class="form-select" [(ngModel)]="modalShiftCode" name="modalShiftCode" [disabled]="!isAdmin" required>
+                  <option *ngFor="let s of modalShifts" [value]="s.Shift_Code">{{ s.Shift_Name }}</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Expense Category Searchable Dropdown -->
+            <div class="mb-3">
+              <label class="form-label text-secondary font-weight-500">Expense Category <span class="text-danger">*</span></label>
+              <div class="custom-select-container position-relative">
+                <div class="custom-select-trigger form-select" (click)="toggleCategoryDropdown($event)" tabindex="0">
+                  {{ selectedCategoryName || '-- Select Category --' }}
+                </div>
+                <div class="custom-select-dropdown shadow" *ngIf="showCategoryDropdown"
+                  (click)="$event.stopPropagation()">
+                  <div class="p-2 border-bottom">
+                    <input type="text" id="categorySearch" class="form-control form-control-sm"
+                      placeholder="Search Category..." [(ngModel)]="categorySearchQuery" name="categorySearchQuery"
+                      (input)="filterCategories()" (keydown)="handleCategoryKeydown($event)" autocomplete="off" />
+                  </div>
+                  <div class="custom-select-options">
+                    <div class="custom-select-option" *ngFor="let e of filteredCategories; let i = index"
+                      [class.active]="i === categoryActiveIndex" (click)="selectCategory(e)">
+                      {{ e.Expense_Name }}
+                    </div>
+                    <div class="p-3 text-center text-muted small" *ngIf="filteredCategories.length === 0">
+                      No categories found.
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <input type="hidden" name="Expense_Code" [(ngModel)]="currentEntry.Expense_Code" required #categoryField="ngModel" />
+              <div class="text-danger small mt-1" *ngIf="categoryField.invalid && (categoryField.dirty || categoryField.touched)">
+                Category selection is required.
+              </div>
+            </div>
+
+            <!-- Amount Input -->
+            <div class="mb-3">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <label class="form-label text-secondary font-weight-500 m-0" for="amount">
+                  Amount (₹) <span class="text-danger">*</span>
+                </label>
+                <span class="small font-weight-600 font-mono-data"
+                      *ngIf="!isEditMode && drawerCashAvailable !== null"
+                      [class.text-danger]="(currentEntry.Amount || 0) > drawerCashAvailable + 0.005"
+                      [class.text-success]="(currentEntry.Amount || 0) <= drawerCashAvailable + 0.005">
+                  Drawer Cash: ₹{{ drawerCashAvailable | number:'1.2-2' }}
+                </span>
+              </div>
+              <input type="number" id="amount" name="Amount" class="form-control" placeholder="Enter Amount"
+                [(ngModel)]="currentEntry.Amount" required min="0.01" #amountField="ngModel" />
+              <div class="text-danger small mt-1" *ngIf="amountField.invalid && (amountField.dirty || amountField.touched)">
+                Amount must be greater than zero.
+              </div>
+            </div>
+
+            <!-- Transaction Date -->
+            <div class="mb-3">
+              <label for="entryDate" class="form-label text-secondary font-weight-500">Transaction Date</label>
+              <input type="date" id="entryDate" name="Created_On" class="form-control bg-light"
+                [(ngModel)]="entryDateStr" readonly disabled />
+            </div>
+
+            <!-- Remarks -->
+            <div class="mb-3">
+              <label class="form-label text-secondary font-weight-500" for="notes">Remarks / Description</label>
+              <textarea id="notes" name="Remark" class="form-control" placeholder="Enter Remarks / Description"
+                [(ngModel)]="currentEntry.Remark" style="height: 70px;"></textarea>
+            </div>
+
+          </div>
+
+          <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2"
+              [disabled]="saving || !currentEntry.Expense_Code || !currentEntry.Amount || entryForm.invalid"
+              style="background-color: #2563eb !important; border-color: #2563eb !important; padding: 6px 14px !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 4px !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>
+              {{ saving ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save') }}
+            </button>
+            <button type="button" class="btn text-white d-flex align-items-center gap-2" (click)="closeModal()"
+              style="background-color: #ef4444 !important; border-color: #ef4444 !important; padding: 6px 14px !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 4px !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+              Close
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showModal"></div>
+
+  <!-- ===== DEACTIVATE CONFIRMATION MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showDeleteModal">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-danger">Deactivate Entry?</h5>
+          <button type="button" class="btn-close" (click)="closeDeleteModal()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="m-0 text-secondary">
+            Are you sure you want to deactivate transaction entry for amount <strong>₹{{ entryToDelete?.Amount }}</strong>?
+          </p>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-outline-primary" (click)="closeDeleteModal()">Cancel</button>
+          <button type="button" class="btn btn-danger text-white" (click)="confirmDelete()" [disabled]="deleting">
+            {{ deleting ? 'Deactivating...' : 'Deactivate' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showDeleteModal"></div>
+</div>

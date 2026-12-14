@@ -1,0 +1,452 @@
+<div [ngClass]="variantPilot ? 'w-100 h-100 border-0 bg-transparent d-flex flex-column' : 'card w-100'">
+  <!-- ===== TABLE CONTROLS ROW ===== -->
+  <div class="tbl-controls-row" [class.tbl-controls-variant]="variantPilot">
+
+    <h5 class="m-0 text-primary tbl-title" *ngIf="!variantPilot && title">{{ title }}</h5>
+
+    <!-- Controls: page-size dropdown + search -->
+    <div class="tbl-search-group">
+      <!-- Page size picker (only when NOT in progressive/variantPilot scroll mode) -->
+      <ng-container *ngIf="!variantPilot && !progressiveScroll">
+        <select class="tbl-pagesize-select" [(ngModel)]="pageSize" (change)="onPageSizeChange($event)"
+          aria-label="Rows per page">
+          <option [value]="10">10</option>
+          <option [value]="30">30</option>
+          <option [value]="50">50</option>
+          <option [value]="100">100</option>
+          <option [value]="500">500</option>
+          <option [value]="1000">1000</option>
+          <option [value]="2000">2000</option>
+          <option [value]="5000">5000</option>
+        </select>
+        <span class="tbl-pagesize-label">rows</span>
+      </ng-container>
+
+      <!-- Search box -->
+      <div class="tbl-search-wrap">
+        <svg class="tbl-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input type="text" class="tbl-search-input"
+          [placeholder]="searchPlaceholder || 'Search by name, code, barcode...'" [(ngModel)]="searchQuery"
+          (ngModelChange)="onSearchChange($event)" (keydown.enter)="onSearchEnter()" aria-label="Search table" />
+        <button type="button" class="tbl-search-clear-btn" *ngIf="searchQuery" (click)="clearSearch($event)"
+          title="Clear search" aria-label="Clear search">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Slot for controls right next to search box (e.g. Category Filter) -->
+      <ng-content select="[search-suffix]"></ng-content>
+    </div>
+
+    <!-- Slot for extra header actions -->
+    <div class="tbl-header-actions">
+      <!-- Active/Deactive Radio Buttons (Centralized UX) -->
+      <div class="status-radio-group" *ngIf="hasStatusColumn && showStatusFilter">
+        <label class="status-radio-label" [class.active]="statusFilter === 'active'">
+          <input type="radio" name="statusFilter_{{uniqueId}}" value="active" [(ngModel)]="statusFilter"
+            (change)="onStatusFilterChange()" />
+          <span>Active</span>
+        </label>
+        <label class="status-radio-label" [class.active]="statusFilter === 'deactive'">
+          <input type="radio" name="statusFilter_{{uniqueId}}" value="deactive" [(ngModel)]="statusFilter"
+            (change)="onStatusFilterChange()" />
+          <span>Deactive</span>
+        </label>
+      </div>
+      <ng-content select="[header-actions]"></ng-content>
+    </div>
+  </div>
+
+  <div class="table-responsive flex-grow-1 data-table-scroll-container" (scroll)="onTableScroll($event)" [style.max-height]="scrollMaxHeight || 'calc(100dvh - 185px)'" [style.min-height]="(loading || paginatedData.length === 0) ? '200px' : 'auto'">
+    <table class="table table-hover m-0" [class.variant-table]="variantPilot">
+      <thead>
+        <tr>
+          <!-- 1. Start Actions (when actionPosition === 'start') -->
+          <th *ngIf="hasActions && effectiveActionPosition === 'start'" class="actions-header"
+            [style.text-align]="'center'" [style.width]="'90px'">Actions</th>
+
+          <!-- 2. Column 1 (when actionPosition === 'after-first') -->
+          <th *ngIf="effectiveActionPosition === 'after-first' && columns.length > 0"
+            [style.text-align]="getColumnAlignment(columns[0])" [style.width]="getColumnWidth(columns[0])"
+            [class.cursor-pointer]="columns[0].sortable !== false" (click)="toggleSort(columns[0])">
+            {{ columns[0].label }}
+            <span *ngIf="columns[0].sortable !== false" class="ms-1 text-muted small">
+              <span *ngIf="sortBy === columns[0].key && sortDir === 'asc'">▲</span>
+              <span *ngIf="sortBy === columns[0].key && sortDir === 'desc'">▼</span>
+              <span *ngIf="sortBy !== columns[0].key">↕</span>
+            </span>
+          </th>
+
+          <!-- 3. Actions after first column (when actionPosition === 'after-first') -->
+          <th *ngIf="hasActions && effectiveActionPosition === 'after-first'" class="actions-header"
+            [style.text-align]="'center'" [style.width]="'90px'">Actions</th>
+
+          <!-- 4. Columns: If actionPosition === 'start' or 'end', loop all columns. If 'after-first', loop colIndex > 0 -->
+          <ng-container *ngFor="let col of columns; let colIndex = index">
+            <th *ngIf="effectiveActionPosition !== 'after-first' || colIndex > 0"
+              [style.text-align]="getColumnAlignment(col)" [style.width]="getColumnWidth(col)"
+              [class.cursor-pointer]="col.sortable !== false" (click)="toggleSort(col)">
+              {{ col.label }}
+              <span *ngIf="col.sortable !== false" class="ms-1 text-muted small">
+                <span *ngIf="sortBy === col.key && sortDir === 'asc'">▲</span>
+                <span *ngIf="sortBy === col.key && sortDir === 'desc'">▼</span>
+                <span *ngIf="sortBy !== col.key">↕</span>
+              </span>
+            </th>
+          </ng-container>
+
+          <!-- 5. End Actions (when actionPosition === 'end') -->
+          <th *ngIf="hasActions && effectiveActionPosition === 'end'" class="actions-header"
+            [style.text-align]="'center'" [style.width]="'90px'">
+            <div class="d-flex align-items-center justify-content-center gap-1">
+              <span>ACTIONS</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                class="opacity-75">
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </div>
+          </th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <ng-container *ngIf="loading">
+          <tr *ngFor="let skeleton of [1, 2, 3, 4, 5]">
+            <td *ngIf="hasActions && effectiveActionPosition === 'start'" style="text-align: center;">
+              <div class="skeleton-bar" style="width: 50px; margin: 0 auto;"></div>
+            </td>
+            <td *ngIf="effectiveActionPosition === 'after-first' && columns.length > 0"
+              [style.text-align]="getColumnAlignment(columns[0])">
+              <div class="skeleton-bar" style="width: 30px; margin: 0 auto;"></div>
+            </td>
+            <td *ngIf="hasActions && effectiveActionPosition === 'after-first'" style="text-align: center;">
+              <div class="skeleton-bar" style="width: 50px; margin: 0 auto;"></div>
+            </td>
+            <ng-container *ngFor="let col of columns; let colIndex = index">
+              <td *ngIf="effectiveActionPosition !== 'after-first' || colIndex > 0"
+                [style.text-align]="getColumnAlignment(col)">
+                <div class="skeleton-bar"></div>
+              </td>
+            </ng-container>
+            <td *ngIf="hasActions && effectiveActionPosition === 'end'" style="text-align: center;">
+              <div class="skeleton-bar" style="width: 50px; margin: 0 auto;"></div>
+            </td>
+          </tr>
+        </ng-container>
+
+        <ng-container *ngIf="!loading">
+          <tr *ngFor="let row of displayRows; let i = index; trackBy: trackByFn" class="clickable-row"
+            (click)="onRowClick(row)">
+            <!-- 1. Start Actions -->
+            <td class="actions-cell" *ngIf="hasActions && effectiveActionPosition === 'start'"
+              (click)="$event.stopPropagation()">
+              <div class="d-flex justify-content-center gap-1">
+                <button type="button" class="action-btn-clean" (click)="onEditClick(row); $event.stopPropagation()"
+                  title="Edit">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </button>
+                <button *ngIf="showDeleteAction" type="button" class="action-btn-clean delete"
+                  (click)="onDeleteClick(row); $event.stopPropagation()" title="Delete">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                    <line x1="10" y1="11" x2="10" y2="17" />
+                    <line x1="14" y1="11" x2="14" y2="17" />
+                  </svg>
+                </button>
+              </div>
+            </td>
+
+            <!-- 2. Column 1 (when actionPosition === 'after-first') -->
+            <td *ngIf="effectiveActionPosition === 'after-first' && columns.length > 0"
+              [style.text-align]="getColumnAlignment(columns[0])" [style.width]="getColumnWidth(columns[0])"
+              [ngClass]="{'mono-num': columns[0].type === 'number' || columns[0].type === 'date'}">
+              <ng-container *ngIf="columns[0].type === 'badge'">
+                <span class="badge"
+                  [ngClass]="[getBadgeClass(getVal(row, columns[0].key)), variantPilot ? 'badge-variant' : '']">
+                  {{ getBadgeText(getVal(row, columns[0].key), variantPilot) }}
+                </span>
+              </ng-container>
+
+              <ng-container *ngIf="columns[0].type === 'number'">
+                {{ getVal(row, columns[0].key) | number:'1.2-2' }}
+              </ng-container>
+
+              <ng-container *ngIf="columns[0].type === 'date'">
+                {{ getVal(row, columns[0].key) ? (getVal(row, columns[0].key) | date:'dd MMM yyyy, hh:mm a') : '—' }}
+              </ng-container>
+
+              <ng-container
+                *ngIf="columns[0].type !== 'badge' && columns[0].type !== 'number' && columns[0].type !== 'date' && columns[0].type !== 'custom'">
+                {{ getVal(row, columns[0].key) }}
+              </ng-container>
+
+              <ng-container *ngIf="columns[0].type === 'custom'">
+                <ng-container
+                  *ngTemplateOutlet="customTemplates[columns[0].key]; context: { $implicit: row }"></ng-container>
+              </ng-container>
+            </td>
+
+            <!-- 3. Actions after first column (when actionPosition === 'after-first') -->
+            <td class="actions-cell" *ngIf="hasActions && effectiveActionPosition === 'after-first'"
+              (click)="$event.stopPropagation()">
+              <div class="d-flex justify-content-center gap-1">
+                <button type="button" class="action-btn-clean" (click)="onEditClick(row); $event.stopPropagation()"
+                  title="Edit">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </button>
+                <button *ngIf="showDeleteAction" type="button" class="action-btn-clean delete"
+                  (click)="onDeleteClick(row); $event.stopPropagation()" title="Delete">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                    <line x1="10" y1="11" x2="10" y2="17" />
+                    <line x1="14" y1="11" x2="14" y2="17" />
+                  </svg>
+                </button>
+              </div>
+            </td>
+
+            <!-- 4. Columns: If start or end, all columns. If after-first, colIndex > 0 -->
+            <ng-container *ngFor="let col of columns; let colIndex = index">
+              <td *ngIf="effectiveActionPosition !== 'after-first' || colIndex > 0"
+                [style.text-align]="getColumnAlignment(col)" [style.width]="getColumnWidth(col)"
+                [ngClass]="{'mono-num': col.type === 'number' || col.type === 'date'}">
+                <ng-container *ngIf="col.type === 'badge'">
+                  <span class="badge"
+                    [ngClass]="[getBadgeClass(getVal(row, col.key)), variantPilot ? 'badge-variant' : '']">
+                    {{ getBadgeText(getVal(row, col.key), variantPilot) }}
+                  </span>
+                </ng-container>
+
+                <ng-container *ngIf="col.type === 'number'">
+                  {{ getVal(row, col.key) | number:'1.2-2' }}
+                </ng-container>
+
+                <ng-container *ngIf="col.type === 'date'">
+                  {{ getVal(row, col.key) ? (getVal(row, col.key) | date:'dd MMM yyyy, hh:mm a') : '—' }}
+                </ng-container>
+
+                <ng-container
+                  *ngIf="col.type !== 'badge' && col.type !== 'number' && col.type !== 'date' && col.type !== 'custom'">
+                  {{ getVal(row, col.key) }}
+                </ng-container>
+
+                <ng-container *ngIf="col.type === 'custom'">
+                  <ng-container
+                    *ngTemplateOutlet="customTemplates[col.key]; context: { $implicit: row }"></ng-container>
+                </ng-container>
+              </td>
+            </ng-container>
+
+            <!-- 5. End Actions -->
+            <td class="actions-cell" *ngIf="hasActions && effectiveActionPosition === 'end'"
+              (click)="$event.stopPropagation()">
+              <div class="d-flex justify-content-center gap-1">
+                <button type="button" class="action-btn-clean" (click)="onEditClick(row); $event.stopPropagation()"
+                  title="Edit">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </button>
+                <button *ngIf="showDeleteAction" type="button" class="action-btn-clean delete"
+                  (click)="onDeleteClick(row); $event.stopPropagation()" title="Delete">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                    <line x1="10" y1="11" x2="10" y2="17" />
+                    <line x1="14" y1="11" x2="14" y2="17" />
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </ng-container>
+
+        <tr *ngIf="!loading && paginatedData.length === 0">
+          <td [attr.colspan]="columns.length + (hasActions ? 1 : 0)" class="text-center py-5">
+            <div class="text-muted">
+              <div style="font-size: 32px;">📭</div>
+              <h6 class="mt-2">No Records Found</h6>
+              <p class="small text-secondary mb-3">Try adjusting your search criteria or add a new record.</p>
+              <ng-content select="[empty-actions]"></ng-content>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+
+      <!-- ===== OPTIONAL STICKY COLUMN-ALIGNED SUMMARY FOOTER ===== -->
+      <tfoot *ngIf="footerSummary && !loading && totalCount > 0" class="tbl-sticky-tfoot">
+        <tr class="tbl-tfoot-row">
+          <td *ngIf="hasActions && effectiveActionPosition === 'start'"></td>
+
+          <!-- Column 1 (when actionPosition === 'after-first') -->
+          <td *ngIf="effectiveActionPosition === 'after-first' && columns.length > 0"
+            [style.text-align]="getColumnAlignment(columns[0])">
+            <span *ngIf="columns[0].key !== 'sno'" class="tfoot-label-text">{{ footerSummary.title || 'TOTAL' }}</span>
+          </td>
+
+          <td *ngIf="hasActions && effectiveActionPosition === 'after-first'"></td>
+
+          <ng-container *ngFor="let col of columns; let colIndex = index">
+            <td *ngIf="effectiveActionPosition !== 'after-first' || colIndex > 0"
+              [style.text-align]="getColumnAlignment(col)"
+              [class.tfoot-breakdown-label-cell]="footerSummary.breakdownLabelColKey === col.key"
+              [class.tfoot-breakdown-value-cell]="footerSummary.breakdownValueColKey === col.key">
+              <ng-container *ngIf="colIndex === 0 && effectiveActionPosition !== 'after-first'">
+                <span class="tfoot-label-text">{{ footerSummary.title || 'TOTAL' }}</span>
+              </ng-container>
+              <ng-container *ngIf="colIndex === 1 && effectiveActionPosition === 'after-first' && columns[0].key === 'sno'">
+                <span class="tfoot-label-text">{{ footerSummary.title || 'TOTAL' }}</span>
+              </ng-container>
+
+              <!-- Column Total Value (e.g., Total Qty aligned under QTY SOLD) -->
+              <ng-container *ngIf="getFooterColumnTotal(col.key) as colTot">
+                <div class="tfoot-col-total-stack">
+                  <span *ngIf="colTot.label" class="tfoot-sub-caption">{{ colTot.label }}</span>
+                  <span class="tfoot-qty-value"
+                    [class.is-total]="colTot.highlight === 'total'"
+                    [class.is-tax]="colTot.highlight === 'tax'">
+                    <ng-container *ngIf="colTot.highlight === 'tax'">+ </ng-container><ng-container *ngIf="colTot.format === 'currency'">₹</ng-container>{{ getFooterColumnTotalValue(colTot) | number:(colTot.format === 'integer' ? '1.0-0' : '1.2-2') }}
+                  </span>
+                </div>
+              </ng-container>
+
+              <!-- Combined Label + Value Breakdown in same column (e.g., TOTAL REVENUE when Avg Rate removed) -->
+              <ng-container *ngIf="footerSummary.breakdownLabelColKey === col.key && footerSummary.breakdownValueColKey === col.key && getVisibleFooterBreakdown().length > 0">
+                <div class="tfoot-breakdown-pair-stack">
+                  <div *ngFor="let b of getVisibleFooterBreakdown()"
+                    class="tfoot-breakdown-pair-row"
+                    [class.is-total]="b.isTotal"
+                    [class.is-tax]="b.isTax"
+                    [class.is-discount]="b.isDiscount"
+                    [class.is-adj-neg]="(b.isAdjustment || b.isRoundOff) && getBreakdownItemValue(b) < 0"
+                    [class.is-adj-pos]="(b.isAdjustment || b.isRoundOff) && getBreakdownItemValue(b) > 0">
+                    <span class="pair-label">{{ b.label }}</span>
+                    <span class="pair-value">
+                      <ng-container *ngIf="b.isTax && getBreakdownItemValue(b) > 0">+ </ng-container><ng-container *ngIf="b.isDiscount && getBreakdownItemValue(b) > 0">- </ng-container><ng-container *ngIf="(b.isAdjustment || b.isRoundOff) && getBreakdownItemValue(b) !== 0">{{ getBreakdownItemValue(b) < 0 ? '- ' : '+ ' }}</ng-container>₹{{ ((b.isAdjustment || b.isRoundOff || b.isDiscount) ? absNumber(getBreakdownItemValue(b)) : getBreakdownItemValue(b)) | number:'1.2-2' }}
+                    </span>
+                  </div>
+                </div>
+              </ng-container>
+
+              <!-- Multi-line Breakdown Labels (when label column differs from value column) -->
+              <ng-container *ngIf="footerSummary.breakdownLabelColKey === col.key && footerSummary.breakdownValueColKey !== col.key && getVisibleFooterBreakdown().length > 0">
+                <div class="tfoot-breakdown-stack">
+                  <div *ngFor="let b of getVisibleFooterBreakdown()"
+                    class="tfoot-breakdown-line"
+                    [class.is-total]="b.isTotal"
+                    [class.is-tax]="b.isTax"
+                    [class.is-discount]="b.isDiscount"
+                    [class.is-adj-neg]="(b.isAdjustment || b.isRoundOff) && getBreakdownItemValue(b) < 0"
+                    [class.is-adj-pos]="(b.isAdjustment || b.isRoundOff) && getBreakdownItemValue(b) > 0">
+                    {{ b.label }}
+                  </div>
+                </div>
+              </ng-container>
+
+              <!-- Multi-line Breakdown Values (when label column differs from value column) -->
+              <ng-container *ngIf="footerSummary.breakdownValueColKey === col.key && footerSummary.breakdownLabelColKey !== col.key && getVisibleFooterBreakdown().length > 0">
+                <div class="tfoot-breakdown-stack">
+                  <div *ngFor="let b of getVisibleFooterBreakdown()"
+                    class="tfoot-breakdown-line value-line"
+                    [class.is-total]="b.isTotal"
+                    [class.is-tax]="b.isTax"
+                    [class.is-discount]="b.isDiscount"
+                    [class.is-adj-neg]="(b.isAdjustment || b.isRoundOff) && getBreakdownItemValue(b) < 0"
+                    [class.is-adj-pos]="(b.isAdjustment || b.isRoundOff) && getBreakdownItemValue(b) > 0">
+                    <ng-container *ngIf="b.isTax && getBreakdownItemValue(b) > 0">+ </ng-container><ng-container *ngIf="b.isDiscount && getBreakdownItemValue(b) > 0">- </ng-container><ng-container *ngIf="(b.isAdjustment || b.isRoundOff) && getBreakdownItemValue(b) !== 0">{{ getBreakdownItemValue(b) < 0 ? '- ' : '+ ' }}</ng-container>₹{{ ((b.isAdjustment || b.isRoundOff || b.isDiscount) ? absNumber(getBreakdownItemValue(b)) : getBreakdownItemValue(b)) | number:'1.2-2' }}
+                  </div>
+                </div>
+              </ng-container>
+            </td>
+          </ng-container>
+
+          <td *ngIf="hasActions && effectiveActionPosition === 'end'"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <!-- ===== PAGINATION / PROGRESSIVE STATUS FOOTER ===== -->
+  <div class="tbl-footer" *ngIf="totalCount > 0">
+    <!-- Progressive infinite scroll count -->
+    <ng-container *ngIf="variantPilot || progressiveScroll">
+      <span class="tbl-count-label">
+        <span class="fw-semibold">Showing 1–{{ displayRows.length }}</span>
+        <span class="text-secondary"> of {{ totalCount }}</span>
+        <span *ngIf="showScrollHint && displayRows.length < totalCount" class="text-secondary ms-2"
+          style="font-size: 11.5px; opacity: 0.85;">
+          • Scroll down to load more
+        </span>
+      </span>
+    </ng-container>
+
+    <!-- Classic pagination count & buttons (only when NOT progressive) -->
+    <ng-container *ngIf="!variantPilot && !progressiveScroll">
+      <span class="tbl-count-label">
+        <span class="fw-semibold">{{ startIndex + 1 }}–{{ endIndex }}</span>
+        <span class="text-secondary"> of {{ totalCount }}</span>
+      </span>
+
+      <div class="tbl-pagination">
+        <!-- First page -->
+        <button class="pg-btn" (click)="goToPage(1)" [disabled]="currentPage === 1" title="First"
+          aria-label="First page">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="11 17 6 12 11 7" />
+            <polyline points="18 17 13 12 18 7" />
+          </svg>
+        </button>
+        <!-- Prev -->
+        <button class="pg-btn" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1" title="Previous"
+          aria-label="Previous page">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <!-- Page numbers -->
+        <button class="pg-btn pg-num" *ngFor="let p of pageNumbers" [class.pg-active]="currentPage === p"
+          (click)="goToPage(p)">{{ p }}</button>
+        <!-- Next -->
+        <button class="pg-btn" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages" title="Next"
+          aria-label="Next page">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+        <!-- Last -->
+        <button class="pg-btn" (click)="goToPage(totalPages)" [disabled]="currentPage === totalPages" title="Last"
+          aria-label="Last page">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="13 17 18 12 13 7" />
+            <polyline points="6 17 11 12 6 7" />
+          </svg>
+        </button>
+      </div>
+    </ng-container>
+  </div>
+</div>

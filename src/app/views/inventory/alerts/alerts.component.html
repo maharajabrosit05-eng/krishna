@@ -1,0 +1,37 @@
+<div class="container-fluid px-4 py-3">
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Low Stock & Reorder Alerts">
+      <div actions class="d-flex align-items-center gap-2">
+        <button class="btn btn-outline-primary d-flex align-items-center gap-2" (click)="loadAlerts()"
+          style="font-size: 13px; padding: 6px 14px; font-weight: 500;">
+          <span>↻</span> Refresh
+        </button>
+        <button class="btn btn-primary d-flex align-items-center gap-2" (click)="goToPurchase()"
+          style="font-size: 13px; padding: 6px 14px; font-weight: 500;">
+          <span>+</span> Inward Stock (GRN)
+        </button>
+      </div>
+    </app-common-page-header>
+
+    <!-- Info Banner -->
+    <div class="card-body bg-light border-bottom py-2 px-3">
+      <div class="d-flex align-items-center gap-2 text-danger small font-weight-500">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <span>
+          Showing items where live stock is at or below the minimum threshold. Reorder from suppliers immediately to avoid kitchen shortages.
+        </span>
+      </div>
+    </div>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table [data]="alerts" [columns]="columns" [loading]="loading" [variantPilot]="true">
+      </app-data-table>
+    </div>
+  </div>
+</div>

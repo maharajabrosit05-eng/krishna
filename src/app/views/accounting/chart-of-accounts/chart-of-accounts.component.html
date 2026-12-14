@@ -1,0 +1,177 @@
+<div class="coa-page-container">
+
+    <!-- ===== TOP HEADER BAR ===== -->
+    <header class="coa-header">
+      <div class="header-left">
+        <button type="button" class="btn-back" (click)="goBack()" title="Back to Accounts" aria-label="Back">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <div class="title-meta">
+          <span class="breadcrumb-text">Masters / Accounts</span>
+          <h1 class="page-title">Chart of Accounts</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn-outline-action" (click)="expandAll()" title="Expand all groups">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <span>Expand all</span>
+        </button>
+
+        <button type="button" class="btn-outline-action" (click)="collapseAll()" title="Collapse all groups">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 14 10 14 10 20"></polyline>
+            <line x1="10" y1="14" x2="3" y2="21"></line>
+            <polyline points="20 10 14 10 14 4"></polyline>
+            <line x1="14" y1="10" x2="21" y2="3"></line>
+          </svg>
+          <span>Collapse all</span>
+        </button>
+
+        <button type="button" class="btn-add-primary" (click)="goToLedgers()">
+          <span class="plus-icon">+</span>
+          <span>Add ledger</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ===== TOOLBAR (NATURE PILLS & SEARCH) ===== -->
+    <div class="coa-toolbar">
+      <!-- Nature Filter Pills Capsule -->
+      <div class="nature-pills-capsule">
+        <button
+          *ngFor="let n of natures"
+          type="button"
+          class="pill-btn"
+          [class.active]="selectedNature === n.key"
+          (click)="filterByNature(n.key)"
+        >
+          {{ n.label }}
+        </button>
+      </div>
+
+      <!-- Right: Total Ledgers count & Search Input -->
+      <div class="toolbar-right">
+        <div class="total-count-text">
+          Total ledgers <strong class="count-num">{{ totalLedgersCount }}</strong>
+        </div>
+
+        <div class="search-input-wrap">
+          <svg class="search-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            class="coa-search-field"
+            placeholder="Search group or ledger..."
+            [(ngModel)]="searchQuery"
+          />
+          <button *ngIf="searchQuery" type="button" class="btn-clear" (click)="searchQuery = ''" title="Clear">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== GLOBAL TABLE COLUMN HEADER ===== -->
+    <div class="table-scroll-container">
+      <div class="coa-columns-header coa-grid-row">
+        <!-- <div class="col-code-head">LEDGER CODE</div> -->
+        <div class="col-name-head">LEDGER NAME</div>
+        <div class="col-type-head text-center">TYPE</div>
+        <div class="col-balance-head text-end">BALANCE (RS.)</div>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading" class="coa-loading-state">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="loading-sub">Loading Chart of Accounts...</p>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!loading && filteredGroups.length === 0" class="coa-empty-state">
+        <div class="empty-icon">📭</div>
+        <h4 class="empty-title">No Account Groups Found</h4>
+        <p class="empty-desc">Try clearing your search query or selecting 'All' natures.</p>
+      </div>
+
+      <!-- ===== GROUPS & LEDGERS ACCORDION LIST ===== -->
+      <div *ngIf="!loading" class="coa-groups-list">
+        <div *ngFor="let group of filteredGroups" class="coa-group-block">
+
+          <!-- Group Header Row -->
+          <div class="group-header-row" [class.expanded]="expandedGroups[group.Group_Code]" (click)="toggleGroup(group.Group_Code)">
+            <div class="group-header-left">
+              <span class="chevron-box" [class.open]="expandedGroups[group.Group_Code]">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </span>
+
+              <span class="group-code-pill">{{ group.Group_Code }}</span>
+              <span class="group-title">{{ group.Group_Name }}</span>
+              <span class="group-nature-tag" [ngClass]="group.Primary_Nature.toLowerCase()">
+                {{ getNatureLabel(group.Primary_Nature) }}
+              </span>
+            </div>
+
+            <div class="group-header-right">
+              <span class="group-accounts-count">
+                {{ group.ledgers?.length || 0 }} {{ (group.ledgers?.length === 1) ? 'account' : 'accounts' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Group Ledgers List -->
+          <div *ngIf="expandedGroups[group.Group_Code]" class="group-ledgers-container">
+            <div *ngIf="!group.ledgers || group.ledgers.length === 0" class="empty-group-note">
+              No ledger accounts mapped under this group.
+            </div>
+
+            <div *ngFor="let l of getVisibleLedgers(group)" class="coa-ledger-row coa-grid-row">
+              <!-- Col 1: Ledger Code (Commented Out) -->
+              <!--
+              <div class="col-code-cell">
+                <span class="ledger-code-text">{{ l.Ledger_Code }}</span>
+              </div>
+              -->
+
+              <!-- Col 2: Ledger Name + Entity Tag -->
+              <div class="col-name-cell">
+                <span class="ledger-name-title">{{ l.Ledger_Name }}</span>
+                <span *ngIf="l.Linked_Entity_Type" class="entity-badge" [ngClass]="l.Linked_Entity_Type.toLowerCase()">
+                  {{ getEntityLabel(l.Linked_Entity_Type) }}
+                </span>
+              </div>
+
+              <!-- Col 3: Type (Dr / Cr) -->
+              <div class="col-type-cell text-center">
+                <span class="type-pill">{{ getTypeLabel(l.Current_Type) }}</span>
+              </div>
+
+              <!-- Col 4: Balance (Rs.) -->
+              <div class="col-balance-cell text-end" [class.negative]="(l.Current_Balance || 0) < 0">
+                {{ formatBalance(l.Current_Balance) }}
+              </div>
+            </div>
+
+            <!-- Show more accounts link (matches screenshot 'Show 1 more account') -->
+            <div *ngIf="hasMoreLedgers(group)" class="show-more-row">
+              <button type="button" class="btn-show-more" (click)="showAllLedgersForGroup(group.Group_Code)">
+                Show {{ getRemainingCount(group) }} more {{ (getRemainingCount(group) === 1) ? 'account' : 'accounts' }}
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+</div>

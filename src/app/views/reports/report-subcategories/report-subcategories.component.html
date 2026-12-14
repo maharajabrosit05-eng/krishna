@@ -1,0 +1,31 @@
+<div class="hub-page">
+      
+      <!-- Back Header -->
+      <div class="d-flex align-items-center mb-4">
+        <a routerLink="/reports" class="back-arrow-btn" aria-label="Back to Hub" style="text-decoration: none;">
+          <svg class="back-arrow-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22">
+            <path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Card Grid -->
+      <div class="hub-grid">
+        <div
+          *ngFor="let sub of subcategories; let i = index"
+          class="hub-card"
+          [style.--c]="sub.borderColor"
+          [style.animation-delay]="(i * 30) + 'ms'"
+          (click)="navigateToReport(sub.id)"
+          [title]="sub.name"
+        >
+          <!-- App-icon style gradient square -->
+          <div class="app-icon" [style.background]="sub.gradient">
+            <span [innerHTML]="sub.icon"></span>
+          </div>
+
+          <!-- Module label -->
+          <span class="module-name">{{ sub.name }}</span>
+        </div>
+      </div>
+    </div>

@@ -1,0 +1,132 @@
+<div class="container-fluid px-4 py-3">
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Customer Master">
+      <div actions class="d-flex align-items-center gap-2 flex-wrap">
+        <!-- Columns Customization Dropdown -->
+        <div class="searchable-dropdown columns-dropdown" (click)="$event.stopPropagation()">
+          <button type="button" class="searchable-dropdown-trigger" (click)="toggleColumnsDropdown($event)" title="Customize visible table columns">
+            <svg class="trigger-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>
+            </svg>
+            <span class="trigger-label">Columns</span>
+            <span class="badge bg-primary text-white" *ngIf="activeOptionalColumnsCount > 0"
+                  style="font-size: 10.5px; padding: 2px 6px; border-radius: 10px; font-weight: 500;">
+              +{{ activeOptionalColumnsCount }}
+            </span>
+            <svg class="trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <!-- Columns Dropdown Menu (Matches Product Master) -->
+          <div class="searchable-dropdown-menu columns-dropdown-menu shadow" *ngIf="isColumnsDropdownOpen" (click)="$event.stopPropagation()">
+            <!-- Header with Select All / Reset -->
+            <div class="columns-menu-header d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom">
+              <span class="columns-title">Columns ({{ activeOptionalColumnsCount }}/{{ optionalColumnsDef.length }})</span>
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn-link-action text-primary" (click)="selectAllOptionalColumns()">Select All</button>
+                <span class="action-divider text-muted">•</span>
+                <button type="button" class="btn-link-action text-secondary" (click)="resetColumnsToDefault()">Reset</button>
+              </div>
+            </div>
+
+            <!-- Search box -->
+            <div class="dropdown-search-wrap">
+              <svg class="dropdown-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input
+                type="text"
+                class="dropdown-search-input"
+                placeholder="Search columns..."
+                [(ngModel)]="columnsSearchQuery"
+              />
+            </div>
+
+            <!-- Options List with checkboxes -->
+            <div class="dropdown-options-list" style="max-height: 280px; overflow-y: auto;">
+              <div
+                *ngFor="let opt of filteredOptionalColumns"
+                class="dropdown-option columns-option"
+                [class.selected]="isOptionalColumnActive(opt.key)"
+                (click)="toggleOptionalColumn(opt.key)"
+              >
+                <span class="column-name-text">{{ opt.label }}</span>
+                <input
+                  type="checkbox"
+                  class="form-check-input m-0 column-checkbox"
+                  [checked]="isOptionalColumnActive(opt.key)"
+                  (click)="$event.stopPropagation(); toggleOptionalColumn(opt.key)"
+                />
+              </div>
+              <div class="dropdown-no-results" *ngIf="filteredOptionalColumns.length === 0">
+                No columns found
+              </div>
+            </div>
+
+            <!-- Footer with Done button -->
+            <div class="columns-menu-footer pt-2 mt-2 border-top d-flex align-items-center justify-content-between">
+              <span class="footer-hint text-muted font-size-11">Auto-saved to device</span>
+              <button type="button" class="btn btn-sm btn-primary font-size-11 px-3 py-1" (click)="isColumnsDropdownOpen = false">Done</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Customer Button -->
+        <button class="btn btn-primary d-flex align-items-center gap-1.5" (click)="openAddModal()" style="font-size: 13px; height: 32px; padding: 0 12px; font-weight: 500; border-radius: 6px;">
+          <span>+</span> Add Customer
+        </button>
+      </div>
+    </app-common-page-header>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table
+        [data]="customers"
+        [columns]="columns"
+        [loading]="loading"
+        [variantPilot]="true"
+        (edit)="openEditModal($event)"
+        (delete)="openDeleteModal($event)"
+      >
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- ===== REUSABLE ENTERPRISE CUSTOMER FORM MODAL ===== -->
+  <app-customer-form-modal
+    [show]="showModal"
+    [isEditMode]="isEditMode"
+    [customerData]="currentCustomer"
+    [allCustomers]="allCustomers"
+    (saved)="onCustomerSaved($event)"
+    (close)="closeModal()"
+  >
+  </app-customer-form-modal>
+
+  <!-- ===== DELETE CONFIRMATION MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showDeleteModal">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-danger">Delete Customer?</h5>
+          <button type="button" class="btn-close" (click)="closeDeleteModal()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="m-0 text-secondary">
+            Are you sure you want to delete customer <strong>{{ customerToDelete?.Customer_Name }}</strong>?
+          </p>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-outline-primary" (click)="closeDeleteModal()">Cancel</button>
+          <button type="button" class="btn btn-danger text-white" (click)="confirmDelete()" [disabled]="deleting">
+            {{ deleting ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showDeleteModal"></div>
+
+</div>

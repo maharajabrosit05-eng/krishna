@@ -1,0 +1,66 @@
+<div class="container-fluid px-3 py-2 px-sm-4 py-sm-3" style="font-family: 'Sora', sans-serif !important;">
+  <div class="card shadow-sm border-0 rounded-3 card-3d">
+    <!-- Header -->
+    <div class="card-header bg-header d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center p-3 gap-2 border-0 header-3d">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn settings-back-btn" routerLink="/settings" title="Back to Settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <h5 class="mb-0 text-dark header-title font-weight-700">Payment Settings</h5>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-save-gradient d-inline-flex align-items-center justify-content-center gap-2" 
+                style="height: 38px; min-width: 90px; padding: 0 16px; font-size: 13px;" [disabled]="saving" (click)="save()">
+          <span *ngIf="!saving">💾</span>
+          <span *ngIf="saving" class="spinner-border spinner-border-sm"></span>
+          <span>{{ saving ? 'Saving...' : 'Save' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card-body bg-light p-3 p-sm-4">
+      <!-- Loading spinner -->
+      <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="text-secondary mt-2 small">Loading payment channels...</p>
+      </div>
+
+      <!-- Form Content -->
+      <form *ngIf="!loading">
+        <!-- Token Settings -->
+        <div class="section-card p-3 p-sm-4" *ngIf="authService.hasPermission('SETTING_PAYMENT_TOKEN')">
+          <h6 class="font-weight-700 text-primary border-bottom pb-2 mb-3" style="font-size: 14px;">Token Settings</h6>
+          <div class="row g-3 align-items-end">
+            <!-- Individual Token -->
+            <div class="col-md-4 col-sm-6 col-12">
+              <div class="toggle-card-row" style="height: 38px; padding: 6px 14px;">
+                <span class="font-weight-600 text-dark" style="font-size: 13px;">Individual Token</span>
+                <div class="form-check form-switch p-0 m-0 d-flex align-items-center">
+                  <input class="form-check-input switch-3d" type="checkbox" style="min-width: 40px; min-height: 22px;"
+                         [(ngModel)]="payments.Individual_Token" name="Individual_Token" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Header Text -->
+            <div class="col-md-4 col-sm-6 col-12">
+              <label class="form-label font-weight-600 text-dark small mb-1">Header Text</label>
+              <input type="text" class="form-control" style="height: 38px; font-size: 13px;" 
+                     placeholder="e.g. Welcome to Our Restaurant" [(ngModel)]="payments.DirectBill_Header_Text" name="DirectBill_Header_Text" />
+            </div>
+
+            <!-- Footer Text -->
+            <div class="col-md-4 col-sm-12 col-12">
+              <label class="form-label font-weight-600 text-dark small mb-1">Footer Text</label>
+              <input type="text" class="form-control" style="height: 38px; font-size: 13px;" 
+                     placeholder="e.g. Thank you, Visit Again!" [(ngModel)]="payments.DirectBill_Footer_Text" name="DirectBill_Footer_Text" />
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

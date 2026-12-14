@@ -1,0 +1,1103 @@
+:host {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.table-shape-card-wrapper {
+  position: relative;
+  display: inline-flex;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px auto;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s ease, filter 0.15s ease;
+  max-width: none !important;
+  flex-shrink: 0;
+
+  &:hover {
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.12));
+
+    .table-actions-toolbar {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  &.is-selected {
+    .table-body-core {
+      box-shadow: 0 0 0 3px #2563eb, 0 8px 16px rgba(37, 99, 235, 0.2);
+    }
+  }
+
+  &.is-disabled {
+    .table-body-core {
+      opacity: 0.6;
+    }
+  }
+}
+
+// ── 1. CENTRAL TABLE BODY ─────────────────────────────────────────────
+.table-body-core {
+  position: relative;
+  flex-shrink: 0;
+  background: #ffffff;
+  border: 1.5px solid #d1d5db;
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  text-align: center;
+  z-index: 2;
+  transition: all 0.2s ease;
+  overflow: hidden;
+
+  &.is-cluster-child {
+    border: 2px dashed var(--cluster-primary, #f59e0b) !important;
+    background: var(--cluster-bg, #fffbeb) !important;
+    box-shadow: 0 0 20px var(--cluster-glow, rgba(245, 158, 11, 0.25)), 0 4px 12px rgba(0, 0, 0, 0.05) !important;
+  }
+
+  &.is-cluster-lead {
+    border: 2.5px solid var(--cluster-primary, #3b82f6) !important;
+    background: #ffffff !important;
+    box-shadow: 0 0 22px var(--cluster-glow, rgba(59, 130, 246, 0.25)), 0 4px 14px rgba(0, 0, 0, 0.08) !important;
+  }
+
+  &.table-shape--round {
+    border-radius: 50%;
+  }
+
+  &.table-shape--square {
+    border-radius: 20px;
+  }
+
+  &.table-shape--rectangle {
+    border-radius: 16px;
+  }
+
+  &.table-shape--oval {
+    border-radius: 44px;
+  }
+}
+
+// Status styles for table body (All-Sides Omni-Directional Glow & Shadow)
+.status--available .table-body-core {
+  border-color: #e2e8f0;
+  background: #ffffff;
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.status--occupied .table-body-core {
+  border-color: #3b82f6;
+  background: #f8faff;
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.24), 0 4px 12px rgba(59, 130, 246, 0.14);
+}
+
+.status--partially-occupied .table-body-core {
+  border-color: #0284c7;
+  border-style: solid;
+  background: #f0f9ff;
+  box-shadow: 0 0 20px rgba(2, 132, 199, 0.24), 0 4px 12px rgba(2, 132, 199, 0.14);
+}
+
+.status--checkout .table-body-core {
+  border-color: #8b5cf6;
+  background: #faf5ff;
+  box-shadow: 0 0 20px rgba(139, 92, 246, 0.25), 0 4px 12px rgba(139, 92, 246, 0.14);
+}
+
+.status--merged .table-body-core {
+  border-color: #f59e0b;
+  border-style: dashed;
+  background: #fffbeb;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.22), 0 4px 12px rgba(245, 158, 11, 0.14);
+}
+
+.table-title-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.table-name-text {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.4px;
+}
+
+.table-seater-badge {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.table-merged-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3.5px;
+  margin-top: 3px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #b45309;
+  background: #fef3c7;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid #fde68a;
+  max-width: 90%;
+  box-sizing: border-box;
+  letter-spacing: 0.1px;
+  line-height: 1.2;
+  transition: all 0.2s ease;
+
+  svg {
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+  }
+
+  .badge-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+}
+
+.table-active-summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 3px 9px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  max-width: 95%;
+
+  .order-amount {
+    font-size: 14px;
+    font-weight: 800;
+    color: #2563eb;
+    white-space: nowrap;
+  }
+
+  .order-kot-pill {
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    background: #e2e8f0;
+    padding: 2px 6px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+}
+
+// ── 2. SEATS / CHAIRS BOXES ───────────────────────────────────────────
+.seat-box {
+  position: absolute;
+  width: 38px;
+  height: 28px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.10), 0 2px 4px rgba(0, 0, 0, 0.06);
+  z-index: 10;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translate(-50%, -50%) scale(1.12);
+    box-shadow: 0 0 14px rgba(0, 0, 0, 0.22), 0 3px 8px rgba(0, 0, 0, 0.12);
+    z-index: 25;
+  }
+
+  .seat-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    letter-spacing: -0.2px;
+  }
+
+  .seat-sub-label {
+    font-size: 11px;
+    font-weight: 700;
+    margin-left: 2px;
+  }
+
+  .seat-icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .seat-dot--green {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: #10b981;
+  }
+
+  // Compact seats for tables with high seat count (11 to 20 chairs)
+  &--compact {
+    width: 32px;
+    height: 24px;
+    border-radius: 6px;
+    border-width: 1.5px;
+
+    .seat-label {
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .seat-sub-label {
+      font-size: 9px;
+      font-weight: 700;
+      margin-left: 2px;
+    }
+
+    .seat-icon {
+      width: 11px;
+      height: 11px;
+    }
+
+    .seat-group-badge {
+      top: -5px;
+      right: -5px;
+      min-width: 15px;
+      height: 15px;
+      font-size: 8px;
+      line-height: 14px;
+    }
+  }
+
+  // Seat Status Colors (Matching user image with all-sides ambient shadow)
+  &--empty {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.10), 0 2px 4px rgba(0, 0, 0, 0.05);
+
+    .seat-label {
+      color: #64748b;
+    }
+  }
+
+  &--occupied {
+    background: #eff6ff;
+    border-color: #3b82f6;
+    color: #1d4ed8;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.35), 0 2px 4px rgba(59, 130, 246, 0.18);
+
+    .seat-icon--user {
+      color: #2563eb;
+    }
+
+    .seat-sub-label {
+      color: #1d4ed8;
+    }
+  }
+
+  &--ordering {
+    background: #fffbeb;
+    border-color: #f59e0b;
+    color: #b45309;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.35), 0 2px 4px rgba(245, 158, 11, 0.18);
+
+    .seat-icon--amber {
+      color: #d97706;
+    }
+  }
+
+  &--served {
+    background: #f0fdf4;
+    border-color: #10b981;
+    color: #047857;
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.35), 0 2px 4px rgba(16, 185, 129, 0.18);
+
+    .seat-icon--green {
+      color: #059669;
+    }
+  }
+
+  &--bill-requested {
+    background: #faf5ff;
+    border-color: #8b5cf6;
+    color: #6d28d9;
+    box-shadow: 0 0 10px rgba(139, 92, 246, 0.35), 0 2px 4px rgba(139, 92, 246, 0.18);
+
+    .seat-icon--purple {
+      color: #7c3aed;
+    }
+  }
+
+  &--paid {
+    background: #ecfdf5;
+    border-color: #059669;
+    color: #047857;
+    box-shadow: 0 0 10px rgba(5, 150, 105, 0.35), 0 2px 4px rgba(5, 150, 105, 0.18);
+
+    .seat-icon--paid {
+      color: #10b981;
+    }
+  }
+
+  // Disjoint Sub-Bill Party Badge (A, B, C, D)
+  .seat-group-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    border-radius: 10px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+    border: 1.5px solid #ffffff;
+    z-index: 15;
+    text-transform: uppercase;
+
+    &--a {
+      background: #10b981;
+      /* Emerald green for Party A */
+    }
+
+    &--b {
+      background: #3b82f6;
+      /* Blue for Party B */
+    }
+
+    &--c {
+      background: #f59e0b;
+      /* Amber for Party C */
+    }
+
+    &--d {
+      background: #8b5cf6;
+      /* Purple for Party D */
+    }
+
+    &--e {
+      background: #ec4899;
+      /* Pink for Party E */
+    }
+  }
+}
+
+// ── 3. ACTIONS OVERLAY TOOLBAR ────────────────────────────────────────
+.table-actions-toolbar {
+  position: absolute;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(5px);
+  padding: 3px 6px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.10);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  z-index: 20;
+
+  .tbl-action-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: #f1f5f9;
+    color: #475569;
+    transition: all 0.1s ease;
+
+    svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    &:hover {
+      transform: scale(1.1);
+    }
+
+    &--details:hover {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    &--reorder:hover {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    &--pay:hover {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    &--transfer {
+      background: #e0e7ff;
+      color: #4338ca;
+
+      &:hover {
+        background: #c7d2fe;
+      }
+    }
+
+    &--merge {
+      background: #fef3c7;
+      color: #b45309;
+
+      &:hover {
+        background: #fde68a;
+      }
+    }
+
+    &--unmerge {
+      background: #fee2e2;
+      color: #b91c1c;
+
+      &:hover {
+        background: #fecaca;
+      }
+    }
+  }
+}
+
+// ── 5. COMPACT DENSITY OVERRIDES (Way 1: High Density 25+ Tables) ───────
+.table-shape-card-wrapper.is-compact-density {
+  margin: 0 auto;
+
+  .table-body-core {
+    padding: 6px 8px !important;
+    border-width: 1.5px !important;
+
+    &.table-shape--square {
+      border-radius: 14px !important;
+    }
+
+    &.table-shape--rectangle {
+      border-radius: 12px !important;
+    }
+
+    &.table-shape--oval {
+      border-radius: 24px !important;
+    }
+
+    .table-title-row {
+      gap: 1.5px !important;
+    }
+
+    .table-name-text {
+      font-size: 15px !important;
+      font-weight: 800 !important;
+      letter-spacing: -0.3px !important;
+      line-height: 1.15 !important;
+    }
+
+    .table-seater-badge {
+      font-size: 10px !important;
+      font-weight: 700 !important;
+      line-height: 1 !important;
+    }
+
+    .table-active-summary {
+      margin-top: 2px !important;
+      padding: 1.5px 5px !important;
+      gap: 3px !important;
+      max-width: 82% !important;
+      border-radius: 5px !important;
+      overflow: hidden;
+
+      .order-amount {
+        font-size: 9.5px !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.3px;
+      }
+
+      .order-kot-pill {
+        font-size: 8px !important;
+        padding: 1px 3.5px !important;
+        border-radius: 4px !important;
+      }
+    }
+
+    .table-merged-badge {
+      font-size: 8.5px !important;
+      padding: 1px 5px !important;
+      margin-top: 1px !important;
+
+      svg {
+        width: 8px !important;
+        height: 8px !important;
+      }
+    }
+  }
+
+  .seat-box {
+    width: 27px !important;
+    height: 20px !important;
+    border-radius: 5px !important;
+    border-width: 1.4px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+    padding: 0 !important;
+
+    &:hover {
+      transform: translate(-50%, -50%) scale(1.15) !important;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+    }
+
+    .seat-label {
+      font-size: 9px !important;
+      font-weight: 800 !important;
+      line-height: 20px !important;
+      text-align: center !important;
+      letter-spacing: -0.2px !important;
+    }
+
+    .seat-sub-label {
+      font-size: 8.5px !important;
+      font-weight: 800 !important;
+      margin-left: 1px !important;
+      line-height: 20px !important;
+    }
+
+    .seat-icon {
+      width: 9px !important;
+      height: 9px !important;
+    }
+
+    .seat-dot--green {
+      width: 3.5px !important;
+      height: 3.5px !important;
+      top: 1px !important;
+      right: 1px !important;
+    }
+
+    .seat-group-badge {
+      min-width: 12px !important;
+      height: 12px !important;
+      padding: 0 2px !important;
+      font-size: 7.5px !important;
+      font-weight: 800 !important;
+      line-height: 10px !important;
+      top: -5px !important;
+      right: -5px !important;
+      border-width: 1px !important;
+    }
+  }
+
+  .table-actions-toolbar {
+    top: auto !important;
+    bottom: 4px !important;
+    height: auto !important;
+    padding: 2px 4px !important;
+    border-radius: 6px !important;
+    gap: 3px !important;
+
+    .tbl-action-btn {
+      width: 20px !important;
+      height: 20px !important;
+      padding: 0 !important;
+      font-size: 8px !important;
+      border-radius: 5px !important;
+
+      svg {
+        width: 10px !important;
+        height: 10px !important;
+      }
+    }
+  }
+}
+
+@media (max-width: 575.98px) {
+  .table-shape-card-wrapper.is-compact-density {
+    transform: scale(0.72) !important;
+    transform-origin: center center !important;
+  }
+
+  .table-shape-card-wrapper:not(.is-compact-density) {
+    transform: scale(0.85) !important;
+    transform-origin: center center !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .table-shape-card-wrapper.is-compact-density {
+    transform: scale(0.66) !important;
+    transform-origin: center center !important;
+  }
+
+  .table-shape-card-wrapper:not(.is-compact-density) {
+    transform: scale(0.78) !important;
+    transform-origin: center center !important;
+  }
+}
+
+@media (max-width: 350px) {
+  .table-shape-card-wrapper.is-compact-density {
+    transform: scale(0.60) !important;
+    transform-origin: center center !important;
+  }
+
+  .table-shape-card-wrapper:not(.is-compact-density) {
+    transform: scale(0.72) !important;
+    transform-origin: center center !important;
+  }
+}
+
+// ── 6. SEAT PILLS CARD (Way 2: Integrated Seating Dots / Toast & PetPooja Style) ─
+.table-pills-card-wrapper {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  min-height: fit-content;
+  height: auto;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 8px 9px 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 5px;
+  transition: all 0.18s ease;
+  overflow: visible;
+
+  &:hover {
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.12));
+    border-color: #94a3b8;
+    transform: translateY(-2px);
+  }
+
+  &.is-selected {
+    box-shadow: 0 0 0 3px #2563eb, 0 8px 16px rgba(37, 99, 235, 0.2);
+  }
+
+  &.status--available {
+    border-color: #e2e8f0;
+    background: #ffffff;
+  }
+
+  &.status--occupied {
+    border-color: #3b82f6;
+    background: #f8faff;
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.18);
+  }
+
+  &.status--partially-occupied {
+    border-color: #0284c7;
+    background: #f0f9ff;
+  }
+
+  &.status--checkout {
+    border-color: #8b5cf6;
+    background: #faf5ff;
+    box-shadow: 0 0 14px rgba(139, 92, 246, 0.2);
+  }
+
+  &.status--merged {
+    border-color: #f59e0b;
+    border-style: dashed;
+    background: #fffbeb;
+  }
+
+  .pills-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    flex-shrink: 0;
+
+    .pills-title-block {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1 1 auto;
+      min-width: 0;
+
+      .pills-table-name {
+        font-size: 15px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.3px;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .pills-seater-badge {
+        font-size: 10px;
+        font-weight: 700;
+        color: #64748b;
+        background: #f1f5f9;
+        padding: 1.5px 5px;
+        border-radius: 4px;
+        border: 1px solid #e2e8f0;
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+
+      .pills-merged-pill {
+        font-size: 8.5px;
+        font-weight: 800;
+        color: #b45309;
+        background: #fef3c7;
+        padding: 1px 4px;
+        border-radius: 4px;
+        flex-shrink: 0;
+      }
+    }
+
+    .pills-header-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .pills-price-block {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+
+      .pills-amount {
+        font-size: 12px;
+        font-weight: 800;
+        color: #16a34a;
+      }
+
+      .pills-kot {
+        font-size: 8.5px;
+        font-weight: 700;
+        color: #475569;
+        background: #e2e8f0;
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+    }
+  }
+
+  .pills-seats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(25px, 1fr));
+    gap: 4px;
+    width: 100%;
+    align-items: center;
+    align-content: start;
+    margin-top: 4px;
+    margin-bottom: 2px;
+    padding-top: 6px;
+    border-top: 1px solid #f1f5f9;
+
+    .seat-pill-btn {
+      position: relative;
+      width: 100%;
+      min-width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      font-size: 10px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+
+      &:hover {
+        transform: scale(1.15);
+        z-index: 10;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      }
+
+      .pill-num {
+        line-height: 1;
+      }
+
+      .pill-party-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #10b981;
+        color: #ffffff;
+        font-size: 7px;
+        font-weight: 800;
+        line-height: 10px;
+        text-align: center;
+        border: 1px solid #ffffff;
+      }
+
+      &--empty {
+        background: #ffffff;
+        border-color: #e2e8f0;
+        color: #64748b;
+      }
+
+      &--occupied {
+        background: #eff6ff;
+        border-color: #3b82f6;
+        color: #1d4ed8;
+      }
+
+      &--ordering {
+        background: #fffbeb;
+        border-color: #f59e0b;
+        color: #b45309;
+      }
+
+      &--served {
+        background: #f0fdf4;
+        border-color: #10b981;
+        color: #047857;
+      }
+
+      &--bill-requested {
+        background: #faf5ff;
+        border-color: #8b5cf6;
+        color: #6d28d9;
+      }
+
+      &--paid {
+        background: #ecfdf5;
+        border-color: #059669;
+        color: #047857;
+      }
+    }
+  }
+}
+
+// ── 7. QUICK GRID TILE (Way 3: Ultra High Density Speed Tiles) ──────────
+.table-quick-tile-wrapper {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: 155px;
+  height: 95px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 10px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.16s ease;
+
+  &:hover {
+    border-color: #94a3b8;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  &.is-selected {
+    box-shadow: 0 0 0 3px #2563eb, 0 6px 14px rgba(37, 99, 235, 0.2);
+  }
+
+  &.status--available {
+    border-color: #e2e8f0;
+    background: #ffffff;
+
+    .tile-status-dot {
+      background: #94a3b8;
+    }
+  }
+
+  &.status--occupied {
+    border-color: #3b82f6;
+    background: #f8faff;
+
+    .tile-status-dot {
+      background: #3b82f6;
+      box-shadow: 0 0 6px rgba(59, 130, 246, 0.6);
+    }
+  }
+
+  &.status--partially-occupied {
+    border-color: #0284c7;
+    background: #f0f9ff;
+
+    .tile-status-dot {
+      background: #0284c7;
+    }
+  }
+
+  &.status--checkout {
+    border-color: #8b5cf6;
+    background: #faf5ff;
+
+    .tile-status-dot {
+      background: #8b5cf6;
+      box-shadow: 0 0 6px rgba(139, 92, 246, 0.6);
+    }
+  }
+
+  &.status--merged {
+    border-color: #f59e0b;
+    border-style: dashed;
+    background: #fffbeb;
+
+    .tile-status-dot {
+      background: #f59e0b;
+    }
+  }
+
+  .tile-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+
+    .tile-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.3px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tile-header-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .tile-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+  }
+
+  .tile-mid-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    .tile-seater-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    .tile-merged-tag {
+      font-size: 8px;
+      font-weight: 800;
+      color: #b45309;
+      background: #fef3c7;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+  }
+
+  .tile-price-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 4px;
+    border-top: 1px solid #f1f5f9;
+
+    .tile-amount {
+      font-size: 11px;
+      font-weight: 800;
+      color: #16a34a;
+    }
+
+    .tile-kot {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+  }
+}
+
+/* Compact inline Merge / Unmerge button for Seat Pills & Quick Grid cards */
+.inline-merge-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.14s ease;
+
+  &--merge {
+    background: #fef3c7;
+    border-color: #fde68a;
+    color: #b45309;
+
+    &:hover {
+      background: #fde68a;
+      color: #92400e;
+      transform: scale(1.08);
+    }
+  }
+
+  &--unmerge {
+    background: #fee2e2;
+    border-color: #fecaca;
+    color: #b91c1c;
+
+    &:hover {
+      background: #fecaca;
+      color: #991b1b;
+      transform: scale(1.08);
+    }
+  }
+}

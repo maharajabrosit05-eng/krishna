@@ -1,0 +1,524 @@
+<div class="container-fluid px-4 py-3">
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Supplier Master">
+      <div actions class="d-flex align-items-center gap-2">
+        <!-- Columns Customization Dropdown -->
+        <div class="searchable-dropdown columns-dropdown" (click)="$event.stopPropagation()">
+          <button type="button" class="searchable-dropdown-trigger" (click)="toggleColumnsDropdown($event)" title="Customize visible table columns">
+            <svg class="trigger-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>
+            </svg>
+            <span class="trigger-label">Columns</span>
+            <span class="badge bg-primary text-white" *ngIf="activeOptionalColumnsCount > 0" style="font-size: 10.5px; padding: 2px 6px; border-radius: 10px; font-weight: 500;">
+              +{{ activeOptionalColumnsCount }}
+            </span>
+            <svg class="trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <div class="searchable-dropdown-menu columns-dropdown-menu shadow" *ngIf="isColumnsDropdownOpen" (click)="$event.stopPropagation()">
+            <div class="columns-menu-header d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom">
+              <span class="columns-title">Columns ({{ activeOptionalColumnsCount }}/{{ optionalColumnsDef.length }})</span>
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn-link-action text-primary" (click)="selectAllOptionalColumns()">Select All</button>
+                <span class="action-divider text-muted">•</span>
+                <button type="button" class="btn-link-action text-secondary" (click)="resetColumnsToDefault()">Reset</button>
+              </div>
+            </div>
+
+            <div class="dropdown-search-wrap">
+              <svg class="dropdown-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input
+                type="text"
+                class="dropdown-search-input"
+                placeholder="Search columns..."
+                [(ngModel)]="columnsSearchQuery"
+              />
+            </div>
+
+            <div class="dropdown-options-list" style="max-height: 260px;">
+              <div
+                *ngFor="let opt of filteredOptionalColumns"
+                class="dropdown-option columns-option"
+                [class.selected]="isOptionalColumnActive(opt.key)"
+                (click)="toggleOptionalColumn(opt.key)"
+              >
+                <span class="column-name-text">{{ opt.label }}</span>
+                <input
+                  type="checkbox"
+                  class="form-check-input m-0 column-checkbox"
+                  [checked]="isOptionalColumnActive(opt.key)"
+                  (click)="$event.stopPropagation(); toggleOptionalColumn(opt.key)"
+                />
+              </div>
+              <div class="dropdown-no-results" *ngIf="filteredOptionalColumns.length === 0">
+                No columns found
+              </div>
+            </div>
+
+            <div class="columns-menu-footer pt-2 mt-2 border-top d-flex align-items-center justify-content-between">
+              <span class="footer-note">Auto-saved to device</span>
+              <button type="button" class="btn btn-sm btn-primary done-btn" (click)="isColumnsDropdownOpen = false">Done</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary d-flex align-items-center gap-2" (click)="openAddModal()"
+          style="font-size: 13px; padding: 6px 14px; font-weight: 500;">
+          <span>+</span> Add Supplier
+        </button>
+      </div>
+    </app-common-page-header>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table [data]="suppliers" [columns]="columns" [loading]="loading" [variantPilot]="true"
+        (edit)="openEditModal($event)" (delete)="openDeleteModal($event)">
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- ===== ADD/EDIT MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showModal">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">
+            {{ isEditMode ? 'Edit Supplier' : 'Add New Supplier' }}
+          </h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <form #supplierForm="ngForm" (ngSubmit)="saveSupplier(supplierForm)">
+          <div class="modal-body p-4" style="max-height: 75vh; overflow-y: auto;">
+
+            <!-- SECTION 1: GENERAL DETAILS -->
+            <div class="mb-4">
+              <h6 class="text-uppercase text-primary font-weight-600 mb-3" style="font-size: 13px; letter-spacing: 0.5px;">
+                📋 General Details
+              </h6>
+              <div class="row g-3">
+                <!-- Account Name -->
+                <div class="col-md-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="accountName">
+                    Account Name <span class="text-danger">*</span>
+                  </label>
+                  <input type="text" id="accountName" name="Account_Name" class="form-control"
+                    placeholder="e.g. Sri Krishna Flour Mills Pvt Ltd" [(ngModel)]="currentSupplier.Account_Name" required
+                    #accountField="ngModel" />
+                  <div class="text-danger small mt-1" *ngIf="accountField.invalid && (accountField.dirty || accountField.touched)">
+                    Account Name is required.
+                  </div>
+                </div>
+
+                <!-- Company Short Name -->
+                <div class="col-md-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="companyShortName">
+                    Company Short Name
+                  </label>
+                  <input type="text" id="companyShortName" name="Company_Short_Name" class="form-control"
+                    placeholder="e.g. Krishna Mills" [(ngModel)]="currentSupplier.Company_Short_Name" />
+                </div>
+
+                <!-- Contact Person Name -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="contactPerson">
+                    Contact Person Name
+                  </label>
+                  <input type="text" id="contactPerson" name="Contact_Person" class="form-control"
+                    placeholder="Manager / Owner Name" [(ngModel)]="currentSupplier.Contact_Person" />
+                </div>
+
+                <!-- Designation -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="designation">
+                    Designation
+                  </label>
+                  <input type="text" id="designation" name="Designation" class="form-control"
+                    placeholder="e.g. Sales Manager" [(ngModel)]="currentSupplier.Designation" />
+                </div>
+
+                <!-- Contact Phone (Landline/Office) -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="contactPhone">
+                    Contact Phone (Office)
+                  </label>
+                  <input type="text" id="contactPhone" name="Contact_Phone" class="form-control font-mono-data"
+                    placeholder="Landline / Office No" [(ngModel)]="currentSupplier.Contact_Phone" maxlength="20" />
+                </div>
+
+                <!-- Mobile No -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="mobileNo">
+                    Mobile No
+                  </label>
+                  <input type="text" id="mobileNo" name="Mobile_No" class="form-control font-mono-data"
+                    placeholder="10-digit mobile" [(ngModel)]="currentSupplier.Mobile_No" maxlength="15" />
+                </div>
+
+                <!-- EMAIL ID -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="emailId">
+                    EMAIL ID
+                  </label>
+                  <input type="email" id="emailId" name="Email_Id" class="form-control"
+                    placeholder="supplier@company.com" [(ngModel)]="currentSupplier.Email_Id" />
+                </div>
+
+                <!-- Website -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="website">
+                    Website
+                  </label>
+                  <input type="text" id="website" name="Website" class="form-control"
+                    placeholder="https://example.com" [(ngModel)]="currentSupplier.Website" />
+                </div>
+              </div>
+            </div>
+
+            <hr class="my-3 text-muted opacity-25" />
+
+            <!-- SECTION 2: STATUTORY & TAX DETAILS -->
+            <div class="mb-4">
+              <h6 class="text-uppercase text-primary font-weight-600 mb-3" style="font-size: 13px; letter-spacing: 0.5px;">
+                🏛️ Statutory & Tax Details
+              </h6>
+              <div class="row g-3">
+                <!-- GST Treatment -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="gstTreatment">
+                    GST Treatment
+                  </label>
+                  <select id="gstTreatment" name="GST_Treatment" class="form-select" [(ngModel)]="currentSupplier.GST_Treatment">
+                    <option *ngFor="let t of gstTreatments" [value]="t">{{ t }}</option>
+                  </select>
+                </div>
+
+                <!-- GST No -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="gstNo">
+                    GST No
+                  </label>
+                  <input type="text" id="gstNo" name="GST_No" class="form-control font-mono-data text-uppercase"
+                    placeholder="15-digit GSTIN" [(ngModel)]="currentSupplier.GST_No" (input)="onGstInput()" maxlength="15" />
+                  <small class="text-muted" style="font-size: 11px;">Auto-extracts PAN and State</small>
+                </div>
+
+                <!-- PAN No -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="panNo">
+                    PAN No
+                  </label>
+                  <input type="text" id="panNo" name="PAN_No" class="form-control font-mono-data text-uppercase"
+                    placeholder="10-digit PAN" [(ngModel)]="currentSupplier.PAN_No" maxlength="10" />
+                </div>
+
+                <!-- CIN No -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="cinNo">
+                    CIN No
+                  </label>
+                  <input type="text" id="cinNo" name="CIN_No" class="form-control font-mono-data text-uppercase"
+                    placeholder="Corporate ID No" [(ngModel)]="currentSupplier.CIN_No" maxlength="30" />
+                </div>
+
+                <!-- FSSAI License No -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="fssaiNo">
+                    FSSAI License No
+                  </label>
+                  <input type="text" id="fssaiNo" name="FSSAI_No" class="form-control font-mono-data"
+                    placeholder="14-digit FSSAI No" [(ngModel)]="currentSupplier.FSSAI_No" maxlength="30" />
+                </div>
+              </div>
+            </div>
+
+            <hr class="my-3 text-muted opacity-25" />
+
+            <!-- SECTION 3: BANKING DETAILS -->
+            <div class="mb-4">
+              <h6 class="text-uppercase text-primary font-weight-600 mb-3" style="font-size: 13px; letter-spacing: 0.5px;">
+                💳 Banking Details
+              </h6>
+              <div class="row g-3">
+                <!-- Account Holder Name -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="accHolder">
+                    Account Holder Name
+                  </label>
+                  <input type="text" id="accHolder" name="Account_Holder_Name" class="form-control"
+                    placeholder="Name as in bank" [(ngModel)]="currentSupplier.Account_Holder_Name" />
+                </div>
+
+                <!-- Bank Name -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="bankName">
+                    Bank Name
+                  </label>
+                  <input type="text" id="bankName" name="Bank_Name" class="form-control"
+                    placeholder="e.g. HDFC Bank, SBI" [(ngModel)]="currentSupplier.Bank_Name" />
+                </div>
+
+                <!-- Account Number -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="accNo">
+                    Account Number
+                  </label>
+                  <input type="text" id="accNo" name="Account_Number" class="form-control font-mono-data"
+                    placeholder="Bank account number" [(ngModel)]="currentSupplier.Account_Number" maxlength="30" />
+                </div>
+
+                <!-- IFSC Code -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="ifscCode">
+                    IFSC Code
+                  </label>
+                  <input type="text" id="ifscCode" name="IFSC_Code" class="form-control font-mono-data text-uppercase"
+                    placeholder="11-digit IFSC code" [(ngModel)]="currentSupplier.IFSC_Code" maxlength="20" />
+                </div>
+
+                <!-- Branch Name -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="branchName">
+                    Branch Name
+                  </label>
+                  <input type="text" id="branchName" name="Branch_Name" class="form-control"
+                    placeholder="Branch name / locality" [(ngModel)]="currentSupplier.Branch_Name" />
+                </div>
+
+                <!-- Preferred Payment Mode -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="prefPayMode">
+                    Preferred Payment Mode
+                  </label>
+                  <select id="prefPayMode" name="Preferred_Payment_Mode" class="form-select" [(ngModel)]="currentSupplier.Preferred_Payment_Mode">
+                    <option *ngFor="let pm of paymentModes" [value]="pm">{{ pm }}</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <hr class="my-3 text-muted opacity-25" />
+
+            <!-- SECTION 4: FINANCIAL & CREDIT TERMS -->
+            <div class="mb-4">
+              <h6 class="text-uppercase text-primary font-weight-600 mb-3" style="font-size: 13px; letter-spacing: 0.5px;">
+                💰 Financial & Credit Terms
+              </h6>
+              <div class="row g-3">
+                <!-- Opening Balance to Pay (Credit Due to Vendor) -->
+                <div class="col-md-3 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="openToPay">
+                    Opening Balance (To Pay)
+                  </label>
+                  <div class="input-group">
+                    <span class="input-group-text bg-light text-secondary font-weight-600">₹</span>
+                    <input type="number" id="openToPay" name="Opening_Balance_To_Pay" class="form-control text-end font-mono-data"
+                      style="min-width: 0;" placeholder="0.00" [(ngModel)]="currentSupplier.Opening_Balance_To_Pay" />
+                  </div>
+                  <small class="text-muted" style="font-size: 11px;">Amount we owe this vendor</small>
+                </div>
+
+                <!-- Opening Balance to Collect (Advance Paid to Vendor) -->
+                <div class="col-md-3 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="openToCollect">
+                    Opening Balance (Advance/To Collect)
+                  </label>
+                  <div class="input-group">
+                    <span class="input-group-text bg-light text-secondary font-weight-600">₹</span>
+                    <input type="number" id="openToCollect" name="Opening_Balance_To_Collect" class="form-control text-end font-mono-data"
+                      style="min-width: 0;" placeholder="0.00" [(ngModel)]="currentSupplier.Opening_Balance_To_Collect" />
+                  </div>
+                  <small class="text-muted" style="font-size: 11px;">Advance amount paid to vendor</small>
+                </div>
+
+                <!-- Payment Term Days -->
+                <div class="col-md-3 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="payTermDays">
+                    Payment Terms (Days)
+                  </label>
+                  <div class="input-group">
+                    <input type="number" id="payTermDays" name="Payment_Term_Days" class="form-control text-end font-mono-data"
+                      style="min-width: 0;" placeholder="0" [(ngModel)]="currentSupplier.Payment_Term_Days" />
+                    <span class="input-group-text bg-light text-secondary">Days</span>
+                  </div>
+                  <small class="text-muted" style="font-size: 11px;">Credit duration allowed (e.g. 15, 30)</small>
+                </div>
+
+                <!-- Credit Limit -->
+                <div class="col-md-3 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="credLimit">
+                    Credit Limit
+                  </label>
+                  <div class="input-group">
+                    <span class="input-group-text bg-light text-secondary font-weight-600">₹</span>
+                    <input type="number" id="credLimit" name="Credit_Limit" class="form-control text-end font-mono-data"
+                      style="min-width: 0;" placeholder="0.00" [(ngModel)]="currentSupplier.Credit_Limit" />
+                  </div>
+                  <small class="text-muted" style="font-size: 11px;">Max credit limit ceiling</small>
+                </div>
+              </div>
+            </div>
+
+            <hr class="my-3 text-muted opacity-25" />
+
+            <!-- SECTION 5: ADDRESS & DISPATCH DETAILS -->
+            <div class="mb-3">
+              <h6 class="text-uppercase text-primary font-weight-600 mb-3" style="font-size: 13px; letter-spacing: 0.5px;">
+                📍 Billing & Warehouse Dispatch Address
+              </h6>
+              <div class="row g-3">
+                <!-- Billing Address -->
+                <div class="col-md-8 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="address">
+                    Billing Address (Registered Office)
+                  </label>
+                  <input type="text" id="address" name="Address" class="form-control"
+                    placeholder="Door No, Street Name, Area" [(ngModel)]="currentSupplier.Address" (ngModelChange)="syncBillingToDispatch()" />
+                </div>
+
+                <!-- City -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="city">
+                    City
+                  </label>
+                  <input type="text" id="city" name="City" class="form-control"
+                    placeholder="e.g. Chennai" [(ngModel)]="currentSupplier.City" (ngModelChange)="syncBillingToDispatch()" />
+                </div>
+
+                <!-- Pin Code -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="pinCode">
+                    Pin Code
+                  </label>
+                  <input type="text" id="pinCode" name="Pin_Code" class="form-control font-mono-data"
+                    placeholder="6-digit PIN code" [(ngModel)]="currentSupplier.Pin_Code" maxlength="10" (ngModelChange)="syncBillingToDispatch()" />
+                </div>
+
+                <!-- State Name — SELECT -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="stateName">
+                    State Name <span class="text-secondary small">(Select)</span>
+                  </label>
+                  <select id="stateName" name="State_Name" class="form-select" [(ngModel)]="currentSupplier.State_Name" (change)="onStateChange(); syncBillingToDispatch()">
+                    <option value="" disabled>-- Select State --</option>
+                    <option *ngFor="let s of states" [value]="s.State_Name">
+                      {{ s.State_Name }} ({{ s.State_Code }})
+                    </option>
+                  </select>
+                </div>
+
+                <!-- StateCode -->
+                <div class="col-md-4 col-sm-6 col-12">
+                  <label class="form-label font-weight-500 text-secondary" for="stateCode">
+                    StateCode
+                  </label>
+                  <input type="text" id="stateCode" name="State_Code" class="form-control font-mono-data bg-light"
+                    placeholder="e.g. 33" [(ngModel)]="currentSupplier.State_Code" readonly />
+                </div>
+
+                <!-- Same as Billing Address Toggle -->
+                <div class="col-12 py-2 border-top border-bottom bg-light rounded-2 px-3 my-2 d-flex align-items-center justify-content-between">
+                  <div>
+                    <span class="font-weight-600 text-dark">Dispatch / Warehouse Address Same as Billing Address</span>
+                    <div class="text-muted small">Disable to specify a different factory or godown address</div>
+                  </div>
+                  <div class="form-check form-switch p-0 m-0">
+                    <input class="form-check-input" type="checkbox" id="sameAsBilling" name="Is_Same_As_Billing"
+                      [checked]="currentSupplier.Is_Same_As_Billing === 'Y'" (change)="toggleSameAsBilling($event)"
+                      style="cursor: pointer; float: none; margin: 0; width: 44px; height: 22px;" />
+                  </div>
+                </div>
+
+                <!-- Secondary Dispatch Address (when not same as billing) -->
+                <ng-container *ngIf="currentSupplier.Is_Same_As_Billing !== 'Y'">
+                  <div class="col-md-8 col-12">
+                    <label class="form-label font-weight-500 text-secondary" for="dispatchAddress">
+                      Dispatch / Godown Address
+                    </label>
+                    <input type="text" id="dispatchAddress" name="Dispatch_Address" class="form-control"
+                      placeholder="Factory / Warehouse location" [(ngModel)]="currentSupplier.Dispatch_Address" />
+                  </div>
+
+                  <div class="col-md-4 col-sm-6 col-12">
+                    <label class="form-label font-weight-500 text-secondary" for="dispatchCity">
+                      Dispatch City
+                    </label>
+                    <input type="text" id="dispatchCity" name="Dispatch_City" class="form-control"
+                      placeholder="Godown City" [(ngModel)]="currentSupplier.Dispatch_City" />
+                  </div>
+
+                  <div class="col-md-6 col-12">
+                    <label class="form-label font-weight-500 text-secondary" for="dispatchState">
+                      Dispatch State
+                    </label>
+                    <select id="dispatchState" name="Dispatch_State" class="form-select" [(ngModel)]="currentSupplier.Dispatch_State">
+                      <option *ngFor="let s of states" [value]="s.State_Name">{{ s.State_Name }}</option>
+                    </select>
+                  </div>
+
+                  <div class="col-md-6 col-12">
+                    <label class="form-label font-weight-500 text-secondary" for="dispatchPincode">
+                      Dispatch PinCode
+                    </label>
+                    <input type="text" id="dispatchPincode" name="Dispatch_Pincode" class="form-control font-mono-data"
+                      placeholder="Pincode" [(ngModel)]="currentSupplier.Dispatch_Pincode" maxlength="10" />
+                  </div>
+                </ng-container>
+
+                <!-- Active Status -->
+                <div class="col-12 d-flex align-items-center justify-content-between py-2 border-top mt-3">
+                  <span class="font-weight-500 text-secondary">Active Status</span>
+                  <div class="form-check form-switch p-0 m-0">
+                    <input class="form-check-input" type="checkbox" id="isActive" name="Is_Active"
+                      [checked]="currentSupplier.Is_Active === 'A'" (change)="toggleActiveState($event)"
+                      style="cursor: pointer; float: none; margin: 0; width: 44px; height: 22px;" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" [disabled]="saving">
+              {{ saving ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save Supplier') }}
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="closeModal()">
+              Close
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showModal"></div>
+
+  <!-- ===== DELETE MODAL ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showDeleteModal">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header">
+          <h5 class="modal-title text-danger">Deactivate Supplier?</h5>
+          <button type="button" class="btn-close" (click)="closeDeleteModal()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="m-0 text-secondary">
+            Are you sure you want to deactivate supplier <strong>{{ supplierToDelete?.Account_Name || supplierToDelete?.Supplier_Name }}</strong> ({{ supplierToDelete?.Supplier_Code }})?
+          </p>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-outline-secondary" (click)="closeDeleteModal()">Cancel</button>
+          <button type="button" class="btn btn-danger text-white" (click)="confirmDelete()" [disabled]="deleting">
+            {{ deleting ? 'Deactivating...' : 'Deactivate' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showDeleteModal"></div>
+</div>

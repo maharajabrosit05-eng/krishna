@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+<meta charset="utf-8">
+<title>Smart POS & Kitchen Inventory - Complete Master Guide</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #222222;
+    line-height: 1.6;
+    padding: 20px;
+  }
+  h1 {
+    color: #0d47a1;
+    border-bottom: 2px solid #0d47a1;
+    padding-bottom: 8px;
+    font-size: 24pt;
+  }
+  h2 {
+    color: #1565c0;
+    margin-top: 25px;
+    border-bottom: 1px solid #bbdefb;
+    padding-bottom: 5px;
+    font-size: 18pt;
+  }
+  h3 {
+    color: #1976d2;
+    margin-top: 18px;
+    font-size: 14pt;
+  }
+  .highlight-box {
+    background-color: #e3f2fd;
+    border-left: 5px solid #1976d2;
+    padding: 12px 15px;
+    margin: 15px 0;
+    border-radius: 4px;
+  }
+  .story-box {
+    background-color: #fff8e1;
+    border-left: 5px solid #ffa000;
+    padding: 12px 15px;
+    margin: 15px 0;
+    border-radius: 4px;
+  }
+  .math-box {
+    background-color: #f1f8e9;
+    border-left: 5px solid #43a047;
+    padding: 12px 15px;
+    margin: 15px 0;
+    border-radius: 4px;
+    font-family: 'Consolas', 'Courier New', monospace;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 15px 0;
+  }
+  th, td {
+    border: 1px solid #cfd8dc;
+    padding: 8px 12px;
+    text-align: left;
+  }
+  th {
+    background-color: #eceff1;
+    color: #37474f;
+    font-weight: bold;
+  }
+  tr:nth-child(even) {
+    background-color: #f8f9fa;
+  }
+  .code-block {
+    background-color: #263238;
+    color: #eceff1;
+    padding: 12px;
+    border-radius: 5px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 9.5pt;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 9pt;
+    font-weight: bold;
+    color: #ffffff;
+  }
+  .badge-post { background-color: #e65100; }
+  .badge-get { background-color: #2e7d32; }
+  .badge-code { background-color: #455a64; }
+</style>
+</head>
+<body>
+
+<h1>🍽️ Smart POS & Kitchen Inventory — Complete Master Guide</h1>
+<p><strong>Document Version:</strong> 3.0 (Enterprise Architecture Edition)<br>
+<strong>Target Audience:</strong> Mobile App Developer (Flutter/React Native), Backend Engineers, QA Testers<br>
+<strong>Base URL:</strong> <code>http://localhost:5153</code> | <strong>Database:</strong> <code>ADMIN_BITHOTEL</code> | <strong>Branch Code:</strong> <code>B00001</code> (AARA FOODS)</p>
+
+<div class="highlight-box">
+<strong>⚡ Core Architecture Invariant (Zero-Frontend Math):</strong><br>
+All business calculations (UOM conversions, ledger balances, recipe BOM deductions, tax, cost updates, and valuations) are executed <strong>100% dynamically in the C# Backend and SQL Stored Procedures</strong>. Mobile (Flutter) and Web frontends ONLY capture user parameters and render responses.
+</div>
+
+<hr>
+
+<h2>📖 1. A Day at AARA FOODS Restaurant (Real-Time Story)</h2>
+
+<div class="story-box">
+<h3>⏰ 06:00 AM — Chapter 1: Supplier & Raw Material Registration</h3>
+Hotel opens. Manager Karthik registers supplier <strong>Sri Murugan Traders</strong> (<code>POST /api/inventory/supplier/save</code> &rarr; generates <code>SUP00001</code>) and 3 raw materials (<code>POST /api/inventory/item/save</code>):
+<ul>
+  <li><code>RAW00001</code>: <strong>TEA POWDER</strong> (GMS, ₹0.80/g, Alert: 500g)</li>
+  <li><code>RAW00002</code>: <strong>MILK</strong> (ML, ₹0.06/ml, Alert: 2000ml)</li>
+  <li><code>RAW00003</code>: <strong>SUGAR</strong> (GMS, ₹0.05/g, Alert: 500g)</li>
+</ul>
+</div>
+
+<div class="story-box">
+<h3>⏰ 06:30 AM — Chapter 2: Morning Stock Purchase Inward (Stock In)</h3>
+Supplier delivers 2,000g Tea (2kg), 10,000ml Milk (10L), 5,000g Sugar (5kg) with invoice <code>INV-MURUGAN-991</code> (Total ₹2,542.50). Manager calls <code>POST /api/inventory/purchase/save</code>. Stock ledger instantly increases balance to 2,000g, 10,000ml, and 5,000g.
+</div>
+
+<div class="story-box">
+<h3>⏰ 07:00 AM — Chapter 3: Chef Sets Recipe Formula (BOM)</h3>
+Head Chef sets the formula for 1 cup of TEA (<code>P00044</code>): <strong>5g Tea Powder + 100ml Milk + 10g Sugar</strong> via <code>POST /api/inventory/recipe/save</code>. Making cost is ₹10.50 per cup (Profit is ₹9.50 at ₹20 selling price).
+</div>
+
+<div class="story-box">
+<h3>⏰ 07:30 AM — Chapter 4: Kitchen Batch Production (5 Cups Tea Prep)</h3>
+Chef prepares a batch of 5 cups Tea. Manager calls <code>POST /api/inventory/production/save</code> (Qty: 5). Backend automatically deducts: 25g Tea, 500ml Milk, 50g Sugar!
+</div>
+
+<div class="story-box">
+<h3>⏰ 08:30 AM — Chapter 5: Customer Billing in POS (Live Sale)</h3>
+Customer orders 2 cups of tea. Cashier calls <code>POST /api/kot/SaveBill</code>. Backend automatically deducts 10g Tea, 200ml Milk, 20g Sugar from stock ledger.
+</div>
+
+<div class="story-box">
+<h3>⏰ 10:00 AM — Chapter 6: Accident in Kitchen! (Wastage Entry)</h3>
+Helper accidentally spills 200ml boiled milk. Chef logs wastage via <code>POST /api/inventory/wastage/save</code>. Milk stock drops cleanly to 9,300ml.
+</div>
+
+<div class="story-box">
+<h3>⏰ 02:00 PM — Chapter 7: Physical Stock Audit & Correction</h3>
+Chef physical check finds sugar container has 4,900g (-50g discrepancy). Logs adjustment via <code>POST /api/inventory/adjustment/save</code> (Type: DECREASE, Qty: 50).
+</div>
+
+<div class="story-box">
+<h3>⏰ 06:00 PM — Chapter 8: Low Stock Alert Notification</h3>
+Milk drops below 2,000ml threshold. System alerts manager via <code>GET /api/inventory/alerts/low-stock?branchCode=B00001</code>.
+</div>
+
+<div class="story-box">
+<h3>⏰ 10:00 PM — Chapter 9: Day-End Closing & Valuation Report</h3>
+Owner checks closing inventory via <code>GET /api/inventory/valuation/summary?branchCode=B00001</code>: Closing stock worth in kitchen is <strong>₹2,383.00</strong>.
+</div>
+
+<hr>
+
+<h2>🧮 2. Plain-Text Mathematical Calculations</h2>
+
+<div class="math-box">
+<strong>1. Base Unit Cost (1 Gram / 1 ML):</strong><br>
+• Tea Powder: 800 / 1000g = ₹0.80 per Gram (80 Paise)<br>
+• Milk: 60 / 1000ml = ₹0.06 per ML (6 Paise)<br>
+• Sugar: 50 / 1000g = ₹0.05 per Gram (5 Paise)
+</div>
+
+<div class="math-box">
+<strong>2. Purchase Inward & GST Totals (Step 3):</strong><br>
+• Tea Powder (2000g @ 0.80 + 5% GST): 1600 + 80 = ₹1,680.00<br>
+• Milk (10000ml @ 0.06 + 0% GST): 600 + 0 = ₹600.00<br>
+• Sugar (5000g @ 0.05 + 5% GST): 250 + 12.50 = ₹262.50<br>
+👉 SubTotal = ₹2,450.00 | Total Tax = ₹92.50 | Net Total = ₹2,542.50
+</div>
+
+<div class="math-box">
+<strong>3. 1 Cup Tea Recipe Cost & Profit:</strong><br>
+• 5g Tea Powder = 5 x 0.80 = ₹4.00<br>
+• 100ml Milk = 100 x 0.06 = ₹6.00<br>
+• 10g Sugar = 10 x 0.05 = ₹0.50<br>
+👉 Total Making Cost = ₹10.50 | POS Price = ₹20.00 | Profit = ₹9.50 (47.5%)
+</div>
+
+<div class="math-box">
+<strong>4. 5 Cups Tea Prep Stock Deduction:</strong><br>
+• Tea: 5 cups x 5g = 25 Grams deducted (2000 - 25 = 1975g)<br>
+• Milk: 5 cups x 100ml = 500 ML deducted (10000 - 500 = 9500ml)<br>
+• Sugar: 5 cups x 10g = 50 Grams deducted (5000 - 50 = 4950g)
+</div>
+
+<div class="math-box">
+<strong>5. Live Stock Ledger Passbook (Milk RAW00002):</strong><br>
+1. Opening Balance = 0 ML<br>
+2. Purchase Inward (+10,000 ML) = 10,000 ML<br>
+3. 5 Cups Tea Production (-500 ML) = 9,500 ML<br>
+4. Spillage Wastage (-200 ML) = 9,300 ML<br>
+👉 Current Available Milk Stock = 9,300 ML (9.3 Litres)
+</div>
+
+<div class="math-box">
+<strong>6. Day-End Closing Valuation:</strong><br>
+• Tea Powder: 1,975g x ₹0.80 = ₹1,580.00<br>
+• Milk: 9,300ml x ₹0.06 = ₹558.00<br>
+• Sugar: 4,900g x ₹0.05 = ₹245.00<br>
+👉 Total Closing Inventory Value = ₹2,383.00
+</div>
+
+<hr>
+
+<h2>📦 3. UOM Conversion Engine (50 Litres & KG Multipliers)</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Scenario</th>
+      <th>User Types in UI</th>
+      <th>Conversion Multiplier</th>
+      <th>System Auto-Calculation</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>🥛 50 Litres Milk</td>
+      <td>Qty: 50 LTR, Rate: ₹60/LTR</td>
+      <td>1 LTR = 1000 ML</td>
+      <td>• Inward: 50 x 1000 = <strong>50,000 ML</strong><br>• Base Cost: 60 / 1000 = <strong>₹0.06/ml</strong><br>• Bill Total: 50 x 60 = <strong>₹3,000.00</strong></td>
+    </tr>
+    <tr>
+      <td>🍚 25 KG Sugar</td>
+      <td>Qty: 25 KG, Rate: ₹50/KG</td>
+      <td>1 KG = 1000 GMS</td>
+      <td>• Inward: 25 x 1000 = <strong>25,000 GMS</strong><br>• Base Cost: 50 / 1000 = <strong>₹0.05/g</strong><br>• Bill Total: 25 x 50 = <strong>₹1,250.00</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<hr>
+
+<h2>🚀 4. Step-by-Step API Testing & Payloads</h2>
+
+<h3>Step 1: Create Supplier</h3>
+<p><span class="badge badge-post">POST</span> <code>http://localhost:5153/api/inventory/supplier/save</code></p>
+<div class="code-block">
+{
+  "Supplier_Code": "",
+  "Supplier_Name": "Sri Murugan Tea & Dairy Traders",
+  "Contact_Person": "Murugan",
+  "Phone": "9876543210",
+  "Email": "murugan.traders@gmail.com",
+  "Address": "12, Big Bazaar Street, Chennai",
+  "City": "Chennai",
+  "State": "Tamil Nadu",
+  "Pincode": "600001",
+  "GST_No": "33ABCDE1234F1Z5",
+  "Is_Active": "A",
+  "Created_By": "admin"
+}
+</div>
+
+<h3>Step 2: Create 3 Raw Material Items</h3>
+<p><span class="badge badge-post">POST</span> <code>http://localhost:5153/api/inventory/item/save</code></p>
+<div class="code-block">
+// Tea Powder (RAW00001)
+{ "Item_Code": "", "Item_Name": "TEA POWDER", "Category_Code": "", "UOM_Code": "U00002", "Cost_Price": 0.80, "Min_Stock_Alert": 500.00, "Is_Active": "A", "Created_By": "admin" }
+
+// Milk (RAW00002)
+{ "Item_Code": "", "Item_Name": "MILK", "Category_Code": "", "UOM_Code": "U00004", "Cost_Price": 0.06, "Min_Stock_Alert": 2000.00, "Is_Active": "A", "Created_By": "admin" }
+
+// Sugar (RAW00003)
+{ "Item_Code": "", "Item_Name": "SUGAR", "Category_Code": "", "UOM_Code": "U00002", "Cost_Price": 0.05, "Min_Stock_Alert": 500.00, "Is_Active": "A", "Created_By": "admin" }
+</div>
+
+<h3>Step 3: Purchase Inward (Stock In)</h3>
+<p><span class="badge badge-post">POST</span> <code>http://localhost:5153/api/inventory/purchase/save</code></p>
+<div class="code-block">
+{
+  "Supplier_Code": "SUP00001",
+  "Branch_Code": "B00001",
+  "Supplier_Invoice_No": "INV-MURUGAN-991",
+  "Bill_Date": "2026-09-29",
+  "Payment_Mode": "CASH",
+  "Payment_Status": "PAID",
+  "Notes": "Morning stock delivery",
+  "Created_By": "admin",
+  "Items": [
+    { "Item_Code": "RAW00001", "Qty": 2000.00, "Unit_Cost": 0.80, "Tax_Percent": 5.00, "Expiry_Date": null },
+    { "Item_Code": "RAW00002", "Qty": 10000.00, "Unit_Cost": 0.06, "Tax_Percent": 0.00, "Expiry_Date": null },
+    { "Item_Code": "RAW00003", "Qty": 5000.00, "Unit_Cost": 0.05, "Tax_Percent": 5.00, "Expiry_Date": null }
+  ]
+}
+</div>
+
+<h3>Step 4: Check Live Stock Balance</h3>
+<p><span class="badge badge-get">GET</span> <code>http://localhost:5153/api/inventory/stock/current-balance?branchCode=B00001</code></p>
+
+<h3>Step 5: Define Recipe BOM Formula for TEA (P00044)</h3>
+<p><span class="badge badge-post">POST</span> <code>http://localhost:5153/api/inventory/recipe/save</code></p>
+<div class="code-block">
+{
+  "Product_Code": "P00044",
+  "Notes": "Standard 1 cup hot tea recipe",
+  "Created_By": "admin",
+  "Ingredients": [
+    { "Raw_Item_Code": "RAW00001", "Required_Qty": 5.00, "UOM_Code": "U00002", "Notes": "5g tea powder" },
+    { "Raw_Item_Code": "RAW00002", "Required_Qty": 100.00, "UOM_Code": "U00004", "Notes": "100ml milk" },
+    { "Raw_Item_Code": "RAW00003", "Required_Qty": 10.00, "UOM_Code": "U00002", "Notes": "10g sugar" }
+  ]
+}
+</div>
+
+<h3>Step 6: Batch Production (5 Cups Tea Prep)</h3>
+<p><span class="badge badge-post">POST</span> <code>http://localhost:5153/api/inventory/production/save</code></p>
+<div class="code-block">
+{
+  "Branch_Code": "B00001",
+  "Product_Code": "P00044",
+  "Produced_Qty": 5.0,
+  "Production_Date": "2026-09-29",
+  "Remarks": "Morning shift 5 tea cups batch prep",
+  "Created_By": "admin"
+}
+</div>
+
+<h3>Step 7: Wastage Entry (Milk Spillage)</h3>
+<p><span class="badge badge-post">POST</span> <code>http://localhost:5153/api/inventory/wastage/save</code></p>
+<div class="code-block">
+{
+  "Branch_Code": "B00001",
+  "Wastage_Date": "2026-09-29",
+  "Reason": "Spilled during boiling",
+  "Notes": "Milk vessel slipped in kitchen",
+  "Created_By": "admin",
+  "Items": [
+    { "Item_Code": "RAW00002", "Qty": 200.00, "Unit_Cost": 0.06, "Reason": "Spillage" }
+  ]
+}
+</div>
+
+<h3>Step 8: Stock Adjustment (Physical Audit)</h3>
+<p><span class="badge badge-post">POST</span> <code>http://localhost:5153/api/inventory/adjustment/save</code></p>
+<div class="code-block">
+{
+  "Branch_Code": "B00001",
+  "Item_Code": "RAW00003",
+  "Adjustment_Type": "DECREASE",
+  "Qty": 50.00,
+  "Reason": "Physical Audit Discrepancy",
+  "Notes": "Weekly kitchen shelf audit",
+  "Created_By": "admin"
+}
+</div>
+
+<h3>Step 9: Low Stock Alerts</h3>
+<p><span class="badge badge-get">GET</span> <code>http://localhost:5153/api/inventory/alerts/low-stock?branchCode=B00001</code></p>
+
+<h3>Step 10: Live Valuation Summary</h3>
+<p><span class="badge badge-get">GET</span> <code>http://localhost:5153/api/inventory/valuation/summary?branchCode=B00001</code></p>
+
+</body>
+</html>

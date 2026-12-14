@@ -1,0 +1,237 @@
+<div class="bank-accounts-page-container">
+  <!-- Header -->
+  <app-common-page-header title="Bank & UPI Accounts">
+    <div actions class="d-flex align-items-center gap-2 flex-wrap">
+      <button class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1" (click)="goBack()">
+        <span>←</span> Back to Hub
+      </button>
+      <button class="btn btn-primary btn-sm d-flex align-items-center gap-1" (click)="openAddModal()">
+        <span>+</span> Add Bank Account
+      </button>
+    </div>
+  </app-common-page-header>
+
+  <!-- Search & Stats -->
+  <div class="row g-2 align-items-center mb-3">
+    <div class="col-md-6 col-12">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white border-end-0">🔍</span>
+        <input
+          type="text"
+          class="form-control border-start-0"
+          placeholder="Search by bank name, a/c no, IFSC..."
+          [(ngModel)]="searchQuery"
+        />
+        <button *ngIf="searchQuery" class="btn btn-light border" (click)="searchQuery = ''">✕</button>
+      </div>
+    </div>
+
+    <div class="col-md-6 col-12 text-md-end text-secondary small">
+      Total Bank Accounts: <strong class="text-primary font-mono-data">{{ filteredBankAccounts.length }}</strong>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading Bank Accounts...</span>
+    </div>
+    <p class="text-secondary small mt-2 mb-0">Loading company bank accounts...</p>
+  </div>
+
+  <!-- Table Section -->
+  <div *ngIf="!loading" class="bank-accounts-table-card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 bank-table">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 50px;" class="text-center">#</th>
+              <th style="width: 120px;">Bank Code</th>
+              <th>Bank Name</th>
+              <th>Account Number</th>
+              <th style="width: 120px;">IFSC Code</th>
+              <th>Branch</th>
+              <th>Linked Ledger</th>
+              <th style="width: 130px;" class="text-end">Current Bal</th>
+              <th style="width: 90px;" class="text-center">Default</th>
+              <th style="width: 70px;" class="text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="filteredBankAccounts.length === 0">
+              <td colspan="10" class="text-center text-muted py-4">
+                No bank accounts registered. Click '+ Add Bank Account' to register your business bank.
+              </td>
+            </tr>
+            <tr *ngFor="let b of filteredBankAccounts; let i = index">
+              <td class="text-center text-secondary small font-mono-data">{{ i + 1 }}</td>
+              <td>
+                <code class="bank-code-badge">{{ b.Bank_Code }}</code>
+              </td>
+              <td>
+                <span class="font-weight-600 text-dark">{{ b.Bank_Name }}</span>
+              </td>
+              <td class="font-mono-data">{{ b.Account_Number }}</td>
+              <td class="font-mono-data small text-secondary">{{ b.IFSC_Code || '-' }}</td>
+              <td class="small">{{ b.Branch_Name || '-' }}</td>
+              <td>
+                <span class="badge bg-light text-secondary border small">
+                  {{ b.Ledger_Name || b.Ledger_Code }}
+                </span>
+              </td>
+              <td class="text-end font-mono-data font-weight-600" [class.text-success]="b.Current_Balance > 0">
+                ₹{{ (b.Current_Balance || 0) | number:'1.2-2' }}
+              </td>
+              <td class="text-center">
+                <span *ngIf="b.Is_Default" class="badge bg-success-subtle text-success border">Default</span>
+                <span *ngIf="!b.Is_Default" class="text-muted small">-</span>
+              </td>
+              <td class="text-center">
+                <button
+                  class="btn btn-outline-primary btn-sm px-2 py-0"
+                  (click)="openEditModal(b)"
+                  title="Edit bank account"
+                >
+                  ✎
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<!-- Add / Edit Modal -->
+<div *ngIf="showModal" class="modal-backdrop fade show"></div>
+<div *ngIf="showModal" class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+  <div class="modal-dialog modal-dialog-centered bank-modal-dialog">
+    <div class="modal-content accounting-modal-card">
+      <div class="modal-header align-items-start">
+        <div class="modal-title-wrap bank-modal-title-wrap">
+          <h2 class="modal-title-text">
+            {{ isEditMode ? 'Edit bank account' : 'Register bank account' }}
+          </h2>
+          <div class="bank-modal-subtitle">
+            Bank code <span class="font-mono-data">{{ currentBank.Bank_Code }}</span> &middot; {{ isEditMode ? 'unique account code' : 'generated automatically' }}
+          </div>
+        </div>
+        <button type="button" class="btn-modal-close" (click)="closeModal()" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Section 1: Bank Details -->
+        <div class="bank-modal-section-title">BANK DETAILS</div>
+
+        <div class="row g-3">
+          <!-- Bank Name -->
+          <div class="col-12">
+            <label class="modal-field-label">Bank name <span class="text-danger">*</span></label>
+            <input
+              type="text"
+              class="modal-input"
+              [(ngModel)]="currentBank.Bank_Name"
+              placeholder="e.g. HDFC Bank Current A/c"
+            />
+          </div>
+
+          <!-- Account Number -->
+          <div class="col-sm-6 col-12">
+            <label class="modal-field-label">Account number <span class="text-danger">*</span></label>
+            <input
+              type="text"
+              class="modal-input font-mono-data"
+              [(ngModel)]="currentBank.Account_Number"
+              placeholder="e.g. 50200012345678"
+            />
+          </div>
+
+          <!-- IFSC Code -->
+          <div class="col-sm-6 col-12">
+            <label class="modal-field-label">IFSC code <span class="bank-label-optional">(optional)</span></label>
+            <input
+              type="text"
+              class="modal-input text-uppercase font-mono-data"
+              [(ngModel)]="currentBank.IFSC_Code"
+              placeholder="E.G. HDFC0001234"
+            />
+          </div>
+
+          <!-- Branch Name -->
+          <div class="col-12">
+            <label class="modal-field-label">Branch <span class="bank-label-optional">(optional)</span></label>
+            <input
+              type="text"
+              class="modal-input"
+              [(ngModel)]="currentBank.Branch_Name"
+              placeholder="e.g. T. Nagar Branch"
+            />
+          </div>
+        </div>
+
+        <!-- Section 2: Accounting -->
+        <div class="bank-modal-section-title bank-modal-section-spacing">ACCOUNTING</div>
+
+        <div class="row g-3">
+          <!-- Linked Ledger -->
+          <div class="col-12">
+            <label class="modal-field-label">Accounting ledger <span class="text-danger">*</span></label>
+            <select class="modal-select" [(ngModel)]="currentBank.Ledger_Code">
+              <option value="LED_BANK_MAIN">Main Bank / UPI Settlement</option>
+              <option *ngFor="let bl of bankLedgers" [value]="bl.Ledger_Code">
+                {{ bl.Ledger_Name }} ({{ bl.Ledger_Code }})
+              </option>
+            </select>
+            <div class="modal-field-helper">Every payment in or out of this bank is recorded in this ledger.</div>
+          </div>
+
+          <!-- Opening Balance -->
+          <div class="col-sm-6 col-12">
+            <label class="modal-field-label">Opening balance</label>
+            <div class="currency-input-group">
+              <span class="currency-prefix">₹</span>
+              <input
+                type="number"
+                class="currency-input text-end font-mono-data"
+                [(ngModel)]="currentBank.Opening_Balance"
+                placeholder="0.00"
+              />
+            </div>
+            <div class="modal-field-helper">Money already in this account when you start.</div>
+          </div>
+
+          <!-- Default Bank Account Switch Card -->
+          <div class="col-12">
+            <div class="bank-default-toggle-card">
+              <div class="bank-default-toggle-text">
+                <div class="bank-default-toggle-title">Use as default bank account</div>
+                <div class="bank-default-toggle-desc">Preselected when you receive UPI or bank payments.</div>
+              </div>
+              <div class="form-check form-switch p-0 m-0">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  [(ngModel)]="currentBank.Is_Default"
+                  style="width: 2.3rem; height: 1.25rem; cursor: pointer;"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-modal-cancel" (click)="closeModal()" [disabled]="saving">Cancel</button>
+        <button type="button" class="btn-modal-save" (click)="saveBankAccount()" [disabled]="saving">
+          <span *ngIf="saving" class="spinner-border spinner-border-sm me-1.5" role="status" aria-hidden="true"></span>
+          <span>{{ saving ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save bank account') }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

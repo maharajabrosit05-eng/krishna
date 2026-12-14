@@ -1,0 +1,202 @@
+<div class="masters-page-container">
+  <!-- ===== TOP HEADER BAR (DAY BOOK STYLE) ===== -->
+  <header class="daybook-header mb-3">
+    <div class="header-left">
+      <button
+        type="button"
+        class="btn-back"
+        (click)="goBack()"
+        [title]="isAdmin ? 'Back to Dashboard' : 'Back to POS'"
+        aria-label="Back"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <div class="title-meta">
+        <span class="breadcrumb-text">Reports / Sales Reports</span>
+        <h1 class="page-title">Reports Hub</h1>
+        <p class="page-subtitle">Track sales, operational performance, collections and tax insights.</p>
+      </div>
+    </div>
+
+    <!-- Header Actions (Branch, Counter, Date Range, Search, Refresh) -->
+    <div class="header-actions">
+      <!-- Branch Selector -->
+      <div class="compact-select-wrap" [class.disabled]="!isAdmin" title="Filter by Branch">
+        <svg class="select-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18M3 7v14M21 7v14M6 11h2M6 15h2M11 11h2M11 15h2M16 11h2M16 15h2M3 7l9-4 9 4"></path>
+        </svg>
+        <select class="header-select" [(ngModel)]="selectedBranchCode" (change)="onBranchChange()" [disabled]="!isAdmin">
+          <option *ngFor="let br of branches" [value]="br.Branch_Code">
+            {{ br.Branch_Name }}
+          </option>
+        </select>
+        <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+
+      <!-- Counter / Till Selector (if enabled) -->
+      <div *ngIf="isCounterShiftEnabled" class="compact-select-wrap" [class.disabled]="!isAdmin" title="Filter by Counter">
+        <select class="header-select" [(ngModel)]="selectedTill" (change)="onTillChange()" [disabled]="!isAdmin">
+          <option *ngIf="isAdmin" value="ALL">All Counters</option>
+          <option *ngFor="let c of counters" [value]="c.Counter_Code || c.Till_Code">
+            {{ c.Counter_Name || c.Counter_Code }}
+          </option>
+        </select>
+        <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+
+      <!-- Inline Date Range Picker (Single Compact Pill) -->
+      <div class="compact-date-range" title="Select Date Range">
+        <div class="date-input-group">
+          <span class="date-label">From</span>
+          <input
+            type="date"
+            class="header-date-input"
+            [(ngModel)]="fromDate"
+            (change)="onDateChange()"
+            aria-label="From Date"
+          />
+        </div>
+        <span class="date-sep">—</span>
+        <div class="date-input-group">
+          <span class="date-label">To</span>
+          <input
+            type="date"
+            class="header-date-input"
+            [(ngModel)]="toDate"
+            (change)="onDateChange()"
+            aria-label="To Date"
+          />
+        </div>
+      </div>
+
+      <!-- Live Search with Ctrl+K shortcut -->
+      <div class="search-box-wrapper" (click)="searchInput.focus()">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+
+        <input
+          #searchInput
+          type="text"
+          class="search-input"
+          placeholder="Search reports..."
+          [(ngModel)]="searchQuery"
+          aria-label="Search reports"
+        />
+
+        <button
+          *ngIf="searchQuery"
+          type="button"
+          class="btn-clear-search"
+          (click)="clearSearch(); $event.stopPropagation()"
+          title="Clear search"
+          aria-label="Clear"
+        >
+          ✕
+        </button>
+
+        <kbd *ngIf="!searchQuery" class="shortcut-badge" title="Press Ctrl+K to search">Ctrl K</kbd>
+      </div>
+
+      <!-- Refresh Action Button -->
+      <button
+        type="button"
+        class="btn-header-refresh"
+        (click)="refreshFilters()"
+        title="Refresh Reports"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+        </svg>
+        <span>Refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== CATEGORY FILTER PILLS ===== -->
+  <nav class="category-pills-bar" aria-label="Report Categories">
+    <button
+      *ngFor="let cat of categories"
+      type="button"
+      class="pill-tab"
+      [class.active]="activeCategory === cat.tag"
+      (click)="setCategory(cat.tag)"
+    >
+      {{ cat.label }}
+    </button>
+  </nav>
+
+  <!-- ===== RESPONSIVE SECTIONS GRID ===== -->
+  <main class="sections-grid" *ngIf="visibleSections.length > 0">
+    <section *ngFor="let sec of visibleSections" class="section-card" [attr.aria-labelledby]="'sec-title-' + sec.number">
+      <!-- Section Header -->
+      <div class="section-header">
+        <div class="section-number-badge">{{ sec.number }}</div>
+        <div class="section-header-text">
+          <h2 [id]="'sec-title-' + sec.number" class="section-title">{{ sec.title }}</h2>
+          <p class="section-subtitle">{{ sec.subtitle }}</p>
+        </div>
+      </div>
+
+      <!-- Items List -->
+      <div class="items-list" role="list">
+        <div
+          *ngFor="let item of sec.items"
+          role="listitem"
+          class="master-item-row"
+          [class.inactive]="!item.active"
+          (click)="navigateToReport(item.category, item.id, item.active)"
+          [title]="item.active ? 'Open ' + item.name : item.name + ' is inactive'"
+          tabindex="0"
+          (keydown.enter)="navigateToReport(item.category, item.id, item.active)"
+        >
+          <!-- Left: Title -->
+          <div class="item-text-group">
+            <span class="item-title">{{ item.name }}</span>
+          </div>
+
+          <!-- Right: Status & Chevron -->
+          <div class="item-action-group">
+            <span class="badge-inactive" *ngIf="!item.active" title="Not yet active in POS frontend"></span>
+            <svg class="chevron-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== EMPTY SEARCH STATE ===== -->
+  <div *ngIf="visibleSections.length === 0" class="empty-state-card">
+    <div class="empty-icon-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+    </div>
+    <h3 class="empty-title">No matching reports found</h3>
+    <p class="empty-subtitle">
+      No report matches "<strong>{{ searchQuery }}</strong>"
+    </p>
+    <button type="button" class="btn-reset-search" (click)="clearSearch()">
+      Clear Search
+    </button>
+  </div>
+
+  <!-- ===== INACTIVE ITEM TOAST ===== -->
+  <div class="toast-wrapper" [class.show]="toastMessage !== null" role="status" aria-live="polite">
+    <div class="custom-toast">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span>{{ toastMessage }}</span>
+    </div>
+  </div>
+</div>

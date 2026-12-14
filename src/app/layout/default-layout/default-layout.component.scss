@@ -1,0 +1,60 @@
+/* =========================================================
+   DEFAULT LAYOUT — flex container for sidebar + content
+   ========================================================= */
+
+:host {
+  display: block;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.pos-layout {
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-primary, #f8f9fa);
+}
+
+/* Content column: takes all remaining width */
+.pos-content {
+  flex: 1 1 0%;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Body area grows to push footer down */
+.body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: auto;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* =========================================================
+   Override CoreUI wrapper margin (safety net)
+   ========================================================= */
+::ng-deep {
+  .wrapper {
+    margin-left: 0 !important;
+    padding-inline: 0 !important;
+  }
+}
+
+/* =========================================================
+   Mobile: sidebar is position:fixed so add left margin
+   to content area for the 60px icon rail
+   ========================================================= */
+@media (max-width: 767.98px) {
+  .pos-content {
+    margin-left: 0 !important;
+  }
+}

@@ -1,0 +1,254 @@
+<div class="ledger-master-page-container">
+  <!-- ===== PAGE HEADER SECTION ===== -->
+  <app-common-page-header title="Ledger Accounts Master">
+    <div actions class="d-flex align-items-center gap-2 flex-wrap">
+      <button class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1.5 px-3 py-1.5" (click)="goBack()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Back to Hub</span>
+      </button>
+      <button class="btn btn-primary btn-sm d-flex align-items-center gap-1.5 px-3 py-1.5" (click)="openAddModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>Add Ledger Account</span>
+      </button>
+    </div>
+  </app-common-page-header>
+
+  <!-- ===== DATA TABLE SECTION (BILLMAN MINT HEADER & CRISP GRID) ===== -->
+  <div class="ledger-table-card">
+    <app-data-table [data]="tableRows" [columns]="columns" [loading]="loading" [variantPilot]="true" [hasActions]="true"
+      [showDeleteAction]="false" actionPosition="end" searchPlaceholder="Search by code, name, or group..."
+      [customTemplates]="{
+          Ledger_Name: ledgerNameTpl,
+          Opening_Balance: openingBalTpl,
+          Current_Balance: currentBalTpl,
+          Current_Type: typeTpl
+        }" (edit)="openEditModal($event)">
+      <!-- ===== TOOLBAR SEARCH SUFFIX FILTERS (IMAGE 2 STYLE) ===== -->
+      <div search-suffix class="table-filter-group d-flex align-items-center gap-2">
+        <!-- Account Group Dropdown -->
+        <div class="searchable-dropdown" (click)="$event.stopPropagation()">
+          <button type="button" class="searchable-dropdown-trigger" (click)="toggleGroupDropdown($event)"
+            title="Filter by Account Group">
+            <svg class="trigger-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.2">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+            </svg>
+            <span class="trigger-label">{{ selectedGroupLabel }}</span>
+            <svg class="trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.5">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+
+          <div class="searchable-dropdown-menu shadow" *ngIf="isGroupDropdownOpen" (click)="$event.stopPropagation()">
+            <div class="dropdown-search-wrap">
+              <svg class="dropdown-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input type="text" class="dropdown-search-input" placeholder="Search groups..."
+                [ngModel]="groupSearchQuery" (ngModelChange)="groupSearchQuery = $event"
+                (click)="$event.stopPropagation()" />
+            </div>
+            <div class="dropdown-options-list">
+              <div class="dropdown-option" [class.selected]="selectedGroup === 'ALL'" (click)="selectGroup('ALL')">
+                All Account Groups ({{ ledgers.length }})
+              </div>
+              <div *ngFor="let g of filteredGroupOptions" class="dropdown-option"
+                [class.selected]="selectedGroup === g.Group_Code" (click)="selectGroup(g.Group_Code)">
+                {{ g.Group_Name }}
+              </div>
+              <div class="dropdown-no-results" *ngIf="filteredGroupOptions.length === 0 && groupSearchQuery">
+                No groups found
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nature Dropdown -->
+        <div class="searchable-dropdown" (click)="$event.stopPropagation()">
+          <button type="button" class="searchable-dropdown-trigger" (click)="toggleNatureDropdown($event)"
+            title="Filter by Nature">
+            <svg class="trigger-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.2">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+            </svg>
+            <span class="trigger-label">{{ selectedNatureLabel }}</span>
+            <svg class="trigger-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.5">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+
+          <div class="searchable-dropdown-menu shadow" *ngIf="isNatureDropdownOpen" (click)="$event.stopPropagation()">
+            <div class="dropdown-options-list">
+              <div class="dropdown-option" [class.selected]="selectedNature === 'ALL'" (click)="selectNature('ALL')">All
+                Natures</div>
+              <div class="dropdown-option" [class.selected]="selectedNature === 'ASSET'"
+                (click)="selectNature('ASSET')">ASSET</div>
+              <div class="dropdown-option" [class.selected]="selectedNature === 'LIABILITY'"
+                (click)="selectNature('LIABILITY')">LIABILITY</div>
+              <div class="dropdown-option" [class.selected]="selectedNature === 'INCOME'"
+                (click)="selectNature('INCOME')">INCOME</div>
+              <div class="dropdown-option" [class.selected]="selectedNature === 'EXPENSE'"
+                (click)="selectNature('EXPENSE')">EXPENSE</div>
+              <div class="dropdown-option" [class.selected]="selectedNature === 'EQUITY'"
+                (click)="selectNature('EQUITY')">EQUITY</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== CUSTOM CELL TEMPLATES ===== -->
+      <!-- 1. Ledger Code (Commented Out as requested) -->
+      <!--
+        <ng-template #ledgerCodeTpl let-row>
+          <code class="ledger-code-pill font-mono-data">{{ row.Ledger_Code }}</code>
+        </ng-template>
+        -->
+
+      <!-- 2. Ledger Name + Entity Tag -->
+      <ng-template #ledgerNameTpl let-row>
+        <div class="d-inline-flex align-items-center gap-1.5 flex-wrap">
+          <span class="text-dark fw-medium" style="font-size: 12.5px;">{{ row.Ledger_Name }}</span>
+          <span *ngIf="row.Linked_Entity_Type" class="badge entity-tag"
+            [ngClass]="getEntityBadgeClass(row.Linked_Entity_Type)">
+            {{ row.Linked_Entity_Type }}
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- 3. Nature Badge -->
+      <ng-template #natureTpl let-row>
+        <span class="badge nature-badge" [ngClass]="getNatureBadgeClass(row.Primary_Nature)">
+          {{ row.Primary_Nature }}
+        </span>
+      </ng-template>
+
+      <!-- 4. Opening Balance -->
+      <ng-template #openingBalTpl let-row>
+        <span class="font-mono-data text-secondary" style="font-size: 12px;">
+          Rs. {{ (row.Opening_Balance || 0) | number:'1.2-2' }}
+        </span>
+      </ng-template>
+
+      <!-- 5. Current Balance -->
+      <ng-template #currentBalTpl let-row>
+        <span class="font-mono-data fw-semibold text-dark" [class.text-success]="row.Current_Balance > 0"
+          style="font-size: 12px;">
+          Rs. {{ (row.Current_Balance || 0) | number:'1.2-2' }}
+        </span>
+      </ng-template>
+
+      <!-- 6. Type (DR/CR) -->
+      <ng-template #typeTpl let-row>
+        <span class="badge font-mono-data fw-bold type-badge"
+          [ngClass]="row.Current_Type === 'DR' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'">
+          {{ row.Current_Type }}
+        </span>
+      </ng-template>
+
+      <!-- 7. System Badge -->
+      <ng-template #systemTpl let-row>
+        <span class="badge system-badge"
+          [ngClass]="row.Is_System ? 'bg-secondary-subtle text-secondary border' : 'bg-info-subtle text-info border border-info-subtle'">
+          {{ row.Is_System ? 'System' : 'User' }}
+        </span>
+      </ng-template>
+    </app-data-table>
+  </div>
+</div>
+
+<!-- ===== ADD / EDIT MODAL (BOOTSTRAP RESPONSIVE) ===== -->
+<div *ngIf="showModal" class="modal-backdrop fade show"></div>
+<div *ngIf="showModal" class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+  <div class="modal-dialog modal-dialog-centered modal-custom-width">
+    <div class="modal-content accounting-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 class="modal-title-text">
+            {{ isEditMode ? 'Edit ledger account' : 'Create ledger account' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-modal-close" (click)="closeModal()" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="row g-3">
+          <!-- Account Group -->
+          <div class="col-12">
+            <label class="modal-field-label">Account group <span class="text-danger">*</span></label>
+            <select class="modal-select" [(ngModel)]="currentLedger.Group_Code" (ngModelChange)="onGroupChange()"
+              [disabled]="isEditMode">
+              <option value="" disabled>-- Select Group --</option>
+              <option *ngFor="let g of groups" [value]="g.Group_Code">
+                {{ g.Group_Name }} ({{ g.Primary_Nature }})
+              </option>
+            </select>
+            <div class="modal-field-helper">Select group to auto-assign prefix</div>
+          </div>
+
+          <!-- Ledger Name -->
+          <div class="col-12">
+            <label class="modal-field-label">Ledger name <span class="text-danger">*</span></label>
+            <input type="text" class="modal-input" [(ngModel)]="currentLedger.Ledger_Name"
+              placeholder="e.g. Counter Petty Cash, HDFC Current A/c, Staff Tea Expense" />
+          </div>
+
+          <!-- Opening Balance -->
+          <div class="col-md-4 col-sm-8 col-8">
+            <label class="modal-field-label">Opening balance</label>
+            <div class="currency-input-group">
+              <span class="currency-prefix">₹</span>
+              <input type="number" class="currency-input text-end font-mono-data"
+                [(ngModel)]="currentLedger.Opening_Balance" placeholder="0.00" />
+            </div>
+          </div>
+
+          <!-- Opening Type -->
+          <div class="col-md-2 col-sm-4 col-4">
+            <label class="modal-field-label">DR / CR</label>
+            <select class="modal-select" [(ngModel)]="currentLedger.Opening_Type">
+              <option value="DR">DR</option>
+              <option value="CR">CR</option>
+            </select>
+          </div>
+
+          <!-- Credit Limit -->
+          <div class="col-md-6 col-12">
+            <label class="modal-field-label">Credit limit (optional)</label>
+            <div class="currency-input-group">
+              <span class="currency-prefix">₹</span>
+              <input type="number" class="currency-input text-end font-mono-data"
+                [(ngModel)]="currentLedger.Credit_Limit" placeholder="0.00" />
+            </div>
+            <div class="modal-field-helper">For customer or credit ledgers</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-modal-cancel" (click)="closeModal()" [disabled]="saving">Cancel</button>
+        <button type="button" class="btn-modal-save" (click)="saveLedger()" [disabled]="saving">
+          <span *ngIf="saving" class="spinner-border spinner-border-sm me-1.5" role="status" aria-hidden="true"></span>
+          <span>{{ saving ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save ledger') }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

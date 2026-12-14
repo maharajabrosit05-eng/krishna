@@ -1,0 +1,931 @@
+<section class="container-fluid px-1 mt-2" [class.print-layout-mode]="mode === 'print' || mode === 'preview'">
+    <form (keydown.enter)="$event.preventDefault()" (submit)="saveSettings()">
+        <div class="card border-0 rounded-3 w-100 main-settings-card"
+            [class.border-0]="mode === 'print' || mode === 'preview'"
+            [class.bg-white]="mode === 'print' || mode === 'preview'">
+
+            <!-- ── HEADER (Hidden in print/preview modes) ── -->
+            <div class="card-header bg-white border-0 d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 p-3 header-row" *ngIf="mode === 'edit'">
+                <div class="d-flex align-items-center gap-2 flex-grow-1">
+                    <button class="btn settings-back-btn me-2" routerLink="/settings/hub"
+                        title="Back to Settings">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 18 9 12 15 6" />
+                        </svg>
+                    </button>
+                    <h4 class="card-title mb-0 header-title">
+                        Receipt Template Detail
+                    </h4>
+                </div>
+                <div class="d-flex flex-wrap align-items-center justify-content-between justify-content-sm-end gap-3">
+                    <!-- Branch Code (Non-editable) -->
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-secondary small font-weight-600">Branch:</span>
+                        <input type="text" class="form-control bg-light text-secondary font-weight-600 text-center"
+                            style="width: 100px; min-height: 44px;" readonly [value]="branchCode" />
+                    </div>
+
+                    <!-- Till Code Dropdown Selector (Hidden: Shared branch-wide receipt template) -->
+                    <div class="d-flex align-items-center gap-2" *ngIf="false">
+                        <span class="text-secondary small font-weight-600">Till:</span>
+                        <select name="TillCode" class="form-select custom-select bg-select"
+                            style="min-width: 200px; min-height: 44px;" [ngModel]="tillCode"
+                            (ngModelChange)="selectTill($event)" [disabled]="loading">
+                            <option *ngFor="let till of TillList" [value]="till.Till_Code">
+                                {{ till.Custom_Label }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex justify-content-center align-items-start">
+                        <button type="button" class="btn d-flex align-items-center gap-2 font-weight-600 shadow-sm"
+                            (click)="onTestPrint()" [disabled]="loading || saving"
+                            style="min-height: 44px; padding: 0 16px; border: 1.5px solid #6b0c3e; color: #6b0c3e; background: #ffffff; border-radius: 6px;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                                <rect x="6" y="14" width="12" height="8"></rect>
+                            </svg>
+                            <span>Test Print</span>
+                        </button>
+                        <button type="submit" class="btn btn-save shadow-sm" [disabled]="loading || saving"
+                            style="width: 120px; background-color: #6b0c3e !important; border-color: #6b0c3e !important; min-height: 44px; border-radius: 6px;">
+                            <span *ngIf="saving" class="spinner-border spinner-border-sm me-2" role="status"
+                                aria-hidden="true"></span>
+                            <span>Save</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-3 bg-light" [class.p-0]="mode === 'print' || mode === 'preview'">
+                <div class="row g-3" [class.justify-content-center]="mode === 'print' || mode === 'preview'">
+
+                    <!-- ── LEFT SIDE: CONFIGURATION SWITCHES ── -->
+                    <div class="col-lg-8 col-12 settings-left-pane" *ngIf="mode === 'edit'">
+
+                        <!-- General Info Row -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4 col-sm-6 col-12">
+                                <label class="form-label small font-weight-600">Print Language <span
+                                        class="text-danger">*</span></label>
+                                <select class="form-select custom-select w-100 bg-select" name="PrintLanguage"
+                                    [(ngModel)]="receiptModel.Print_Language" required>
+                                    <option *ngFor="let lang of LangList" [value]="lang">{{ lang }}</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 col-sm-6 col-12">
+                                <div class="form">
+                                    <label class="form-label small font-weight-600" for="Print_Header_Text">Header
+                                        Text</label>
+                                    <input class="form-control custom-input" type="text" name="PrintHeaderText"
+                                        [(ngModel)]="receiptModel.Print_Header_Text" />
+                                </div>
+                            </div>
+                            <div class="col-md-4 col-sm-12 col-12">
+                                <div class="form">
+                                    <label class="form-label small font-weight-600" for="Print_Footer_Text">Footer
+                                        Text</label>
+                                    <input class="form-control custom-input" type="text" name="PrintFooterText"
+                                        [(ngModel)]="receiptModel.Print_Footer_Text" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Logo Upload & Alignment Section (Shown only if Print Logo is toggled on) -->
+                        <div class="row g-3 mb-4 p-3 border rounded-3 mx-0" style="background-color: #f8fafc;"
+                            *ngIf="receiptModel.Print_Logo == 1">
+                            <div class="col-md-7 col-12 d-flex flex-column justify-content-center">
+                                <label class="form-label small font-weight-600 mb-2">Upload Branch Logo</label>
+                                <div class="d-flex align-items-center gap-3">
+                                    <button type="button"
+                                        class="btn btn-outline-primary font-weight-600 d-flex align-items-center gap-2"
+                                        style="min-height: 44px; padding: 8px 16px;" (click)="logoInput.click()">
+                                        <span>📁</span> Choose Image
+                                    </button>
+                                    <input #logoInput type="file" accept="image/*" class="d-none"
+                                        (change)="onLogoSelected($event)" />
+                                    <button type="button"
+                                        class="btn btn-outline-danger font-weight-600 d-flex align-items-center justify-content-center"
+                                        style="min-height: 44px; width: 44px; padding: 0;"
+                                        *ngIf="receiptModel.Logo_Image" (click)="clearLogo()">
+                                        <span>🗑️</span>
+                                    </button>
+                                </div>
+                                <div class="mt-3">
+                                    <span class="text-secondary small font-weight-600">Logo Alignment:</span>
+                                    <div class="d-flex align-items-center gap-3 mt-1">
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="logoAlign" id="alignLeft"
+                                                value="L" [(ngModel)]="receiptModel.Logo_Align" />
+                                            <label class="form-check-label small font-weight-500"
+                                                for="alignLeft">Left</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="logoAlign"
+                                                id="alignCenter" value="C" [(ngModel)]="receiptModel.Logo_Align" />
+                                            <label class="form-check-label small font-weight-500"
+                                                for="alignCenter">Center</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="logoAlign"
+                                                id="alignRight" value="R" [(ngModel)]="receiptModel.Logo_Align" />
+                                            <label class="form-check-label small font-weight-500"
+                                                for="alignRight">Right</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div
+                                class="col-md-5 col-12 d-flex align-items-center justify-content-center border-start border-light ps-3">
+                                <div class="logo-preview-box border rounded d-flex align-items-center justify-content-center bg-white p-2"
+                                    style="width: 140px; height: 110px; overflow: hidden;">
+                                    <img *ngIf="receiptModel.Logo_Image" [src]="receiptModel.Logo_Image"
+                                        class="img-fluid"
+                                        style="max-width: 100%; max-height: 100%; object-fit: contain;" />
+                                    <span *ngIf="!receiptModel.Logo_Image" class="text-muted small">No logo
+                                        chosen</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Restaurant Profile -->
+                        <div class="settings-section mb-4">
+                            <h6 class="section-title-label">Restaurant Profile</h6>
+                            <div class="row g-3">
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Print Logo</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Logo == 1" (change)="toggleFlag('Print_Logo')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Restaurant Name</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Company_Name == 1"
+                                        (change)="toggleFlag('Print_Company_Name')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Address</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Address_Line1 == 1"
+                                        (change)="toggleFlag('Print_Address_Line1')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>City</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_City == 1" (change)="toggleFlag('Print_City')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Phone Number</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Phone == 1"
+                                        (change)="toggleFlag('Print_Phone')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Email Address</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Email == 1"
+                                        (change)="toggleFlag('Print_Email')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>GSTIN / Tax No</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Tax_Detail == 1"
+                                        (change)="toggleFlag('Print_Tax_Detail')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>FSS Detail</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_FSS_Detail == 1"
+                                        (change)="toggleFlag('Print_FSS_Detail')" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Customer Details -->
+                        <div class="settings-section mb-4">
+                            <h6 class="section-title-label">Customer Details</h6>
+                            <div class="row g-3">
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Customer Detail</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Customer_Detail == 1"
+                                        (change)="toggleFlag('Print_Customer_Detail')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Customer Outstanding Amount</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Customer_Outstanding == 1"
+                                        (change)="toggleFlag('Print_Customer_Outstanding')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Customer Loyalty</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Customer_Loyalty == 1"
+                                        (change)="toggleFlag('Print_Customer_Loyalty')" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- General Details -->
+                        <div class="settings-section mb-4">
+                            <h6 class="section-title-label">General Details</h6>
+                            <div class="row g-3">
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Sale Order Type</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Sale_Order_Type == 1"
+                                        (change)="toggleFlag('Print_Sale_Order_Type')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Tax Column In Each Item</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Tax_Column == 1"
+                                        (change)="toggleFlag('Print_Tax_Column')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Till Detail</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Till_Detail == 1"
+                                        (change)="toggleFlag('Print_Till_Detail')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Cashier Detail</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Cashier_Detail == 1"
+                                        (change)="toggleFlag('Print_Cashier_Detail')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Date With Time</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_DateWithTime == 1"
+                                        (change)="toggleFlag('Print_DateWithTime')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Captain Detail</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Captain_Detail == 1"
+                                        (change)="toggleFlag('Print_Captain_Detail')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Short BillNo</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Short_BillNo == 1"
+                                        (change)="toggleFlag('Print_Short_BillNo')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row ">
+                                    <span>Token Number</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Token_Number == 1"
+                                        (change)="toggleFlag('Print_Token_Number')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Table Detail</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Table_Detail == 1"
+                                        (change)="toggleFlag('Print_Table_Detail')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>KOT Number</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_KOT_Number == 1"
+                                        (change)="toggleFlag('Print_KOT_Number')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Total Savings</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Total_Savings == 1"
+                                        (change)="toggleFlag('Print_Total_Savings')" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Product Detail -->
+                        <div class="settings-section mb-4">
+                            <h6 class="section-title-label">Product Detail</h6>
+                            <div class="row g-3">
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Product Name In Separate Line</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Wide_Product_Name == 1"
+                                        (change)="toggleFlag('Print_Wide_Product_Name')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>HSN/SAC Code</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_HSN_SAC_Code == 1"
+                                        (change)="toggleFlag('Print_HSN_SAC_Code')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Item Discount</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Line_Item_Discount == 1"
+                                        (change)="toggleFlag('Print_Line_Item_Discount')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>SKU Code</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_SKU_Code == 1"
+                                        (change)="toggleFlag('Print_SKU_Code')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Addon Detail</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Addon_Detail == 1"
+                                        (change)="toggleFlag('Print_Addon_Detail')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Product Code</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Product_Code == 1"
+                                        (change)="toggleFlag('Print_Product_Code')" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tax Summary Detail -->
+                        <div class="settings-section mb-4">
+                            <h6 class="section-title-label">Tax Summary Detail</h6>
+                            <div class="row g-3">
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Tax Summary</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Tax_Summary == 1"
+                                        (change)="toggleFlag('Print_Tax_Summary')" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment Detail -->
+                        <div class="settings-section mb-4">
+                            <h6 class="section-title-label">Payment Detail</h6>
+                            <div class="row g-3">
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Payment Summary</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Payment_Summary == 1"
+                                        (change)="toggleFlag('Print_Payment_Summary')" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Total Item & Quantity -->
+                        <div class="settings-section mb-4">
+                            <h6 class="section-title-label">Total Item & Quantity</h6>
+                            <div class="row g-3">
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Total ItemsQty</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Total_ItemsQty == 1"
+                                        (change)="toggleFlag('Print_Total_ItemsQty')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Product Name Wrapping</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Product_Name_Wrapping == 1"
+                                        (change)="toggleFlag('Print_Product_Name_Wrapping')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Terms Conditions</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Terms_Conditions == 1"
+                                        (change)="toggleFlag('Print_Terms_Conditions')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Bar Code</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_Bar_Code == 1"
+                                        (change)="toggleFlag('Print_Bar_Code')" />
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 form-check form-switch toggle-row">
+                                    <span>Print OnTime</span>
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        [checked]="receiptModel.Print_OnTime == 1"
+                                        (change)="toggleFlag('Print_OnTime')" />
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── RIGHT SIDE: LIVE RECEIPT PREVIEW ── -->
+                    <div
+                        [class]="mode === 'print' || mode === 'preview' ? 'col-12 text-center d-flex justify-content-center bg-white' : 'col-lg-4 col-12 settings-right-pane bg-white'">
+                        <div class="receipt-preview-outer-wrap" [class.w-100]="mode === 'print' || mode === 'preview'">
+                            <h5 class="section-title mb-3 text-center" *ngIf="mode === 'edit'"
+                                style="font-size: 13.5px; font-weight: 700; color: #333;">LIVE PRINT PREVIEW</h5>
+
+                            <!-- Single-Source-of-Truth Thermal Designer Live Preview (1:1 Exact Match with Print Studio & Hardware Output) -->
+                            <div class="bill-preview-host" *ngIf="!loading && !isInvoice && (mode === 'preview' || mode === 'print')"
+                                style="display: flex; justify-content: center; width: 100%; transform-origin: top center; zoom: 0.625; margin: 0 auto;"
+                                [innerHTML]="safeThermalReceiptHtml">
+                            </div>
+
+                            <div class="receipt-paper-sim" [class.invoice-a4-sim]="isInvoice"
+                                [class.receipt-paper-sim]="!isInvoice"
+                                *ngIf="loading || isInvoice || mode === 'edit'">
+
+                                <!-- Loader State -->
+                                <div class="preview-loader-overlay d-flex flex-column align-items-center justify-content-center"
+                                    *ngIf="loading">
+                                    <div class="spinner-border text-primary mb-2" role="status"></div>
+                                    <span class="text-secondary small font-weight-500">Loading Configuration...</span>
+                                </div>
+
+                                <!-- Receipt Content -->
+                                <div class="receipt-content-flow" *ngIf="!loading && (isInvoice || mode === 'edit')">
+
+                                    <!-- Logo -->
+                                    <div class="brand-logo-section my-2 d-flex"
+                                        [style.justify-content]="receiptModel.Logo_Align === 'L' ? 'flex-start' : (receiptModel.Logo_Align === 'R' ? 'flex-end' : 'center')"
+                                        *ngIf="receiptModel.Print_Logo == 1 && (receiptModel.Logo_Image || mode === 'edit')">
+                                        <div class="preview-logo-placeholder d-inline-flex align-items-center justify-content-center"
+                                            style="border: none !important;">
+                                            <img *ngIf="receiptModel.Logo_Image" [src]="receiptModel.Logo_Image"
+                                                style="max-height: 80px; max-width: 240px; object-fit: contain;" />
+                                            <svg *ngIf="!receiptModel.Logo_Image && mode === 'edit'" viewBox="0 0 300 60"
+                                                style="width: 100%; max-width: 250px; display: inline-block;">
+                                                <path d="M10 15 L25 5 L35 15 L20 25 Z" fill="#6b0c3e" />
+                                                <path d="M22 23 L37 13 L47 23 L32 33 Z" fill="#b02a63" />
+                                                <text x="60" y="28" font-family="'Poppins', sans-serif"
+                                                    font-weight="800" font-size="20" fill="#6b0c3e">BROS ONE TECH</text>
+                                                <text x="60" y="44" font-family="'Inter', sans-serif" font-weight="500"
+                                                    font-size="11" fill="#777" letter-spacing="0.05em">Excellence in
+                                                    Technologies</text>
+                                            </svg>
+                                        </div>
+                                    </div>
+
+                                    <!-- Custom Header Text -->
+                                    <div class="receipt-custom-header text-center font-monospace small my-1 font-weight-600 text-uppercase"
+                                        *ngIf="receiptModel.Print_Header_Text ">
+                                        {{ receiptModel.Print_Header_Text }}
+                                    </div>
+
+                                    <!-- Brand Name -->
+                                    <h4 class="receipt-brand-name text-center font-weight-700 my-0 text-dark"
+                                        *ngIf="receiptModel.Print_Company_Name == 1"
+                                        style="font-size: 42px; line-height: 1.1; margin: 2px 0 !important;">
+                                        {{ profileData.Restaurant_Name }}
+                                    </h4>
+
+                                    <!-- Branch Info Details -->
+                                    <div class="receipt-brand-meta text-center small text-secondary font-monospace"
+                                        *ngIf="receiptModel.Print_Address_Line1 == 1 || receiptModel.Print_Address_Line2 == 1 || receiptModel.Print_City == 1 || receiptModel.Print_Phone == 1 || receiptModel.Print_Email == 1 || receiptModel.Print_Tax_Detail == 1 || receiptModel.Print_FSS_Detail == 1"
+                                        style="font-size: 24px; line-height: 1.25; margin-top: 4px;">
+                                        <p class="mb-0" *ngIf="receiptModel.Print_Address_Line1 == 1 && profileData.Address_Line1">
+                                            {{ profileData.Address_Line1 }}
+                                        </p>
+                                        <p class="mb-0" *ngIf="receiptModel.Print_Address_Line2 == 1 && profileData.Address_Line2">
+                                            {{ profileData.Address_Line2 }}
+                                        </p>
+                                        <p class="mb-0" *ngIf="receiptModel.Print_City == 1 && profileData.City && !isCityAlreadyShown()">
+                                            {{ profileData.City }}
+                                        </p>
+                                        <!-- FSSAI field disabled in prints per client requirement
+                                        <p class="mb-0" *ngIf="receiptModel.Print_FSS_Detail == 1 && profileData.FSSAI_Number">
+                                            FSS Number: {{ profileData.FSSAI_Number }}
+                                        </p>
+                                        -->
+                                        <p class="mb-0" *ngIf="receiptModel.Print_Phone == 1 && (profileData.Phone || profileData.Mobile)">
+                                            Phone: {{ profileData.Phone }}<span *ngIf="profileData.Mobile"> / {{ profileData.Mobile }}</span>
+                                        </p>
+                                        <p class="mb-0" *ngIf="receiptModel.Print_Tax_Detail == 1 && profileData.GSTIN">
+                                            GSTIN: {{ profileData.GSTIN }}
+                                        </p>
+                                        <p class="mb-0" *ngIf="receiptModel.Print_Email == 1 && profileData.Email">
+                                            Email: {{ profileData.Email }}
+                                        </p>
+                                    </div>
+
+                                    <hr class="mx-0 mt-2 p-0 mb-2" style="border: 2px dashed #000;" />
+
+                                    <!-- Customer Info -->
+                                    <div class="receipt-customer-section font-monospace small text-secondary"
+                                        *ngIf="receiptModel.Print_Customer_Detail == 1"
+                                        style="font-size: 24px; line-height: 1.1;">
+                                        <p class="mb-1">Customer: {{ customerName }}</p>
+                                    </div>
+
+                                    <hr class="mx-0 mt-2 p-0 mb-2" *ngIf="receiptModel.Print_Customer_Detail == 1"
+                                        style="border: 2px dashed #000;" />
+
+                                    <!-- Order Info Table -->
+                                    <table class="receipt-order-info-table font-monospace small w-100"
+                                        style="font-size: 24px; width: 100%;">
+                                        <tbody>
+                                            <tr *ngIf="receiptModel.Print_KOT_Number == 1">
+                                                <td colspan="2"
+                                                    style="text-align: center !important; font-weight: normal !important;">
+                                                    KOT No: {{ kotNo }}</td>
+                                            </tr>
+                                            <tr
+                                                *ngIf="receiptModel.Print_DateWithTime == 1 || receiptModel.Print_Sale_Order_Type == 1">
+                                                <td style="text-align: left !important; width: 50%; font-size: 24px;">
+                                                    <span *ngIf="receiptModel.Print_DateWithTime == 1">Date: {{
+                                                        printDate }}</span>
+                                                </td>
+                                                <!-- <td style="text-align: right !important; width: 50%; font-size: 24px;">
+                                                    <span *ngIf="receiptModel.Print_Sale_Order_Type == 1">
+                                                        <ng-container
+                                                            *ngIf="orderType && orderType.toUpperCase().includes('DINE'); else otherType">
+                                                            {{ orderType }}: {{ tableName }}
+                                                        </ng-container>
+                                                        <ng-template #otherType>
+                                                            Type: {{ orderType }}
+                                                        </ng-template>
+                                                    </span>
+                                                </td> -->
+                                            </tr>
+                                            <tr *ngIf="receiptModel.Print_Cashier_Detail == 1 || true">
+                                                <td style="text-align: left !important; width: 50%; font-size: 24px; white-space: nowrap;">
+                                                    <span *ngIf="receiptModel.Print_Cashier_Detail == 1">Cashier: {{ cashierName }}</span>
+                                                </td>
+                                                <td style="text-align: right !important; width: 50%; font-size: 24px;">
+                                                    <span>Bill No: {{ receiptModel.Print_Short_BillNo == 1 ? orderNo :
+                                                        printModel?.orderNo || orderNo }}</span>
+                                                </td>
+                                            </tr>
+                                            <tr *ngIf="receiptModel.Print_Token_Number == 1">
+                                                <td colspan="2"
+                                                    style="text-align: left !important; width: 100%; font-size: 30px; font-weight: bold !important;">
+                                                    <span>Token No: {{ tokenNumber }}</span>
+                                                </td>
+                                            </tr>
+                                            <tr
+                                                *ngIf="(receiptModel.Print_Table_Detail == 1 && !orderType.toUpperCase().includes('DINE') && tableName) || receiptModel.Print_Till_Detail == 1">
+                                                <td style="text-align: left !important; width: 50%;">
+                                                    <span
+                                                        *ngIf="receiptModel.Print_Table_Detail == 1 && !orderType.toUpperCase().includes('DINE') && tableName">Table:
+                                                        {{ tableName }}</span>
+                                                </td>
+                                                <td style="text-align: right !important; width: 50%;">
+                                                    <span *ngIf="receiptModel.Print_Till_Detail == 1">Counter: {{ displayCounterName }}</span>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+
+                                    <hr class="mx-0 mt-2 p-0 mb-2" style="border: 2px dashed #000;" />
+                                    <!-- ============ ITEMS TABLE — FIXED (gap bug removed, top-aligned, even spacing, bigger font) ============ -->
+                                    <table class="receipt-items-table font-monospace small w-100"
+                                        style="font-size: 23px; border-collapse: collapse;">
+                                        <thead>
+                                            <tr>
+                                                <th class="item_border text-start"
+                                                    [style.width]="receiptModel.Print_Tax_Column == 1 ? '40%' : '50%'"
+                                                    style="padding: 6px 4px 6px 0 !important; border: none !important;">
+                                                    Items</th>
+                                                <th class="item_border text-end"
+                                                    style="width: 70px; padding: 6px 15px 6px 4px !important; border: none !important;">
+                                                    Price</th>
+                                                <th class="item_border text-center"
+                                                    style="width: 40px; padding: 6px 4px 6px 4px !important; border: none !important;">
+                                                    Qty</th>
+                                                <th class="item_border text-end"
+                                                    style="width: 50px; padding: 6px 4px 6px 4px !important; border: none !important;"
+                                                    *ngIf="receiptModel.Print_Tax_Column == 1">Tax</th>
+                                                <th class="item_border text-end"
+                                                    style="width: 80px; padding: 6px 0 6px 4px !important; border: none !important;">
+                                                    Total</th>
+                                            </tr>
+                                            <!-- Dedicated separator row — guaranteed dashed underline below header -->
+                                            <tr>
+                                                <td colspan="5"
+                                                    style="padding: 4px 0 0 0 !important; border-top: 3px dashed #000000 !important; line-height: 0 !important; height: 4px !important;">
+                                                </td>
+                                            </tr>
+                                        </thead>
+
+
+                                        <!-- WIDE PRODUCT NAME MODE -->
+                                        <tbody *ngIf="receiptModel.Print_Wide_Product_Name == 1">
+                                            <ng-container *ngFor="let item of cartItems">
+
+                                                <tr
+                                                    *ngIf="receiptModel.Print_Product_Code == 1 || receiptModel.Print_SKU_Code == 1 || receiptModel.Print_HSN_SAC_Code == 1">
+                                                    <td colspan="5" class="text-start"
+                                                        style="text-align: left !important; padding: 6px 0 0 0 !important; vertical-align: top !important;">
+                                                        <p class="text-left mb-0">
+                                                            <span *ngIf="receiptModel.Print_Product_Code == 1"><span
+                                                                    style="margin-right: 8px;">{{ item.Product_Code
+                                                                    }}</span></span>
+                                                            <span
+                                                                *ngIf="receiptModel.Print_SKU_Code == 1"><span>SKU</span><span
+                                                                    style="margin: 0 2px;">:</span><span
+                                                                    style="margin-right: 8px;">{{ item.SKU_Code
+                                                                    }}</span></span>
+                                                            <span
+                                                                *ngIf="receiptModel.Print_HSN_SAC_Code == 1"><span>HSN</span><span
+                                                                    style="margin: 0 2px;">:</span><span
+                                                                    style="margin-right: 8px;">{{ item.HSN_Code
+                                                                    }}</span></span>
+                                                        </p>
+                                                    </td>
+                                                </tr>
+
+                                                <tr>
+                                                    <td colspan="5" class="text-start"
+                                                        style="text-align: left !important; padding: 6px 0 0 0 !important; vertical-align: top !important;">
+                                                        <p class="text-left mb-0 font-weight-700"
+                                                            style="text-align: left !important; font-size: 22px;">
+                                                            {{ item.Product_Name }}
+                                                            <span
+                                                                style="font-size: 12px; font-weight: normal; color: #888; margin-left: 5px;"
+                                                                *ngIf="item.Sub_KOT_No && item.Sub_KOT_No > 1">(Sub-KOT:
+                                                                {{ item.Sub_KOT_No }})</span>
+                                                        </p>
+                                                        <div *ngIf="item.Variant_Name"
+                                                            style="text-align: left !important;"><span
+                                                                style="margin-right: 4px;">[</span><span>{{
+                                                                item.Variant_Name }}</span><span
+                                                                style="margin-left: 4px;">]</span></div>
+
+                                                        <div class="small text-muted"
+                                                            *ngIf="receiptModel.Print_Addon_Detail == 1"
+                                                            style="font-size: 12px; text-align: left !important; padding-left: 10px;">
+                                                            + Extra Cheese (₹ 30.00)<br>
+                                                            + Extra Jalapenos (₹ 15.00)
+                                                        </div>
+
+                                                        <div class="small text-danger"
+                                                            *ngIf="receiptModel.Print_Line_Item_Discount == 1"
+                                                            style="font-size: 12px; text-align: left !important;">
+                                                            Discount: (-) ₹ {{ (item.discountAmount || 0) |
+                                                            number:'1.2-2' }}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+
+                                                <tr>
+                                                    <td class="text-start"
+                                                        style="text-align: left !important; padding: 0 0 12px 0 !important; vertical-align: top !important;">
+                                                    </td>
+                                                    <td class="text-end"
+                                                        style="text-align: right !important; padding: 0 15px 12px 4px !important; vertical-align: top !important;">
+                                                        <span>{{ item.Selling_Price | number:'1.2-2' }}</span>
+                                                    </td>
+                                                    <td class="text-center"
+                                                        style="text-align: center !important; padding: 0 4px 12px 4px !important; vertical-align: top !important;">
+                                                        {{ item.qty }}</td>
+                                                    <td class="text-end"
+                                                        style="text-align: right !important; padding: 0 4px 12px 4px !important; vertical-align: top !important;"
+                                                        *ngIf="receiptModel.Print_Tax_Column == 1">
+                                                        {{ item.Gst_Name }}%
+                                                    </td>
+                                                    <td class="text-end"
+                                                        style="text-align: right !important; padding: 0 0 12px 4px !important; vertical-align: top !important;">
+                                                        {{ item.totalAmount | number:'1.2-2' }}</td>
+                                                </tr>
+                                            </ng-container>
+                                        </tbody>
+
+                                        <!-- NORMAL MODE (matches your receipt photos) -->
+                                        <tbody *ngIf="receiptModel.Print_Wide_Product_Name != 1">
+                                            <ng-container *ngFor="let item of cartItems">
+
+                                                <tr
+                                                    *ngIf="receiptModel.Print_Product_Code == 1 || receiptModel.Print_SKU_Code == 1 || receiptModel.Print_HSN_SAC_Code == 1">
+                                                    <td colspan="5" class="text-start"
+                                                        style="text-align: left !important; padding: 6px 0 0 0 !important; vertical-align: top !important;">
+                                                        <p class="text-left mb-0">
+                                                            <span *ngIf="receiptModel.Print_Product_Code == 1"><span
+                                                                    style="margin-right: 8px;">{{ item.Product_Code
+                                                                    }}</span></span>
+                                                            <span
+                                                                *ngIf="receiptModel.Print_SKU_Code == 1"><span>SKU</span><span
+                                                                    style="margin: 0 2px;">:</span><span
+                                                                    style="margin-right: 8px;">{{ item.SKU_Code
+                                                                    }}</span></span>
+                                                            <span
+                                                                *ngIf="receiptModel.Print_HSN_SAC_Code == 1"><span>HSN</span><span
+                                                                    style="margin: 0 2px;">:</span><span
+                                                                    style="margin-right: 8px;">{{ item.HSN_Code
+                                                                    }}</span></span>
+                                                        </p>
+                                                    </td>
+                                                </tr>
+
+                                                <tr>
+                                                    <td class="text-start"
+                                                        style="text-align: left !important; padding: 10px 4px 10px 0 !important; vertical-align: top !important;">
+                                                        <span class="font-weight-700">{{ item.Product_Name }}</span>
+                                                        <span
+                                                            style="font-size: 12px; font-weight: normal; color: #888; margin-left: 5px;"
+                                                            *ngIf="item.Sub_KOT_No && item.Sub_KOT_No > 1">(Sub-KOT: {{
+                                                            item.Sub_KOT_No }})</span>
+                                                        <div class="small text-muted" *ngIf="item.Variant_Name"
+                                                            style="text-align: left !important;">[{{ item.Variant_Name
+                                                            }}]</div>
+
+                                                        <div class="small text-muted"
+                                                            *ngIf="receiptModel.Print_Addon_Detail == 1"
+                                                            style="font-size: 12px; text-align: left !important; padding-left: 10px;">
+                                                            + Extra Cheese (₹ 30.00)<br>
+                                                            + Extra Jalapenos (₹ 15.00)
+                                                        </div>
+
+                                                        <div class="small text-danger"
+                                                            *ngIf="receiptModel.Print_Line_Item_Discount == 1"
+                                                            style="font-size: 12px; text-align: left !important;">
+                                                            Discount: (-) ₹ {{ (item.discountAmount || 0) |
+                                                            number:'1.2-2' }}
+                                                        </div>
+                                                    </td>
+                                                    <td class="text-end"
+                                                        style="text-align: right !important; padding: 10px 15px 10px 4px !important; vertical-align: top !important;">
+                                                        <span>{{ item.Selling_Price | number:'1.2-2' }}</span>
+                                                    </td>
+                                                    <td class="text-center"
+                                                        style="text-align: center !important; padding: 10px 4px !important; vertical-align: top !important;">
+                                                        {{ item.qty }}</td>
+                                                    <td class="text-end"
+                                                        style="text-align: right !important; padding: 10px 4px !important; vertical-align: top !important;"
+                                                        *ngIf="receiptModel.Print_Tax_Column == 1">
+                                                        {{ item.Gst_Name }}%
+                                                    </td>
+                                                    <td class="text-end"
+                                                        style="text-align: right !important; padding: 10px 0 10px 4px !important; vertical-align: top !important;">
+                                                        {{ item.totalAmount | number:'1.2-2' }}</td>
+                                                </tr>
+
+                                            </ng-container>
+                                        </tbody>
+                                    </table>
+
+                                    <hr class="mx-0 mt-2 p-0 mb-2" style="border: 2px dashed #000;" />
+
+                                    <!-- Summary Totals -->
+                                    <table
+                                        style="width: 100%; font-size: 38px; font-family: 'Roboto Mono', 'Courier New', 'Consolas', 'Nirmala UI', monospace; font-weight: bold;">
+                                        <tbody>
+                                            <tr style="font-size: 32px; font-weight: normal !important;">
+                                                <td
+                                                    style="text-align: left !important; font-weight: normal !important;">
+                                                    Subtotal</td>
+                                                <td
+                                                    style="text-align: right !important; padding-right: 0 !important; white-space: nowrap !important; font-weight: normal !important;">
+                                                    &#x20B9; {{ subTotalAmount | number:'1.2-2' }}</td>
+                                            </tr>
+                                            <tr *ngIf="printModel?.discountAmount > 0">
+                                                <td
+                                                    style="text-align: left !important; font-weight: normal !important;">
+                                                    Discount</td>
+                                                <td
+                                                    style="text-align: right !important; padding-right: 0 !important; white-space: nowrap !important; color: #c00000; font-weight: normal !important;">
+                                                    (-) &#x20B9; {{ printModel?.discountAmount | number:'1.2-2' }}</td>
+                                            </tr>
+                                            <tr class="grand-total-preview">
+                                                <td
+                                                    style="text-align: left !important; font-weight: bold !important; font-size: 38px !important; border-top: 3px double #000000 !important; border-bottom: 3px double #000000 !important; padding: 6px 0 !important;">
+                                                    Grand Total</td>
+                                                <td
+                                                    style="text-align: right !important; font-weight: bold !important; font-size: 38px !important; padding-right: 0 !important; border-top: 3px double #000000 !important; border-bottom: 3px double #000000 !important; padding: 6px 0 !important; white-space: nowrap !important;">
+                                                    &#x20B9; {{ grandTotalAmount | number:'1.2-2' }}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+
+                                    <!-- Payment Summary -->
+                                    <div *ngIf="receiptModel.Print_Payment_Summary == 1" style="font-size: 15px;">
+                                        <div class="text-center font-weight-700 mb-1">Payment Summary</div>
+                                        <table style="width: 100%;">
+                                            <thead>
+                                                <tr class="border-bottom">
+                                                    <th class="text-start"
+                                                        style="text-align: left !important; padding-left: 0 !important;">
+                                                        Mode</th>
+                                                    <th class="text-end"
+                                                        style="text-align: right !important; padding-right: 0 !important;">
+                                                        Paid</th>
+                                                    <th class="text-end"
+                                                        style="text-align: right !important; padding-right: 0 !important;">
+                                                        Balance</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td class="text-start"
+                                                        style="text-align: left !important; padding-left: 0 !important;">
+                                                        {{ paymentMode }}</td>
+                                                    <td class="text-end"
+                                                        style="text-align: right !important; padding-right: 0 !important;">
+                                                        {{ paidAmount ? '₹' + (paidAmount | number:'1.2-2') : '' }}</td>
+                                                    <td class="text-end"
+                                                        style="text-align: right !important; padding-right: 0 !important;">
+                                                        {{ balanceAmount ? '₹' + (balanceAmount | number:'1.2-2') : ''
+                                                        }}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+
+                                    </div>
+
+                                    <!-- Tax Summary -->
+                                    <div *ngIf="receiptModel.Print_Tax_Summary == 1" style="font-size: 15px;">
+                                        <div class="text-center font-weight-700 mb-1">Tax Summary</div>
+                                        <table style="width: 100%;">
+                                            <thead>
+                                                <tr class="border-bottom">
+                                                    <th class="text-start">Tax Name</th>
+                                                    <th class="text-end">Tax%</th>
+                                                    <th class="text-end">Taxable</th>
+                                                    <th class="text-end">Tax Amt</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <ng-container *ngIf="gstSlabs.length > 0; else noTaxSlabs">
+                                                    <tr *ngFor="let slab of gstSlabs">
+                                                        <td class="text-start">{{ slab.name }}</td>
+                                                        <td class="text-end">{{ slab.rate | number:'1.2-2' }}</td>
+                                                        <td class="text-end">{{ slab.taxable | number:'1.2-2' }}</td>
+                                                        <td class="text-end">{{ slab.tax | number:'1.2-2' }}</td>
+                                                    </tr>
+                                                </ng-container>
+                                                <ng-template #noTaxSlabs>
+                                                    <tr>
+                                                        <td class="text-start"></td>
+                                                        <td class="text-end"></td>
+                                                        <td class="text-end"></td>
+                                                        <td class="text-end"></td>
+                                                    </tr>
+                                                </ng-template>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <!-- Miscellaneous Info -->
+                                    <div class="receipt-misc-info font-monospace small text-secondary lh-1-3"
+                                        style="font-size: 15px;">
+                                        <!-- Total Items & Qty Table (replaces flexbox for print rendering compatibility) -->
+                                        <table
+                                            style="width: 100%; border-collapse: collapse; margin: 8px 0; border-bottom: 2px solid #000000;"
+                                            *ngIf="receiptModel.Print_Total_ItemsQty == 1">
+                                            <tr>
+                                                <td
+                                                    style="text-align: left !important; padding: 6px 0 !important; font-size: 22px !important; font-weight: normal !important;">
+                                                    Total Items: {{ cartItems.length }}</td>
+                                                <td
+                                                    style="text-align: right !important; padding: 6px 0 !important; font-size: 22px !important; font-weight: normal !important;">
+                                                    Total Qty: {{ totalQtySum }}</td>
+                                            </tr>
+                                        </table>
+                                        <p class="mb-1 text-success font-weight-600"
+                                            *ngIf="receiptModel.Print_Total_Savings == 1">
+                                            Savings on purchase: {{ savingsAmount ? '₹' + (savingsAmount |
+                                            number:'1.2-2') : '' }}
+                                        </p>
+                                        <p class="mb-1" *ngIf="receiptModel.Print_Customer_Loyalty == 1">
+                                            Total loyalty points: {{ printModel?.loyaltyPoints }}
+                                        </p>
+                                        <p class="mb-1 text-danger"
+                                            *ngIf="receiptModel.Print_Customer_Outstanding == 1">
+                                            Outstanding Amount: {{ printModel?.outstandingAmount ? '₹' +
+                                            (printModel.outstandingAmount | number:'1.2-2') : '' }}
+                                        </p>
+                                        <div class="receipt-barcode-preview text-center py-2"
+                                            *ngIf="receiptModel.Print_Bar_Code == 1">
+                                            <div
+                                                class="preview-barcode-placeholder d-inline-flex flex-column align-items-center">
+                                                <div class="barcode-lines"></div>
+                                                <span class="small font-monospace text-secondary pt-1">{{ orderNo
+                                                    }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+
+
+                                    <!-- Footer details -->
+                                    <div class="receipt-footer-details font-monospace small text-secondary text-center lh-1-3"
+                                        style="font-size: 15px;">
+                                        <p class="mb-1" *ngIf="receiptModel.Print_Captain_Detail == 1">Served by: {{
+                                            waiterName }}</p>
+
+
+                                        <p class="mb-1 text-uppercase text-secondary"
+                                            *ngIf="receiptModel.Print_Terms_Conditions == 1">No Return. Subject to
+                                            Terms.</p>
+                                        <p class="mb-1" *ngIf="receiptModel.Print_OnTime == 1">Printed On: {{ printDate
+                                            }}</p>
+                                    </div>
+
+                                    <!-- Custom Footer Text -->
+                                    <div class="receipt-custom-footer text-center font-monospace small mt-2 text-uppercase font-weight-500 text-secondary"
+                                        *ngIf="receiptModel.Print_Footer_Text" style="font-size: 28px;">
+                                        {{ receiptModel.Print_Footer_Text }}
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </form>
+</section>

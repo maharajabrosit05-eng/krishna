@@ -1,0 +1,125 @@
+<div class="container-fluid px-4 py-3 dsp-config-page">
+  <div class="card shadow-sm border-0 rounded-3 dsp-card">
+
+    <!-- ── Page Header ──────────────────────────────────── -->
+    <div class="dsp-header d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 p-3 border-bottom">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn dsp-back-btn" routerLink="/settings" title="Back to Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <div>
+          <h4 class="mb-0 dsp-page-title">Display & Theme Settings</h4>
+        </div>
+      </div>
+      <button type="button" class="btn dsp-save-btn d-flex align-items-center justify-content-center gap-2"
+        [disabled]="saving" (click)="save()">
+        <svg *ngIf="!saving" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+          <polyline points="17 21 17 13 7 13 7 21" />
+          <polyline points="7 3 7 8 15 8" />
+        </svg>
+        <span class="spinner-border spinner-border-sm" *ngIf="saving"></span>
+        {{ saving ? 'Saving…' : 'Save Changes' }}
+      </button>
+    </div>
+
+    <!-- ── Loading ──────────────────────────────────────── -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-secondary mt-2 small">Loading configurations…</p>
+    </div>
+
+    <!-- ── Main Body ─────────────────────────────────────── -->
+    <div *ngIf="!loading" class="p-4 dsp-body">
+      <form>
+        <div class="row g-4">
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 1 — POS Preferences (Existing Settings)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="dsp-section-card">
+              <!-- Section Header -->
+              <div class="dsp-section-header d-flex align-items-center gap-2">
+                <div class="dsp-section-icon theme-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                    <line x1="8" y1="21" x2="16" y2="21" />
+                    <line x1="12" y1="17" x2="12" y2="21" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="dsp-section-title mb-0">POS Theme & Layout Preferences</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="dsp-section-body">
+                <div class="row g-3">
+
+                  <!-- Keyboard Shortcuts toggle -->
+                  <div class="col-md-12 col-12" *ngIf="authService.hasPermission('SETTING_ENABLE_KEYBOARD_SHORTCUTS')">
+                    <div class="dsp-toggle-row">
+                      <div>
+                        <span class="dsp-field-label">Enable Billing Keyboard Shortcuts</span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input dsp-toggle" type="checkbox"
+                          [(ngModel)]="display.Enable_Keyboard_Shortcuts" name="Enable_Keyboard_Shortcuts"
+                          id="enableShortcuts" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Amount Received Popup toggle -->
+                  <div class="col-md-12 col-12" *ngIf="authService.hasPermission('SETTING_ENABLE_AMOUNT_RECEIVED_POPUP')">
+                    <div class="dsp-toggle-row">
+                      <div>
+                        <span class="dsp-field-label">Enable Cash Given / Amount Received Popup</span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input dsp-toggle" type="checkbox"
+                          [(ngModel)]="display.Amount_Received_Popup" name="Amount_Received_Popup"
+                          id="amountReceivedPopupToggle" />
+                      </div>
+                    </div>
+                  </div>
+
+
+
+                  <!-- Cart Width -->
+                  <div class="col-md-6 col-12" *ngIf="authService.hasPermission('SETTING_SIDEBAR_CART_WIDTH')">
+                    <label class="dsp-field-label d-block mb-1" for="cartWidth">Sidebar Cart Width</label>
+                    <select class="form-select dsp-input" id="cartWidth"
+                      [(ngModel)]="display.Cart_Width" name="Cart_Width">
+                      <option value="COMPACT">Compact Layout (~320px)</option>
+                      <option value="STANDARD">Standard Layout (~380px)</option>
+                      <option value="WIDE">Wide Touch Screen Layout (~440px)</option>
+                    </select>
+                  </div>
+
+                  <!-- Receipt Print Mode -->
+                  <div class="col-md-6 col-12" *ngIf="authService.hasPermission('SETTING_CUSTOMER_RECEIPT_PRINT_MODE')">
+                    <label class="dsp-field-label d-block mb-1" for="receiptPrintMode">Customer Receipt Print Mode</label>
+                    <select class="form-select dsp-input" id="receiptPrintMode"
+                      [(ngModel)]="display.Print_Mode_Receipt" name="Print_Mode_Receipt">
+                      <option value="DIRECT">Direct Print (Instant checkout)</option>
+                      <option value="PREVIEW">Show Print Preview Modal first</option>
+                    </select>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /row -->
+      </form>
+    </div><!-- /body -->
+  </div><!-- /card -->
+</div>

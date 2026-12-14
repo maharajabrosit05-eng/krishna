@@ -1,0 +1,13 @@
+:host {
+  display: block;
+}
+
+.modal {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--accent-color, #2563eb);
+  box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
+}

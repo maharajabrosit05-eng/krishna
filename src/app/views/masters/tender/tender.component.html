@@ -1,0 +1,205 @@
+<div class="container-fluid px-4 py-3">
+  <div class="card shadow-sm border-0 rounded-3">
+    <!-- ===== PAGE HEADER SECTION ===== -->
+    <app-common-page-header title="Tender Master">
+      <div actions class="d-flex align-items-center gap-2">
+        <!-- Update Orders Button -->
+        <button 
+          class="btn btn-success d-flex align-items-center gap-2 text-white font-weight-500" 
+          (click)="updateAllDisplayOrders()" 
+          [disabled]="savingOrders"
+          style="font-size: 13px; padding: 6px 14px; border-radius: 4px;"
+          title="Save all changes made to Display Orders"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+          {{ savingOrders ? 'Updating...' : 'Update' }}
+        </button>
+
+        <!-- Add Tender Button -->
+        <button actions class="btn btn-primary d-flex align-items-center gap-2" (click)="openAddModal()" style="font-size: 13px; padding: 6px 14px; font-weight: 500;">
+          <span>+</span> Add Tender
+        </button>
+      </div>
+    </app-common-page-header>
+
+    <!-- ===== LIST/TABLE SECTION ===== -->
+    <div class="card-body p-0">
+      <app-data-table 
+        [data]="tenders" 
+        [columns]="columns" 
+        [loading]="loading"
+        [variantPilot]="true"
+        [showStatusFilter]="false"
+        [showDeleteAction]="false"
+        [customTemplates]="{ Display_Order: displayOrderTpl, Is_Active: statusToggleTpl }"
+        (edit)="openEditModal($event)" 
+      >
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- Inline Display Order Input Template for Data Table -->
+  <ng-template #displayOrderTpl let-row>
+    <div class="d-flex align-items-center justify-content-center w-100" (click)="$event.stopPropagation()">
+      <input 
+        type="number" 
+        class="form-control form-control-sm tbl-order-input font-mono-data text-center" 
+        [(ngModel)]="row.Display_Order" 
+        (focus)="onDisplayOrderFocus(row, $event)"
+        (change)="onDisplayOrderBlurOrEnter(row)"
+        (keydown.enter)="onDisplayOrderEnterKey(row, $event)"
+        min="1"
+        placeholder=""
+      />
+    </div>
+  </ng-template>
+
+  <!-- Inline Is_Active Toggle Switch Template for Data Table -->
+  <ng-template #statusToggleTpl let-row>
+    <div class="d-flex align-items-center justify-content-center w-100" (click)="$event.stopPropagation()">
+      <div class="form-check form-switch p-0 m-0 d-flex align-items-center justify-content-center">
+        <input 
+          class="form-check-input" 
+          type="checkbox" 
+          role="switch"
+          [checked]="row.Is_Active === 'A'" 
+          (change)="onRowStatusToggle(row, $event)"
+          style="cursor: pointer; width: 38px; height: 20px; float: none; margin: 0;"
+          [title]="row.Is_Active === 'A' ? 'Click to Deactivate' : 'Click to Activate'"
+        />
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- ===== ADD/EDIT MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showModal">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow-lg border-0">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-primary">{{ isEditMode ? 'Edit Tender' : 'Add New Tender' }}</h5>
+          <button type="button" class="btn-close" (click)="closeModal()"></button>
+        </div>
+
+        <form #tenderForm="ngForm" (ngSubmit)="saveTender(tenderForm)" appFormKeyboardUx>
+          <div class="modal-body p-4">
+
+            <!-- Tender Name Input -->
+            <div class="mb-3">
+              <label class="form-label font-weight-500 text-secondary" for="tenderName">
+                Tender Name <span class="text-danger">*</span>
+              </label>
+              <input 
+                type="text" 
+                id="tenderName" 
+                name="Tender_Name" 
+                class="form-control" 
+                placeholder="Enter Tender Name"
+                [(ngModel)]="currentTender.Tender_Name" 
+                required 
+                #nameField="ngModel" 
+              />
+              <div class="text-danger small mt-1" *ngIf="nameField.invalid && (nameField.dirty || nameField.touched)">
+                Tender Name is required.
+              </div>
+            </div>
+
+            <!-- Display Order Input -->
+            <div class="mb-3">
+              <label class="form-label font-weight-500 text-secondary" for="displayOrder">
+                Display Order
+              </label>
+              <input 
+                type="number" 
+                id="displayOrder" 
+                name="Display_Order" 
+                class="form-control" 
+                placeholder="Enter Display Order (e.g. 1, 2, 3)"
+                [(ngModel)]="currentTender.Display_Order" 
+                min="1" 
+              />
+            </div>
+
+            <!-- Settlement Account Type (Auto-creates & links Ledger automatically) -->
+            <div class="mb-3">
+              <label class="form-label font-weight-500 text-secondary" for="accountType">
+                Settlement Account Type
+              </label>
+              <select
+                id="accountType"
+                name="Account_Type"
+                class="form-select"
+                [(ngModel)]="currentTender.Account_Type"
+              >
+                <option value="RECEIVABLE">Platform / App Receivable (e.g. Swiggy, Zomato, Wallet)</option>
+                <option value="BANK">Bank / UPI Settlement</option>
+                <option value="CASH">Cash Drawer (Main Till)</option>
+                <option value="DUE">Customer Credit / Due (Khata)</option>
+              </select>
+              <div class="form-text text-secondary small">
+                Accounts ledger is linked automatically for Reports &amp; Accounting.
+              </div>
+            </div>
+
+            <!-- Status Switch as Labeled Row -->
+            <div class="d-flex align-items-center justify-content-between mb-3 py-2">
+              <span class="font-weight-500 text-secondary">Is Active</span>
+              <div class="form-check form-switch p-0 m-0">
+                <input 
+                  class="form-check-input" 
+                  type="checkbox" 
+                  id="isActive" 
+                  name="Is_Active"
+                  [checked]="currentTender.Is_Active === 'A'" 
+                  (change)="toggleActiveState($event)" 
+                  style="cursor: pointer; float: none; margin: 0;"
+                />
+              </div>
+            </div>
+
+          </div>
+
+          <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" [disabled]="saving" style="background-color: #2563eb !important; border-color: #2563eb !important; padding: 6px 14px !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 4px !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              {{ saving ? (isEditMode ? 'Updating...' : 'Saving...') : (isEditMode ? 'Update' : 'Save') }}
+            </button>
+            <button type="button" class="btn text-white d-flex align-items-center gap-2" (click)="closeModal()" style="background-color: #ef4444 !important; border-color: #ef4444 !important; padding: 6px 14px !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 4px !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              Close
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showModal"></div>
+
+  <!-- ===== DELETE CONFIRMATION MODAL SECTION ===== -->
+  <div class="modal fade show" style="display: block;" *ngIf="showDeleteModal">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header">
+          <h5 class="modal-title font-display text-danger">Delete Tender?</h5>
+          <button type="button" class="btn-close" (click)="closeDeleteModal()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="m-0 text-secondary">
+            Are you sure you want to delete Tender <strong>{{ tenderToDelete?.Tender_Name }}</strong>?
+          </p>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-outline-primary" (click)="closeDeleteModal()">Cancel</button>
+          <button type="button" class="btn btn-danger text-white" (click)="confirmDelete()" [disabled]="deleting">
+            {{ deleting ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showDeleteModal"></div>
+
+</div>

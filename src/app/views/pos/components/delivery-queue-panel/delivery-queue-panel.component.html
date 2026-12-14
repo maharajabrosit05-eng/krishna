@@ -1,0 +1,523 @@
+<div class="dlv-panel-shell" [class.dlv-compact]="compactMode" [class.dlv-embedded]="embeddedMode">
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- FULL 50% DRAWER MODE (Matching All Orders Drawer UI & Simplicity)    -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="!compactMode">
+    <!-- Teal Header matching Order List (hidden when embedded inside Order List) -->
+    <div class="dlv-ol-header" *ngIf="!embeddedMode">
+      <div class="dlv-ol-header__left">
+        <h3 class="dlv-ol-header__title">Delivery &amp; Waiting Orders</h3>
+        <span class="dlv-ol-header__sub">Waiting → Pre-Bill → Cash Settlement</span>
+      </div>
+      <div class="dlv-ol-header__actions">
+        <button type="button" class="dlv-ol-refresh-btn" (click)="loadOrders()" [disabled]="loading" title="Refresh Orders">
+          ↻ Refresh
+        </button>
+        <button type="button" class="dlv-ol-close-btn" (click)="closePanel.emit()" title="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Clean Stage Tabs + Search Bar -->
+    <div class="dlv-ol-toolbar">
+      <div class="dlv-ol-tabs">
+        <button type="button" class="dlv-ol-tab" [class.active]="selectedTab === 'ACTIVE'" (click)="selectedTab = 'ACTIVE'">
+          <span>Active</span> <span class="dlv-ol-tab__cnt">{{ activeCount }}</span>
+        </button>
+        <button type="button" class="dlv-ol-tab" [class.active]="selectedTab === 'WAITING'" (click)="selectedTab = 'WAITING'">
+          <span>Waiting</span> <span class="dlv-ol-tab__cnt">{{ waitingCount }}</span>
+        </button>
+        <!-- Bakery Mode: Kitchen (KOT) stage commented out
+        <button type="button" class="dlv-ol-tab" [class.active]="selectedTab === 'KOT'" (click)="selectedTab = 'KOT'">
+          <span>Kitchen</span> <span class="dlv-ol-tab__cnt">{{ kotCount }}</span>
+        </button>
+        -->
+        <button type="button" class="dlv-ol-tab" [class.active]="selectedTab === 'DISPATCHED'" (click)="selectedTab = 'DISPATCHED'">
+          <span>Dispatched</span> <span class="dlv-ol-tab__cnt">{{ dispatchedCount }}</span>
+        </button>
+        <button type="button" class="dlv-ol-tab" [class.active]="selectedTab === 'BILLED'" (click)="selectedTab = 'BILLED'">
+          <span>Billed</span> <span class="dlv-ol-tab__cnt">{{ billedCount }}</span>
+        </button>
+        <button *ngIf="embeddedMode" type="button" class="dlv-ol-embed-refresh" (click)="loadOrders()" [disabled]="loading" title="Refresh Delivery Orders">
+          ↻
+        </button>
+      </div>
+
+      <div class="dlv-ol-search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          type="text"
+          class="dlv-ol-search__input"
+          placeholder="Search customer, phone, order no, KOT or driver..."
+          [(ngModel)]="searchQuery"
+        />
+        <button *ngIf="searchQuery" type="button" class="dlv-search-clear" (click)="searchQuery = ''">✕</button>
+      </div>
+    </div>
+
+    <!-- Pre-Bill Dispatch Driver Overlay -->
+    <div class="dlv-dispatch-overlay" *ngIf="dispatchTargetOrder">
+      <div class="dlv-dispatch-card">
+        <div class="dlv-dispatch-header">
+          <span>🛵 Pre-Bill &amp; Dispatch — <strong>{{ dispatchTargetOrder.Delivery_No }}</strong></span>
+          <button type="button" class="dlv-close-btn" (click)="closeDispatchBox()">✕</button>
+        </div>
+        <div class="dlv-dispatch-info">
+          <div><strong>{{ dispatchTargetOrder.Customer_Name }}</strong> · {{ dispatchTargetOrder.Mobile_No }}</div>
+          <div *ngIf="dispatchTargetOrder.Delivery_Address" class="text-truncate">{{ dispatchTargetOrder.Delivery_Address }}</div>
+          <div class="dlv-unbilled-note">Note: Pre-Bill prints for driver collection — Bill stays UNPAID in database until cash is settled!</div>
+        </div>
+        <div class="row g-2 mt-1">
+          <div class="col-sm-6 col-12">
+            <label class="dlv-field-label">Delivery Boy Name (Optional)</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="dispatchDriverName" placeholder="e.g. Ravi" />
+          </div>
+          <div class="col-sm-6 col-12">
+            <label class="dlv-field-label">Driver Phone (Optional)</label>
+            <input type="tel" maxlength="10" class="form-control form-control-sm" [(ngModel)]="dispatchDriverPhone" placeholder="e.g. 9876543210" />
+          </div>
+        </div>
+        <div class="dlv-dispatch-actions">
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeDispatchBox()">Cancel</button>
+          <button type="button" class="btn btn-sm btn-primary fw-semibold" [disabled]="processingId !== null" (click)="confirmDispatchPreBill()">
+            🖨️ Print Pre-Bill &amp; Dispatch
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders List (Matching All Orders Card + Table UI) -->
+    <div class="dlv-ol-list">
+      <div *ngIf="loading" class="dlv-empty-state">
+        <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+        <div>Loading delivery orders...</div>
+      </div>
+
+      <div *ngIf="!loading && filteredOrders.length === 0" class="dlv-empty-state">
+        <div class="dlv-empty-icon">🛵</div>
+        <div class="fw-semibold">No orders in this stage</div>
+        <div class="small text-secondary">Select "Delivery" order type in billing to place a waiting order.</div>
+      </div>
+
+      <div
+        *ngFor="let o of filteredOrders"
+        class="dlv-ol-card"
+        [class.is-expanded]="expandedId === o.Delivery_Id"
+      >
+        <div class="dlv-ol-card__main">
+          <!-- Row 1: Ref No, Mode, KOT/Bill Ref & Time -->
+          <div class="dlv-ol-card__header-row">
+            <div class="dlv-ol-card__ref-row">
+              <span class="dlv-ol-card__ref">{{ o.Delivery_No }}</span>
+              <span class="dlv-ol-mode-pill">{{ o.Fulfillment_Mode === 'PICKUP' ? 'Pickup' : 'Delivery' }}</span>
+              <span *ngIf="o.KOT_No" class="dlv-ol-ref-pill">{{ o.KOT_No }}</span>
+              <span *ngIf="o.Bill_No" class="dlv-ol-ref-pill dlv-ol-ref-pill--bill">{{ o.Bill_No }}</span>
+            </div>
+            <div class="dlv-ol-card__time">{{ formatTime(o.Created_On) }}</div>
+          </div>
+
+          <!-- Row 2: Stage Badge, Customer Info, Qty & Prominent Amount -->
+          <div class="dlv-ol-card__meta-row">
+            <div class="dlv-ol-card__meta-left">
+              <span
+                class="dlv-ol-badge"
+                [class.st-waiting]="o.Order_Status === 'WAITING'"
+                [class.st-kot]="o.Order_Status === 'KOT'"
+                [class.st-dispatched]="o.Order_Status === 'DISPATCHED'"
+                [class.st-billed]="o.Order_Status === 'BILLED'"
+              >
+                {{ o.Order_Status === 'DISPATCHED' ? 'PRE-BILLED' : o.Order_Status }}
+              </span>
+              <span class="dlv-ol-cust-name">{{ o.Customer_Name }}</span>
+              <span class="dlv-ol-phone font-mono-data">{{ o.Mobile_No }}</span>
+              <span class="dlv-ol-qty-pill">Qty: {{ o.Total_Qty }}</span>
+              <span *ngIf="o.Delivery_Boy_Name" class="dlv-ol-driver-pill">🛵 {{ o.Delivery_Boy_Name }}</span>
+            </div>
+            <div class="dlv-ol-card__amount">₹{{ o.Net_Amount | number:'1.2-2' }}</div>
+          </div>
+
+          <!-- Address Line (if present) -->
+          <div *ngIf="o.Delivery_Address" class="dlv-ol-card__address" [title]="o.Delivery_Address">
+            📍 {{ o.Delivery_Address }}
+          </div>
+
+          <!-- Row 3: Action Grid matching All Orders (.ol-card__actions) -->
+          <div class="dlv-ol-card__actions">
+            <button type="button" class="dlv-ol-btn dlv-ol-btn--details" (click)="toggleExpand(o, $event)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+              <span>{{ expandedId === o.Delivery_Id ? 'Close Details' : 'View Details' }}</span>
+            </button>
+
+            <!-- WAITING Actions (Bakery Mode: Direct Pre-Bill / Settle without KOT) -->
+            <ng-container *ngIf="o.Order_Status === 'WAITING'">
+              <!--
+              <button
+                type="button"
+                class="dlv-ol-btn dlv-ol-btn--primary"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onConfirmSendToKot(o, $event)"
+              >
+                <span>🍳 Send to KOT</span>
+              </button>
+              -->
+              <button
+                type="button"
+                class="dlv-ol-btn dlv-ol-btn--purple"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onOpenDispatchPreBill(o, $event)"
+              >
+                <span>🖨️ Pre-Bill &amp; Dispatch</span>
+              </button>
+              <button
+                type="button"
+                class="dlv-ol-btn dlv-ol-btn--pay"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onSettleClick(o, $event)"
+              >
+                <span>✓ Settle &amp; Bill</span>
+              </button>
+              <button
+                type="button"
+                class="dlv-ol-btn dlv-ol-btn--danger"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onCancelWaiting(o, $event)"
+              >
+                <span>✕ Cancel</span>
+              </button>
+            </ng-container>
+
+            <!-- KOT Actions -->
+            <ng-container *ngIf="o.Order_Status === 'KOT'">
+              <button
+                type="button"
+                class="dlv-ol-btn dlv-ol-btn--purple"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onOpenDispatchPreBill(o, $event)"
+              >
+                <span>🖨️ Pre-Bill &amp; Dispatch</span>
+              </button>
+              <button
+                type="button"
+                class="dlv-ol-btn dlv-ol-btn--pay"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onSettleClick(o, $event)"
+              >
+                <span>✓ Settle &amp; Bill</span>
+              </button>
+            </ng-container>
+
+            <!-- DISPATCHED Actions -->
+            <ng-container *ngIf="o.Order_Status === 'DISPATCHED'">
+              <button
+                type="button"
+                class="dlv-ol-btn dlv-ol-btn--purple"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onReprintPreBill(o, $event)"
+              >
+                <span>🖨️ Reprint Pre-Bill</span>
+              </button>
+              <button
+                type="button"
+                class="dlv-ol-btn dlv-ol-btn--pay"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onSettleClick(o, $event)"
+              >
+                <span>✓ Cash Received → Settle</span>
+              </button>
+            </ng-container>
+
+            <!-- BILLED Actions -->
+            <ng-container *ngIf="o.Order_Status === 'BILLED' && (o.KOT_Id || o.Bill_Id)">
+              <button
+                type="button"
+                class="dlv-ol-btn dlv-ol-btn--purple"
+                (click)="onReceiptClick(o, $event)"
+                title="View / Print Receipt"
+              >
+                <span>🖨️ Receipt</span>
+              </button>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- Expanded Details Sub-Panel (Matching All Orders ITEM | QTY | RATE | TOTAL table) -->
+        <div class="dlv-ol-card__expanded" *ngIf="expandedId === o.Delivery_Id">
+          <div class="dlv-ol-subblock">
+            <div class="dlv-ol-subblock__hdr">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="dlv-ol-stage-chip">{{ o.Fulfillment_Mode === 'PICKUP' ? 'CALL PICKUP' : 'HOME DELIVERY' }}</span>
+                <span *ngIf="o.Remarks" class="dlv-ol-remarks-text">Note: {{ o.Remarks }}</span>
+              </div>
+              <div class="dlv-ol-subblock__totals">
+                <span>Subtotal: <strong class="font-mono-data">₹{{ o.Sub_Total | number:'1.2-2' }}</strong></span>
+                <span *ngIf="o.Delivery_Charge > 0">· Delivery: <strong class="font-mono-data">₹{{ o.Delivery_Charge | number:'1.2-2' }}</strong></span>
+                <span *ngIf="o.Tax_Amount > 0">· Tax: <strong class="font-mono-data">₹{{ o.Tax_Amount | number:'1.2-2' }}</strong></span>
+              </div>
+            </div>
+
+            <div *ngIf="loadingItemsId === o.Delivery_Id" class="p-3 text-center small text-secondary">
+              Loading order items...
+            </div>
+
+            <div class="table-responsive dlv-ol-table-wrap" *ngIf="loadingItemsId !== o.Delivery_Id">
+              <table class="table dlv-ol-details-table m-0">
+                <thead>
+                  <tr>
+                    <th>ITEM</th>
+                    <th class="text-center" style="width: 56px;">QTY</th>
+                    <th class="text-end" style="width: 78px;">RATE</th>
+                    <th class="text-end" style="width: 88px;">TOTAL</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let it of itemsByDeliveryId[o.Delivery_Id] || []">
+                    <td>
+                      <div class="dlv-ol-item-name">
+                        {{ it.Product_Name }}<span class="dlv-ol-item-var" *ngIf="it.Variant_Name"> ({{ it.Variant_Name }})</span>
+                      </div>
+                      <div *ngIf="it.Cooking_Notes" class="dlv-ol-item-note">Note: {{ it.Cooking_Notes }}</div>
+                    </td>
+                    <td class="text-center font-mono-data fw-bold">{{ it.Qty }}</td>
+                    <td class="text-end font-mono-data">₹{{ it.Rate | number:'1.2-2' }}</td>
+                    <td class="text-end font-mono-data fw-bold">₹{{ it.Amount | number:'1.2-2' }}</td>
+                  </tr>
+                  <tr *ngIf="(itemsByDeliveryId[o.Delivery_Id] || []).length === 0">
+                    <td colspan="4" class="text-center py-2 text-secondary small">No item details found.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- COMPACT CLASSIC VIEW CENTER CARD MODE (Untouched)                   -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="compactMode">
+    <div class="dlv-compact-header">
+      <div class="dlv-compact-title-wrap">
+        <span class="dlv-compact-live-dot" [class.has-active]="activeCount > 0" title="Live Delivery Queue"></span>
+        <span class="dlv-compact-title">Delivery &amp; Waiting Orders</span>
+        <span *ngIf="activeCount > 0" class="dlv-compact-active-pill">{{ activeCount }}</span>
+      </div>
+      <button
+        type="button"
+        class="dlv-compact-refresh-btn"
+        (click)="loadOrders()"
+        [disabled]="loading"
+        title="Refresh Delivery Orders">
+        ↻
+      </button>
+    </div>
+
+    <!-- Search + Tabs -->
+    <div class="dlv-filter-section">
+      <div class="dlv-search-wrap">
+        <span class="dlv-search-icon">🔍</span>
+        <input
+          type="text"
+          class="dlv-search-input"
+          placeholder="Search by customer, phone, order no, KOT or driver..."
+          [(ngModel)]="searchQuery"
+        />
+        <button *ngIf="searchQuery" type="button" class="dlv-search-clear" (click)="searchQuery = ''">✕</button>
+      </div>
+
+      <div class="dlv-tabs-row">
+        <button type="button" class="dlv-tab-pill" [class.active]="selectedTab === 'ACTIVE'" (click)="selectedTab = 'ACTIVE'">
+          Active <span class="dlv-tab-count">{{ activeCount }}</span>
+        </button>
+        <button type="button" class="dlv-tab-pill" [class.active]="selectedTab === 'WAITING'" (click)="selectedTab = 'WAITING'">
+          Waiting <span class="dlv-tab-count">{{ waitingCount }}</span>
+        </button>
+        <button type="button" class="dlv-tab-pill" [class.active]="selectedTab === 'KOT'" (click)="selectedTab = 'KOT'">
+          Kitchen <span class="dlv-tab-count">{{ kotCount }}</span>
+        </button>
+        <button type="button" class="dlv-tab-pill" [class.active]="selectedTab === 'DISPATCHED'" (click)="selectedTab = 'DISPATCHED'">
+          Dispatched <span class="dlv-tab-count">{{ dispatchedCount }}</span>
+        </button>
+        <button type="button" class="dlv-tab-pill" [class.active]="selectedTab === 'BILLED'" (click)="selectedTab = 'BILLED'">
+          Billed <span class="dlv-tab-count">{{ billedCount }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Inline Pre-Bill Dispatch Driver Modal Card -->
+    <div class="dlv-dispatch-overlay" *ngIf="dispatchTargetOrder">
+      <div class="dlv-dispatch-card">
+        <div class="dlv-dispatch-header">
+          <span>🛵 Pre-Bill &amp; Dispatch — <strong>{{ dispatchTargetOrder.Delivery_No }}</strong></span>
+          <button type="button" class="dlv-close-btn" (click)="closeDispatchBox()">✕</button>
+        </div>
+        <div class="dlv-dispatch-info">
+          <div><strong>{{ dispatchTargetOrder.Customer_Name }}</strong> · {{ dispatchTargetOrder.Mobile_No }}</div>
+          <div *ngIf="dispatchTargetOrder.Delivery_Address" class="text-truncate">{{ dispatchTargetOrder.Delivery_Address }}</div>
+          <div class="dlv-unbilled-note">Note: Pre-Bill prints for driver collection — Bill stays UNPAID in database until cash is settled!</div>
+        </div>
+        <div class="row g-2 mt-1">
+          <div class="col-sm-6 col-12">
+            <label class="dlv-field-label">Delivery Boy Name (Optional)</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="dispatchDriverName" placeholder="e.g. Ravi" />
+          </div>
+          <div class="col-sm-6 col-12">
+            <label class="dlv-field-label">Driver Phone (Optional)</label>
+            <input type="tel" maxlength="10" class="form-control form-control-sm" [(ngModel)]="dispatchDriverPhone" placeholder="e.g. 9876543210" />
+          </div>
+        </div>
+        <div class="dlv-dispatch-actions">
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeDispatchBox()">Cancel</button>
+          <button type="button" class="btn btn-sm btn-primary fw-semibold" [disabled]="processingId !== null" (click)="confirmDispatchPreBill()">
+            🖨️ Print Pre-Bill &amp; Dispatch
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders List -->
+    <div class="dlv-orders-scroll">
+      <div *ngIf="loading" class="dlv-empty-state">
+        <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+        <div>Loading delivery orders...</div>
+      </div>
+
+      <div *ngIf="!loading && filteredOrders.length === 0" class="dlv-empty-state">
+        <div class="dlv-empty-icon">🛵</div>
+        <div class="fw-semibold">No orders in this stage</div>
+        <div class="small text-secondary">Select "Delivery" order type in billing to place a waiting order.</div>
+      </div>
+
+      <div
+        *ngFor="let o of filteredOrders"
+        class="dlv-order-card"
+        [class.dlv-card-waiting]="o.Order_Status === 'WAITING'"
+        [class.dlv-card-kot]="o.Order_Status === 'KOT'"
+        [class.dlv-card-dispatched]="o.Order_Status === 'DISPATCHED'"
+        [class.dlv-card-billed]="o.Order_Status === 'BILLED'"
+        [class.is-expanded]="expandedId === o.Delivery_Id"
+        (click)="toggleExpand(o)"
+        [title]="o.Delivery_No + (o.Delivery_Address ? ' · ' + o.Delivery_Address : '')"
+      >
+        <!-- Single-Line Ultra-Compact Summary Row (fits 7+ orders visibly) -->
+        <div class="dlv-compact-row">
+          <span
+            class="dlv-status-badge"
+            [class.st-waiting]="o.Order_Status === 'WAITING'"
+            [class.st-kot]="o.Order_Status === 'KOT'"
+            [class.st-dispatched]="o.Order_Status === 'DISPATCHED'"
+            [class.st-billed]="o.Order_Status === 'BILLED'"
+          >
+            {{ o.Order_Status === 'DISPATCHED' ? 'PRE' : (o.Order_Status === 'WAITING' ? 'WAIT' : o.Order_Status) }}
+          </span>
+
+          <span class="dlv-compact-cust text-truncate">
+            <strong>{{ o.Customer_Name || 'Guest' }}</strong>
+            <span *ngIf="o.Mobile_No" class="dlv-compact-phone font-mono-data"> · {{ o.Mobile_No }}</span>
+          </span>
+
+          <span class="dlv-card-amount font-mono-data">₹{{ o.Net_Amount | number:'1.2-2' }}</span>
+
+          <div class="dlv-compact-btns" (click)="$event.stopPropagation()">
+            <ng-container *ngIf="o.Order_Status === 'WAITING'">
+              <button
+                type="button"
+                class="dlv-btn dlv-btn-kot"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onConfirmSendToKot(o, $event)"
+                title="Confirm & Send to KOT"
+              >
+                To KOT
+              </button>
+              <button
+                type="button"
+                class="dlv-btn dlv-btn-cancel"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onCancelWaiting(o, $event)"
+                title="Cancel Waiting Order"
+              >
+                ✕
+              </button>
+            </ng-container>
+
+            <ng-container *ngIf="o.Order_Status === 'KOT'">
+              <button
+                type="button"
+                class="dlv-btn dlv-btn-prebill"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onOpenDispatchPreBill(o, $event)"
+                title="Print Pre-Bill & Dispatch"
+              >
+                Pre-Bill
+              </button>
+              <button
+                type="button"
+                class="dlv-btn dlv-btn-settle"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onSettleClick(o, $event)"
+                title="Settle & Bill"
+              >
+                Settle
+              </button>
+            </ng-container>
+
+            <ng-container *ngIf="o.Order_Status === 'DISPATCHED'">
+              <button
+                type="button"
+                class="dlv-btn dlv-btn-reprint"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onReprintPreBill(o, $event)"
+                title="Reprint Pre-Bill"
+              >
+                🖨️
+              </button>
+              <button
+                type="button"
+                class="dlv-btn dlv-btn-settle"
+                [disabled]="processingId === o.Delivery_Id"
+                (click)="onSettleClick(o, $event)"
+                title="Cash Received → Settle Bill"
+              >
+                Settle
+              </button>
+            </ng-container>
+
+            <span *ngIf="o.Order_Status === 'BILLED'" class="dlv-compact-done-tag">
+              ✓ {{ o.Bill_No || 'Billed' }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Expand-on-Click Details Drawer (Address, Ref Nos, Driver, Items) -->
+        <div *ngIf="expandedId === o.Delivery_Id" class="dlv-items-preview" (click)="$event.stopPropagation()">
+          <div class="dlv-compact-exp-meta">
+            <span class="font-mono-data fw-bold">{{ o.Delivery_No }}</span>
+            <span>{{ o.Fulfillment_Mode === 'PICKUP' ? '· Pickup' : '· Delivery' }}</span>
+            <span *ngIf="o.KOT_No">· KOT: <code>{{ o.KOT_No }}</code></span>
+            <span *ngIf="o.Delivery_Boy_Name">· Driver: <strong>{{ o.Delivery_Boy_Name }}</strong></span>
+            <span class="ms-auto">{{ formatTime(o.Created_On) }}</span>
+          </div>
+          <div *ngIf="o.Delivery_Address" class="dlv-card-address">
+            📍 {{ o.Delivery_Address }}
+          </div>
+          <div *ngIf="loadingItemsId === o.Delivery_Id" class="small text-secondary py-1">Loading items...</div>
+          <div *ngFor="let it of itemsByDeliveryId[o.Delivery_Id] || []" class="dlv-item-line">
+            <span class="text-truncate">{{ it.Product_Name }} <small *ngIf="it.Variant_Name">({{ it.Variant_Name }})</small></span>
+            <span class="font-mono-data">{{ it.Qty }} × ₹{{ it.Rate | number:'1.2-2' }} = <strong>₹{{ it.Amount | number:'1.2-2' }}</strong></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>

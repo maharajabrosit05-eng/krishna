@@ -1,0 +1,125 @@
+<div *ngIf="isOpen" class="modal-backdrop-custom d-flex align-items-center justify-content-center">
+  <div class="modal-dialog-custom modal-sm shadow-lg rounded-3 overflow-hidden d-flex flex-column" style="max-width: 480px;">
+
+    <!-- Modal Header -->
+    <div class="modal-header-custom px-4 py-3 d-flex align-items-center justify-content-between border-bottom">
+      <div class="d-flex align-items-center gap-2.5">
+        <div class="modal-icon-badge d-flex align-items-center justify-content-center rounded-2">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </div>
+        <div>
+          <h6 class="m-0 font-weight-700 text-dark">Export Products</h6>
+          <small class="text-secondary font-size-12">Choose your preferred export format</small>
+        </div>
+      </div>
+
+      <button type="button" class="btn-close-custom" (click)="close()" title="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="modal-body-custom p-4 d-flex flex-column gap-3.5">
+
+      <!-- Format Selection Cards -->
+      <div>
+        <label class="form-label font-weight-600 font-size-12 text-secondary text-uppercase tracking-wider mb-2">
+          SELECT FORMAT
+        </label>
+        
+        <div class="row g-2">
+          <!-- Excel Card -->
+          <div class="col-6">
+            <div class="format-card p-3 rounded-2 border d-flex flex-column cursor-pointer"
+                 [class.active]="selectedFormat === 'EXCEL'"
+                 (click)="selectedFormat = 'EXCEL'">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="format-icon excel-icon d-flex align-items-center justify-content-center rounded-2">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="8" y1="13" x2="16" y2="13"/>
+                    <line x1="8" y1="17" x2="16" y2="17"/>
+                  </svg>
+                </div>
+                <div class="custom-radio-dot" [class.checked]="selectedFormat === 'EXCEL'"></div>
+              </div>
+              <strong class="font-size-13 text-dark">Excel Spreadsheet</strong>
+              <small class="text-secondary font-size-11 mt-0.5">.XLSX spreadsheet with all columns</small>
+            </div>
+          </div>
+
+          <!-- PDF Card -->
+          <div class="col-6">
+            <div class="format-card p-3 rounded-2 border d-flex flex-column cursor-pointer"
+                 [class.active]="selectedFormat === 'PDF'"
+                 (click)="selectedFormat = 'PDF'">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="format-icon pdf-icon d-flex align-items-center justify-content-center rounded-2">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <path d="M10 12h4"/>
+                    <path d="M10 16h4"/>
+                  </svg>
+                </div>
+                <div class="custom-radio-dot" [class.checked]="selectedFormat === 'PDF'"></div>
+              </div>
+              <strong class="font-size-13 text-dark">PDF Document</strong>
+              <small class="text-secondary font-size-11 mt-0.5">Printable catalog with header</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scope Selection -->
+      <div class="scope-selection-box p-3 rounded-2 border bg-light">
+        <label class="form-label font-weight-600 font-size-12 text-secondary text-uppercase tracking-wider mb-2">
+          EXPORT DATA RANGE
+        </label>
+
+        <div class="d-flex flex-column gap-2">
+          <label class="form-check d-flex align-items-center gap-2 m-0 cursor-pointer">
+            <input class="form-check-input m-0" type="radio" name="exportScope" value="FILTERED" [(ngModel)]="selectedScope">
+            <span class="font-size-12.5 text-dark font-weight-500">
+              Current Filtered List (<strong>{{ targetProducts.length | number }}</strong> products)
+            </span>
+          </label>
+
+          <label class="form-check d-flex align-items-center gap-2 m-0 cursor-pointer">
+            <input class="form-check-input m-0" type="radio" name="exportScope" value="ALL" [(ngModel)]="selectedScope">
+            <span class="font-size-12.5 text-dark font-weight-500">
+              All Products in Catalog (<strong>{{ allProducts.length | number }}</strong> products)
+            </span>
+          </label>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="modal-footer-custom px-4 py-2.5 bg-light border-top d-flex align-items-center justify-content-between">
+      <button type="button" class="btn btn-sm btn-secondary-custom action-btn" (click)="close()">
+        Cancel
+      </button>
+
+      <button type="button" class="btn btn-sm btn-primary action-btn px-3.5 shadow-sm d-flex align-items-center gap-1.5" [disabled]="isExporting || targetProducts.length === 0" (click)="confirmExport()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>Download {{ selectedFormat === 'EXCEL' ? 'Excel (.xlsx)' : 'PDF (.pdf)' }}</span>
+      </button>
+    </div>
+
+  </div>
+</div>
+

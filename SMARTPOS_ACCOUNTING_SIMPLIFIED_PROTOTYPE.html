@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPOS Simplified Accounting - Live Interactive Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --success: #10b981;
+      --success-light: #ecfdf5;
+      --warning: #f59e0b;
+      --warning-light: #fffbeb;
+      --danger: #ef4444;
+      --danger-light: #fef2f2;
+      --purple: #8b5cf6;
+      --purple-light: #f5f3ff;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .container { max-width: 1240px; margin: 0 auto; }
+
+    /* Top Banner */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: #dbeafe;
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* KPI Summary Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; width: 4px; height: 100%;
+    }
+
+    .kpi-cash::before { background: var(--success); }
+    .kpi-bank::before { background: var(--primary); }
+    .kpi-sales::before { background: var(--purple); }
+    .kpi-expense::before { background: var(--danger); }
+
+    .kpi-label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+    .kpi-value { font-size: 24px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+    .kpi-sub { font-size: 11.5px; color: var(--text-muted); }
+
+    /* Nav Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      background: #e2e8f0;
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 170px;
+      background: transparent;
+      border: none;
+      padding: 12px 18px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-radius: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.5); }
+    .tab-btn.active {
+      background: var(--card-bg);
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    /* Content Area */
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.25s ease-in-out; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+      margin-bottom: 24px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-align: left;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      color: var(--text-main);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-blue { background: var(--primary-light); color: var(--primary); }
+    .badge-amber { background: var(--warning-light); color: var(--warning); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+
+    .amount-dr { color: #dc2626; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+    .amount-cr { color: #16a34a; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: white; }
+    .btn-outline { background: white; border-color: var(--border); color: var(--text-main); }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-label { font-size: 12.5px; font-weight: 600; color: #475569; }
+    .form-control {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+
+    /* Auditor Mode Toggle */
+    .auditor-box {
+      background: #f1f5f9;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 24px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #cbd5e1;
+      transition: .3s;
+      border-radius: 24px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--primary); }
+    input:checked + .slider:before { transform: translateX(20px); }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- Top Header -->
+    <div class="top-bar">
+      <div>
+        <div class="brand-title">
+          <span>SmartPOS Accounting & Money Flow</span>
+          <span class="brand-badge">Hotel-Friendly UI Prototype</span>
+        </div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+          Easy 4-Tab Financial Management designed specifically for Hotel Cashiers, Managers, and Owners.
+        </p>
+      </div>
+
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <button class="btn btn-primary" onclick="switchTab('tab-expenses')">
+          + Add Daily Selavu
+        </button>
+        <button class="btn btn-outline" onclick="openDepositModal()">
+          🔄 Cash to Bank Transfer
+        </button>
+      </div>
+    </div>
+
+    <!-- Live KPI Summary -->
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-cash">
+        <span class="kpi-label">💵 Physical Cash in Drawer (Till)</span>
+        <span class="kpi-value" id="kpi-cash" style="color: #059669;">₹14,250.00</span>
+        <span class="kpi-sub">Drawer Ready for Checkout</span>
+      </div>
+
+      <div class="kpi-card kpi-bank">
+        <span class="kpi-label">🏦 Bank & UPI Balance (HDFC)</span>
+        <span class="kpi-value" id="kpi-bank" style="color: #2563eb;">₹86,400.00</span>
+        <span class="kpi-sub">GPay, PhonePe, Card Collections</span>
+      </div>
+
+      <div class="kpi-card kpi-sales">
+        <span class="kpi-label">📈 Today's Food Sales</span>
+        <span class="kpi-value" id="kpi-sales" style="color: #7c3aed;">₹32,150.00</span>
+        <span class="kpi-sub">48 Billed Orders Today</span>
+      </div>
+
+      <div class="kpi-card kpi-expense">
+        <span class="kpi-label">📉 Today's Expenses</span>
+        <span class="kpi-value" id="kpi-expense" style="color: #dc2626;">₹3,600.00</span>
+        <span class="kpi-sub">Veggies, Gas, Supplies</span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs (The 4 Everyday Hotel Buckets) -->
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-cashbank')">
+        💵 1. Cash & Bank
+      </button>
+      <button class="tab-btn" onclick="switchTab('tab-expenses')">
+        📤 2. Daily Selavugal (Expenses)
+      </button>
+      <button class="tab-btn" onclick="switchTab('tab-dues')">
+        👥 3. Kadan Kanakku (Dues)
+      </button>
+      <button class="tab-btn" onclick="switchTab('tab-daybook')">
+        📖 4. Innaiki Kanakku (Live Day Book)
+      </button>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 1: CASH & BANK (Where is the money?)       -->
+    <!-- ============================================== -->
+    <div id="tab-cashbank" class="tab-content active">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        
+        <!-- Cash Drawer Card -->
+        <div class="card">
+          <div class="card-title">
+            <span>💵 Main Cash Drawer (Counter 1)</span>
+            <span class="badge badge-green">LIVE IN TILL</span>
+          </div>
+          <div style="font-size: 30px; font-weight: 800; color: #059669; font-family: 'JetBrains Mono'; margin-bottom: 12px;">
+            ₹14,250.00
+          </div>
+          <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
+            Currency notes & coins physically inside the till right now.
+          </p>
+          <div style="display: flex; gap: 10px;">
+            <button class="btn btn-outline btn-sm" onclick="alert('Denominations Count:\n₹500 x 20 = ₹10,000\n₹200 x 15 = ₹3,000\n₹100 x 10 = ₹1,000\n₹50 x 5 = ₹250\nTotal = ₹14,250')">
+              Count Currency Notes
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="openDepositModal()">
+              Deposit to HDFC Bank &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Bank Account Card -->
+        <div class="card">
+          <div class="card-title">
+            <span>🏦 HDFC Bank Current A/c</span>
+            <span class="badge badge-blue">UPI LINKED</span>
+          </div>
+          <div style="font-size: 30px; font-weight: 800; color: #2563eb; font-family: 'JetBrains Mono'; margin-bottom: 12px;">
+            ₹86,400.00
+          </div>
+          <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
+            A/c: <strong>50200012345678</strong> | IFSC: <strong>HDFC0001234</strong> | UPI: <strong>hotel@hdfcbank</strong>
+          </p>
+          <div style="display: flex; gap: 10px;">
+            <button class="btn btn-outline btn-sm" onclick="alert('Simulated Bank Statement:\n- Today QR Collections: ₹28,400\n- Opening Bank Balance: ₹58,000\nTotal: ₹86,400')">
+              View Bank Statement
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 2: DAILY EXPENSES (Selavugal)              -->
+    <!-- ============================================== -->
+    <div id="tab-expenses" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>📤 Record New Hotel Expense (Selavu Entry)</span>
+          <span style="font-size: 12px; font-weight: 500; color: var(--text-muted);">
+            Behind the scenes: Auto Double-Entry Voucher
+          </span>
+        </div>
+
+        <form id="expenseForm" onsubmit="handleSaveExpense(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Selavu Category (Type)</label>
+              <select class="form-control" id="expCategory" required>
+                <option value="Vegetables (Kaigari)">🥦 Vegetables (Kaigari)</option>
+                <option value="Chicken & Meat">🍗 Chicken & Meat</option>
+                <option value="Commercial Cooking Gas">🔥 Cooking Gas Cylinder</option>
+                <option value="Milk & Dairy">🥛 Milk & Dairy</option>
+                <option value="Shop Electricity / EB">⚡ Electricity (EB Bill)</option>
+                <option value="Staff Salary Advance">👨‍🍳 Staff Salary Advance</option>
+                <option value="Other Petty Cash">📦 Other Supplies</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Amount (₹)</label>
+              <input type="number" class="form-control" id="expAmount" placeholder="e.g. 1500" required min="1">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Panam Engirunthu Kudutheenga? (Paid From)</label>
+              <select class="form-control" id="expSource" required>
+                <option value="Cash Drawer">💵 Cash Drawer (Till)</option>
+                <option value="HDFC Bank">🏦 HDFC Bank / GPay</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Yaarukku Kudutheenga? (Vendor / Person)</label>
+              <input type="text" class="form-control" id="expVendor" placeholder="e.g. Murugan Market">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">
+            ✓ Save Expense (P&L-la Add Pannu)
+          </button>
+        </form>
+      </div>
+
+      <!-- Recent Expenses Table -->
+      <div class="card">
+        <div class="card-title">Innaikku Kudutha Selavugal (Today's Expenses)</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Category</th>
+              <th>Paid To</th>
+              <th>Paid From</th>
+              <th>Amount (₹)</th>
+              <th>Auto Ledger Status</th>
+            </tr>
+          </thead>
+          <tbody id="expenseTableBody">
+            <tr>
+              <td>06:30 AM</td>
+              <td><strong>Vegetables (Kaigari)</strong></td>
+              <td>Wholesale Market</td>
+              <td><span class="badge badge-green">Cash Drawer</span></td>
+              <td class="amount-dr">- ₹1,500.00</td>
+              <td><span class="badge badge-blue">DR: DIRECT_EXP / CR: CASH</span></td>
+            </tr>
+            <tr>
+              <td>09:15 AM</td>
+              <td><strong>Cooking Gas Cylinder</strong></td>
+              <td>HP Gas Agency</td>
+              <td><span class="badge badge-blue">HDFC Bank (UPI)</span></td>
+              <td class="amount-dr">- ₹2,100.00</td>
+              <td><span class="badge badge-blue">DR: DIRECT_EXP / CR: BANK</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 3: KADAN DUES (Debtors & Creditors)        -->
+    <!-- ============================================== -->
+    <div id="tab-dues" class="tab-content">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+
+        <!-- Customers Who Owe You -->
+        <div class="card">
+          <div class="card-title">
+            <span>👥 Customer Kadan (Namakku Vara Vendiyavai)</span>
+            <span class="badge badge-amber">SUNDRY DEBTORS</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Due Amount</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="debtorsTable">
+              <tr>
+                <td><strong>Karthik (C00001)</strong><br><span style="font-size: 11px; color: var(--text-muted);">Corporate Dining</span></td>
+                <td class="amount-dr">₹2,500.00</td>
+                <td><button class="btn btn-success btn-sm" onclick="collectDue('Karthik', 2500)">Collect Now</button></td>
+              </tr>
+              <tr>
+                <td><strong>Ramya (C00002)</strong><br><span style="font-size: 11px; color: var(--text-muted);">Monthly Mess Account</span></td>
+                <td class="amount-dr">₹1,800.00</td>
+                <td><button class="btn btn-success btn-sm" onclick="collectDue('Ramya', 1800)">Collect Now</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Suppliers You Owe -->
+        <div class="card">
+          <div class="card-title">
+            <span>🏢 Supplier Kadan (Namma Thara Vendiyavai)</span>
+            <span class="badge badge-blue">SUNDRY CREDITORS</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Supplier</th>
+                <th>Pending Bill</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Annapoorna Chicken Center</strong><br><span style="font-size: 11px; color: var(--text-muted);">50 kg Broiler Invoice</span></td>
+                <td style="font-weight: 700; color: #dc2626; font-family: 'JetBrains Mono';">₹12,000.00</td>
+                <td><button class="btn btn-outline btn-sm" onclick="alert('Paying Supplier Annapoorna Chicken ₹12,000 via Bank Transfer!')">Pay Supplier</button></td>
+              </tr>
+              <tr>
+                <td><strong>Aavin Milk Dairy</strong><br><span style="font-size: 11px; color: var(--text-muted);">Weekly Milk Supply</span></td>
+                <td style="font-weight: 700; color: #dc2626; font-family: 'JetBrains Mono';">₹3,400.00</td>
+                <td><button class="btn btn-outline btn-sm" onclick="alert('Paying Aavin Milk ₹3,400 via Cash Drawer!')">Pay Supplier</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 4: DAY BOOK (Today's Live Financial Feed)  -->
+    <!-- ============================================== -->
+    <div id="tab-daybook" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>📖 Innaiki Kanakku (Day Book Live Financial Stream)</span>
+          <span class="badge badge-green">REAL-TIME POS SYNC</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Activity / Particulars</th>
+              <th>Type</th>
+              <th>Mode</th>
+              <th>Money Flow</th>
+              <th>Double-Entry Formula</th>
+            </tr>
+          </thead>
+          <tbody id="dayBookBody">
+            <tr>
+              <td>10:15 AM</td>
+              <td><strong>Bill #101: Chicken Biryani (Table 4)</strong></td>
+              <td><span class="badge badge-green">FOOD SALE</span></td>
+              <td>CASH</td>
+              <td class="amount-cr">+ ₹315.00</td>
+              <td><code>Dr. CASH / Cr. FOOD_SALES + GST</code></td>
+            </tr>
+            <tr>
+              <td>11:00 AM</td>
+              <td><strong>Bill #102: Family Dinner (Table 7)</strong></td>
+              <td><span class="badge badge-green">FOOD SALE</span></td>
+              <td>UPI (GPay)</td>
+              <td class="amount-cr">+ ₹520.00</td>
+              <td><code>Dr. BANK / Cr. FOOD_SALES + GST</code></td>
+            </tr>
+            <tr>
+              <td>11:30 AM</td>
+              <td><strong>Vegetables Purchase (Wholesale Market)</strong></td>
+              <td><span class="badge badge-red">EXPENSE</span></td>
+              <td>CASH</td>
+              <td class="amount-dr">- ₹1,500.00</td>
+              <td><code>Dr. DIRECT_EXP / Cr. CASH</code></td>
+            </tr>
+            <tr>
+              <td>01:45 PM</td>
+              <td><strong>Bill #103: Party Order (Table 12)</strong></td>
+              <td><span class="badge badge-green">FOOD SALE</span></td>
+              <td>SPLIT</td>
+              <td class="amount-cr">+ ₹500.00</td>
+              <td><code>Dr. CASH ₹200 + Dr. BANK ₹300</code></td>
+            </tr>
+            <tr>
+              <td>03:00 PM</td>
+              <td><strong>Cash Deposited into HDFC Bank</strong></td>
+              <td><span class="badge badge-blue">CONTRA</span></td>
+              <td>INTERNAL</td>
+              <td style="color: var(--primary); font-weight: 700;">₹10,000.00</td>
+              <td><code>Dr. BANK ₹10k / Cr. CASH ₹10k</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- AUDITOR / ADVANCED MODE (Under the Hood)       -->
+    <!-- ============================================== -->
+    <div class="auditor-box">
+      <div>
+        <strong style="font-size: 14px; color: var(--text-main);">⚙️ Auditor / Advanced Mode (Chartered Accountant View)</strong>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+          Enable this only when your auditor or accountant visits to inspect the 14 Standard Groups, Chart of Accounts, and Trial Balance.
+        </p>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="auditorToggle" onchange="toggleAuditorMode(this)">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div id="auditorSection" style="display: none; margin-top: 20px;">
+      <div class="card" style="background: #fdfefe; border-color: #cbd5e1;">
+        <div class="card-title">
+          <span>🏢 Technical Chart of Accounts (14 Indian Groups & 26 Ledgers)</span>
+          <span class="badge badge-blue">ERP VIEW</span>
+        </div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
+          This is the underlying database table (<code>ACC_Account_Group</code> & <code>ACC_Ledger_Master</code>) running silently under the hood. Normal cashiers never need to touch this!
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Group Code</th>
+              <th>Group Name</th>
+              <th>Nature</th>
+              <th>System Status</th>
+              <th>Balance Type</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>AG_CASH</code></td><td>Cash-in-Hand</td><td><span class="badge badge-blue">ASSET</span></td><td>Locked (System)</td><td>DEBIT</td></tr>
+            <tr><td><code>AG_BANK</code></td><td>Bank Accounts & UPI Clearing</td><td><span class="badge badge-blue">ASSET</span></td><td>Locked (System)</td><td>DEBIT</td></tr>
+            <tr><td><code>AG_DEBTORS</code></td><td>Sundry Debtors (Customer Receivables)</td><td><span class="badge badge-blue">ASSET</span></td><td>Locked (System)</td><td>DEBIT</td></tr>
+            <tr><td><code>AG_SALES</code></td><td>Sales Revenue</td><td><span class="badge badge-green">INCOME</span></td><td>Locked (System)</td><td>CREDIT</td></tr>
+            <tr><td><code>AG_TAX</code></td><td>Duties & Taxes (Output GST Payable)</td><td><span class="badge badge-amber">LIABILITY</span></td><td>Locked (System)</td><td>CREDIT</td></tr>
+            <tr><td><code>AG_DIR_EXP</code></td><td>Direct Expenses (Kitchen / Chef / Food)</td><td><span class="badge badge-red">EXPENSE</span></td><td>Locked (System)</td><td>DEBIT</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // Tab Switching
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      
+      event.target.classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+    }
+
+    // Handle Adding New Expense Interactively
+    function handleSaveExpense(e) {
+      e.preventDefault();
+      const cat = document.getElementById('expCategory').value;
+      const amt = parseFloat(document.getElementById('expAmount').value) || 0;
+      const src = document.getElementById('expSource').value;
+      const vendor = document.getElementById('expVendor').value || 'Market Vendor';
+
+      if (amt <= 0) return;
+
+      // Update KPIs
+      const curExpense = parseFloat(document.getElementById('kpi-expense').innerText.replace(/[₹,]/g, '')) || 0;
+      document.getElementById('kpi-expense').innerText = '₹' + (curExpense + amt).toLocaleString('en-IN', {minimumFractionDigits: 2});
+
+      if (src === 'Cash Drawer') {
+        const curCash = parseFloat(document.getElementById('kpi-cash').innerText.replace(/[₹,]/g, '')) || 0;
+        document.getElementById('kpi-cash').innerText = '₹' + (curCash - amt).toLocaleString('en-IN', {minimumFractionDigits: 2});
+      } else {
+        const curBank = parseFloat(document.getElementById('kpi-bank').innerText.replace(/[₹,]/g, '')) || 0;
+        document.getElementById('kpi-bank').innerText = '₹' + (curBank - amt).toLocaleString('en-IN', {minimumFractionDigits: 2});
+      }
+
+      // Add to Expense Table
+      const tr = document.createElement('tr');
+      const timeStr = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      tr.innerHTML = `
+        <td>${timeStr}</td>
+        <td><strong>${cat}</strong></td>
+        <td>${vendor}</td>
+        <td><span class="badge ${src === 'Cash Drawer' ? 'badge-green' : 'badge-blue'}">${src}</span></td>
+        <td class="amount-dr">- ₹${amt.toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+        <td><span class="badge badge-blue">DR: DIRECT_EXP / CR: ${src === 'Cash Drawer' ? 'CASH' : 'BANK'}</span></td>
+      `;
+      document.getElementById('expenseTableBody').prepend(tr);
+
+      // Add to Day Book
+      const trDay = document.createElement('tr');
+      trDay.innerHTML = `
+        <td>${timeStr}</td>
+        <td><strong>${cat} (${vendor})</strong></td>
+        <td><span class="badge badge-red">EXPENSE</span></td>
+        <td>${src === 'Cash Drawer' ? 'CASH' : 'BANK'}</td>
+        <td class="amount-dr">- ₹${amt.toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+        <td><code>Dr. DIRECT_EXP / Cr. ${src === 'Cash Drawer' ? 'CASH' : 'BANK'}</code></td>
+      `;
+      document.getElementById('dayBookBody').prepend(trDay);
+
+      alert(`✅ Success: Selavu ₹${amt} successfully recorded!\nCashier balance & Day Book updated in real-time.`);
+      document.getElementById('expenseForm').reset();
+    }
+
+    // Handle Collecting Customer Due
+    function collectDue(name, amt) {
+      if (!confirm(`Collect ₹${amt} due from ${name}?`)) return;
+
+      const curCash = parseFloat(document.getElementById('kpi-cash').innerText.replace(/[₹,]/g, '')) || 0;
+      document.getElementById('kpi-cash').innerText = '₹' + (curCash + amt).toLocaleString('en-IN', {minimumFractionDigits: 2});
+
+      alert(`✅ Collected ₹${amt} from ${name}!\nDrawer Cash increased by ₹${amt}. Customer Due is now ₹0.00.`);
+      event.target.closest('tr').style.opacity = '0.4';
+      event.target.disabled = true;
+      event.target.innerText = 'Collected ✓';
+    }
+
+    // Modal Simulation for Cash to Bank Deposit
+    function openDepositModal() {
+      const amount = prompt("Enter Cash amount to deposit into HDFC Bank (₹):", "5000");
+      if (!amount) return;
+      const amt = parseFloat(amount);
+      if (isNaN(amt) || amt <= 0) { alert("Invalid amount"); return; }
+
+      const curCash = parseFloat(document.getElementById('kpi-cash').innerText.replace(/[₹,]/g, '')) || 0;
+      const curBank = parseFloat(document.getElementById('kpi-bank').innerText.replace(/[₹,]/g, '')) || 0;
+
+      if (amt > curCash) {
+        alert("❌ Error: Drawer doesn't have that much cash!");
+        return;
+      }
+
+      document.getElementById('kpi-cash').innerText = '₹' + (curCash - amt).toLocaleString('en-IN', {minimumFractionDigits: 2});
+      document.getElementById('kpi-bank').innerText = '₹' + (curBank + amt).toLocaleString('en-IN', {minimumFractionDigits: 2});
+
+      const timeStr = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      const trDay = document.createElement('tr');
+      trDay.innerHTML = `
+        <td>${timeStr}</td>
+        <td><strong>Cash Deposited into HDFC Bank</strong></td>
+        <td><span class="badge badge-blue">CONTRA</span></td>
+        <td>INTERNAL</td>
+        <td style="color: var(--primary); font-weight: 700;">₹${amt.toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+        <td><code>Dr. BANK ₹${amt} / Cr. CASH ₹${amt}</code></td>
+      `;
+      document.getElementById('dayBookBody').prepend(trDay);
+
+      alert(`✅ Success: ₹${amt} transferred from Cash Drawer to HDFC Bank!\nNet Worth remains identical.`);
+    }
+
+    // Toggle Auditor Mode
+    function toggleAuditorMode(checkbox) {
+      const sec = document.getElementById('auditorSection');
+      sec.style.display = checkbox.checked ? 'block' : 'none';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1296 @@
+.rpc-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TOP HEADER BAR (COMPACT & CLEAN)
+// ─────────────────────────────────────────────────────────────────────────────
+.rpc-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 18px;
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.rpc-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .rpc-title-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .rpc-main-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #0f172a;
+    margin: 0 0 1px 0;
+    letter-spacing: -0.01em;
+  }
+
+  .rpc-sub-title {
+    font-size: 11.5px;
+    color: #64748b;
+    margin: 0;
+  }
+}
+
+.rpc-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.till-selector-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8fafc;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+
+  .till-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #475569;
+    white-space: nowrap;
+  }
+
+  .till-select {
+    border: none;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e293b;
+    outline: none;
+    cursor: pointer;
+  }
+}
+
+.btn-test-print {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #334155;
+  color: #ffffff;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: #1e293b;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.btn-save-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  padding: 6px 16px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+  transition: all 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: #1d4ed8;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BILLMAN REPLICATED CARDS (.bm-card)
+// ─────────────────────────────────────────────────────────────────────────────
+.bm-card {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  padding: 18px 22px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.bm-card-header {
+  margin-bottom: 14px;
+
+  .bm-header-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .bm-header-icon {
+      width: 17px;
+      height: 17px;
+      color: #334155;
+    }
+
+    h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #0f172a;
+      margin: 0;
+    }
+
+    .info-circle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      font-size: 10.5px;
+      color: #94a3b8;
+      cursor: help;
+      user-select: none;
+    }
+  }
+}
+
+.bm-card-body {
+  display: flex;
+  flex-direction: column;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SECTION 1: COMPACT THERMAL CARD (ONLY THERMAL)
+// ─────────────────────────────────────────────────────────────────────────────
+.type-cards-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.type-card {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  text-align: left;
+  transition: all 0.15s ease;
+
+  &.single-thermal {
+    flex-direction: row;
+    gap: 12px;
+    max-width: 380px;
+  }
+
+  .type-card-icon {
+    width: 20px;
+    height: 20px;
+    color: #64748b;
+    flex-shrink: 0;
+
+    svg {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .type-card-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .type-card-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #1e293b;
+  }
+
+  .type-card-desc {
+    font-size: 11.5px;
+    color: #64748b;
+    margin-top: 1px;
+  }
+
+  &.selected {
+    border-color: #2563eb;
+    background: #eff6ff;
+
+    .type-card-icon {
+      color: #2563eb;
+    }
+
+    .type-card-title {
+      color: #2563eb;
+    }
+
+    .type-card-desc {
+      color: #3b82f6;
+    }
+  }
+}
+
+// Form Elements
+.bm-form-row {
+  margin-bottom: 14px;
+}
+
+.bm-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bm-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.bm-select, .bm-input {
+  width: 100%;
+  padding: 7px 11px;
+  font-size: 12.5px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #1e293b;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
+}
+
+.bm-subtext {
+  font-size: 11.5px;
+  color: #64748b;
+  margin: 3px 0 0 0;
+  line-height: 1.4;
+}
+
+// Toggles Container
+.bm-toggles-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.bm-toggle-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid #f1f5f9;
+
+  .bm-toggle-title {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #1e293b;
+  }
+}
+
+.bm-card-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.btn-bm-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  padding: 7px 16px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+  transition: all 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: #1d4ed8;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SECTION 2: PRINT BEHAVIOR LIST (COMPACT)
+// ─────────────────────────────────────────────────────────────────────────────
+.bm-behavior-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bm-behavior-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid #f1f5f9;
+}
+
+.bm-item-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #1e293b;
+}
+
+// Segmented Pills (Receipt) and (1 / 2 / custom)
+.bm-segmented-group {
+  display: flex;
+  align-items: center;
+  background: #e2e8f0;
+  padding: 2.5px;
+  border-radius: 7px;
+
+  .seg-btn {
+    border: none;
+    background: transparent;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #475569;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &.num {
+      padding: 4px 14px;
+      font-weight: 600;
+    }
+
+    &:hover {
+      color: #1e293b;
+    }
+
+    &.active {
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SECTION 3: MY PRINTERS (LOCAL) (COMPACT)
+// ─────────────────────────────────────────────────────────────────────────────
+.bm-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-bm-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #334155;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+  }
+
+  .spin-icon {
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.btn-bm-primary-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 13px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #ffffff;
+  background: #2563eb;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: #1d4ed8;
+  }
+}
+
+// Discovery Banner
+.bm-discovery-banner {
+  background: #faf5ff;
+  border: 1px solid #e9d5ff;
+  border-radius: 9px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+
+  .banner-icon-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #ede9fe;
+    color: #7c3aed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+
+  .banner-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #6b21a8;
+  }
+
+  .btn-banner-dismiss {
+    border: none;
+    background: transparent;
+    font-size: 11.5px;
+    color: #9333ea;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+
+    &:hover {
+      color: #6b21a8;
+    }
+  }
+
+  .discovered-items-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .discovered-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: #ffffff;
+    border: 1px solid #ddd6fe;
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgba(124, 58, 237, 0.05);
+
+    .dp-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .badge-usb {
+      font-size: 9.5px;
+      font-weight: 700;
+      background: #f3e8ff;
+      color: #7c3aed;
+      padding: 1.5px 5px;
+      border-radius: 4px;
+    }
+
+    .btn-chip-add {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 2.5px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+
+      &:hover {
+        background: #1d4ed8;
+      }
+    }
+  }
+}
+
+// Configured Printers List
+.bm-printers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.printer-card-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  transition: all 0.15s ease;
+
+  &.is-active-default {
+    border-color: #2563eb;
+    background: #f8faff;
+  }
+
+  .p-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    .p-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: #f3e8ff;
+      color: #7c3aed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      &.network {
+        background: #e0f2fe;
+        color: #0284c7;
+      }
+    }
+
+    .p-info {
+      .p-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: #0f172a;
+      }
+
+      .p-address {
+        font-size: 11px;
+        color: #64748b;
+        margin: 1px 0 0 0;
+        font-family: monospace;
+      }
+    }
+  }
+
+  .badge-pill {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1.5px 7px;
+    border-radius: 20px;
+
+    &.default {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    &.iface {
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    &.width {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    &.online {
+      background: #dcfce7;
+      color: #166534;
+      display: inline-flex;
+      align-items: center;
+      gap: 3.5px;
+
+      .dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #22c55e;
+      }
+    }
+  }
+
+  .p-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-action-test {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+  }
+
+  .btn-action-default {
+    background: #ffffff;
+    border: 1px solid #2563eb;
+    color: #2563eb;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+      background: #eff6ff;
+    }
+  }
+
+  .btn-action-delete {
+    background: #ffffff;
+    border: 1px solid #fecaca;
+    color: #ef4444;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+      background: #fef2f2;
+      border-color: #f87171;
+    }
+  }
+}
+
+// Custom switch styling (compact)
+.custom-switch {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+
+  input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #cbd5e1;
+    transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 20px;
+
+    &:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 50%;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+  }
+
+  input:checked + .slider {
+    background-color: #2563eb;
+  }
+
+  input:checked + .slider:before {
+    transform: translateX(16px);
+  }
+}
+
+// Empty State
+.bm-empty-state {
+  text-align: center;
+  padding: 36px 20px;
+  border: 2px dashed #e2e8f0;
+  border-radius: 12px;
+  color: #94a3b8;
+
+  svg {
+    margin-bottom: 10px;
+    color: #cbd5e1;
+  }
+
+  .empty-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #475569;
+    margin: 0 0 4px 0;
+  }
+
+  .empty-desc {
+    font-size: 12.5px;
+    color: #94a3b8;
+    margin: 0;
+  }
+}
+
+// Collapsible Section
+.pointer {
+  cursor: pointer;
+}
+
+.btn-toggle-advanced {
+  background: transparent;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ADD LOCAL PRINTER MODAL (EXACT BILLMAN - MATCHES USER SCREENSHOTS)
+// ─────────────────────────────────────────────────────────────────────────────
+.bm-modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 1050;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.bm-modal-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 94%;
+  max-width: 440px;
+  z-index: 1060;
+  animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bm-modal-content {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  border: 1px solid #e2e8f0;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+}
+
+.bm-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px 14px 22px;
+  border-bottom: none;
+
+  .bm-modal-title {
+    font-size: 17.5px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .btn-bm-modal-close {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+
+    &:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+  }
+}
+
+.bm-modal-body {
+  padding: 0 22px 18px 22px;
+  max-height: 72vh;
+  overflow-y: auto;
+}
+
+.bm-field-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.bm-field-input, .bm-field-select {
+  width: 100%;
+  padding: 9px 13px;
+  font-size: 13.5px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #1e293b;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+
+  &::placeholder {
+    color: #94a3b8;
+  }
+}
+
+// 1. Discovered Printers & Scan
+.discovered-section {
+  .btn-scan-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    border: none;
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background: #eff6ff;
+    }
+
+    .spin-icon {
+      animation: spin 1s linear infinite;
+    }
+  }
+
+  .discovered-dashed-box {
+    border: 2px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 18px 12px;
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+      border-color: #93c5fd;
+      background: #f8fafc;
+      color: #2563eb;
+    }
+  }
+
+  .discovered-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .discovered-grid-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #334155;
+      cursor: pointer;
+      max-width: 100%;
+      transition: all 0.15s ease;
+
+      .truncate {
+        max-width: 180px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      &:hover {
+        border-color: #93c5fd;
+        background: #eff6ff;
+      }
+
+      &.selected {
+        border-color: #2563eb;
+        background: #eff6ff;
+        color: #2563eb;
+        font-weight: 600;
+      }
+    }
+  }
+}
+
+// 2. Connection Type Buttons (Network / USB side by side)
+.connection-type-buttons {
+  display: flex;
+  gap: 12px;
+
+  .conn-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    &.active {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #2563eb;
+    }
+  }
+}
+
+// 3. Searchable USB Printer Dropdown (Matching Image 2)
+.searchable-dropdown-container {
+  position: relative;
+  width: 100%;
+
+  .dropdown-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 9px 13px;
+    font-size: 13.5px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #1e293b;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover {
+      border-color: #94a3b8;
+    }
+
+    .placeholder-text {
+      color: #64748b;
+    }
+
+    .chevron-icon {
+      color: #64748b;
+      transition: transform 0.2s ease;
+
+      &.rotated {
+        transform: rotate(180deg);
+      }
+    }
+  }
+
+  .dropdown-popover {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    z-index: 1080;
+    overflow: hidden;
+    animation: fadeIn 0.15s ease-out;
+
+    .search-input-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #ffffff;
+
+      svg {
+        color: #94a3b8;
+        flex-shrink: 0;
+      }
+
+      .search-input {
+        border: none;
+        outline: none;
+        width: 100%;
+        font-size: 13px;
+        color: #1e293b;
+        background: transparent;
+
+        &::placeholder {
+          color: #94a3b8;
+        }
+      }
+    }
+
+    .printers-dropdown-list {
+      max-height: 190px;
+      overflow-y: auto;
+      padding: 4px 0;
+
+      .dropdown-option-item {
+        padding: 9px 14px;
+        font-size: 13px;
+        color: #1e293b;
+        cursor: pointer;
+        transition: background-color 0.12s ease;
+
+        &:hover {
+          background-color: #f1f5f9;
+        }
+
+        &.selected {
+          background-color: #eff6ff;
+          color: #2563eb;
+          font-weight: 600;
+        }
+      }
+
+      .empty-list-msg {
+        padding: 12px 14px;
+        font-size: 12px;
+        color: #94a3b8;
+        text-align: center;
+      }
+    }
+  }
+}
+
+// 4. Checkboxes Group
+.checkbox-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+
+  .bm-checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+
+    .checkbox-label {
+      font-size: 13px;
+      color: #334155;
+      font-weight: 500;
+    }
+  }
+}
+
+// 5. Modal Footer
+.bm-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 22px 18px 22px;
+  background: #ffffff;
+  border-top: none;
+
+  .btn-footer-test {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 6px;
+    transition: all 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+
+  .footer-right-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    .btn-footer-cancel {
+      background: transparent;
+      border: none;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: background-color 0.15s ease;
+
+      &:hover {
+        background: #f1f5f9;
+      }
+    }
+
+    .btn-footer-add {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 9px;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+      transition: all 0.2s ease;
+
+      &:hover:not(:disabled) {
+        background: #1d4ed8;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 6px rgba(37, 99, 235, 0.3);
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+    }
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+

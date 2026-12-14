@@ -1,0 +1,137 @@
+<!-- POS QUICK SETTINGS MODAL (Clean Minimalist Enterprise Style) -->
+<div class="pos-settings-backdrop fade show" *ngIf="isOpen" (click)="closeModal()">
+  <div class="pos-settings-modal-dialog" (click)="$event.stopPropagation()">
+    <div class="pos-settings-modal-content">
+
+      <!-- Modal Header -->
+      <div class="pos-settings-header">
+        <div class="pos-settings-header__left">
+          <div class="pos-settings-title-row">
+            <h5 class="pos-settings-title m-0">
+              {{ screenMode === 'classic' ? 'Classic POS quick settings' : 'Modern POS quick settings' }}
+            </h5>
+            <span class="mode-badge">
+              {{ screenMode === 'classic' ? 'Keyboard view' : 'Touch view' }}
+            </span>
+          </div>
+          <span class="pos-settings-subtitle">
+            {{ screenMode === 'classic' ? 'Fast keyboard shortcuts, row density and table preferences' : 'Header controls and billing view preferences' }}
+          </span>
+        </div>
+
+        <button type="button" class="btn-close-modal" (click)="closeModal()" title="Close (Esc)" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Search Bar Row -->
+      <div class="pos-settings-search-bar">
+        <div class="search-input-wrap flex-grow-1 position-relative">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            class="settings-search-input form-control-raw"
+            placeholder="Search settings (e.g. barcode, price, note, table)"
+            [(ngModel)]="searchQuery"
+            (ngModelChange)="onSearchChange()"
+          />
+          <button *ngIf="searchQuery" type="button" class="btn-clear-search" (click)="clearSearch()" title="Clear search">✕</button>
+        </div>
+        <div class="settings-count-text">
+          {{ filteredCount }} {{ filteredCount === 1 ? 'setting' : 'settings' }}
+        </div>
+      </div>
+
+      <!-- Modal Body (Unified Grouped Section Cards) -->
+      <div class="pos-settings-body">
+        <!-- Loading State -->
+        <div class="loading-state text-center py-4" *ngIf="loading">
+          <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+          <span class="ms-2 font-size-12 text-secondary">Loading settings...</span>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state text-center py-5" *ngIf="!loading && filteredCount === 0">
+          <p class="m-0 text-secondary font-size-13 font-weight-500">No matching settings found</p>
+          <button type="button" class="btn btn-link btn-sm mt-1 font-size-12" (click)="clearSearch()">Clear search</button>
+        </div>
+
+        <!-- Grouped List -->
+        <div class="settings-sections-wrap" *ngIf="!loading && filteredCount > 0">
+          <div class="settings-group-section" *ngFor="let group of groupedSettings; trackBy: trackByCategory">
+
+            <!-- Clean Minimal Section Label + Pill Count -->
+            <div class="section-divider-header">
+              <span class="section-title-text">{{ group.label }}</span>
+              <span class="section-badge-count">{{ group.items.length }}</span>
+            </div>
+
+            <!-- Single Rounded Container with Hairline Dividers -->
+            <div class="settings-items-list">
+              <div
+                *ngFor="let item of group.items; trackBy: trackBySettingKey"
+                class="setting-row-card"
+              >
+                <div class="setting-info">
+                  <div class="setting-label">{{ item.displayLabel }}</div>
+                  <p class="setting-desc m-0" *ngIf="item.description">{{ item.description }}</p>
+                </div>
+
+                <!-- Control: Switch or Dropdown -->
+                <div class="setting-control flex-shrink-0">
+                  <!-- BOOLEAN SWITCH -->
+                  <div *ngIf="isBooleanSetting(item)" class="form-check form-switch m-0 p-0 d-flex align-items-center">
+                    <input
+                      type="checkbox"
+                      class="form-check-input switch-input"
+                      [checked]="formValues[item.settingKey] === 'true'"
+                      (change)="toggleBoolean(item.settingKey)"
+                    />
+                  </div>
+
+                  <!-- SELECT DROPDOWN -->
+                  <div *ngIf="isOptionSetting(item)" class="select-wrap">
+                    <select
+                      class="form-select form-select-sm setting-select"
+                      [(ngModel)]="formValues[item.settingKey]"
+                      (ngModelChange)="onDropdownModelChange(item.settingKey, $event)"
+                    >
+                      <option *ngFor="let opt of item.options; trackBy: trackByOptionValue" [value]="opt.value">
+                        {{ opt.label }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="pos-settings-footer">
+        <button type="button" class="btn-reset-defaults" (click)="resetDefaults()">
+          Reset defaults
+        </button>
+
+        <div class="footer-right-actions">
+          <button type="button" class="btn-cancel-modal" (click)="closeModal()">
+            Cancel
+          </button>
+          <button type="button" class="btn-save-settings" (click)="save()" [disabled]="saving">
+            {{ saving ? 'Saving...' : 'Save and apply' }}
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

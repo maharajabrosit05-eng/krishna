@@ -1,0 +1,599 @@
+<div class="financial-statements-page">
+
+  <!-- ===== TOP NAVIGATION HEADER ===== -->
+  <header class="statement-header">
+    <div class="header-left">
+      <button type="button" class="btn-back" (click)="goBack()" title="Back to Accounting Hub" aria-label="Back">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <div class="title-meta">
+        <span class="breadcrumb-text">Accounting Hub / Statements</span>
+        <div class="title-row">
+          <h1 class="page-title">Financial Statements & Audit Suite</h1>
+          <span class="pill-verified">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Double-entry verified</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="header-actions">
+      <button type="button" class="btn-outline-action" (click)="loadActiveData()" title="Refresh statements">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        <span>Refresh</span>
+      </button>
+
+      <button type="button" class="btn-outline-action" (click)="printReport()" title="Print statement">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 6 2 18 2 18 9"></polyline>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+          <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+        <span>Print statement</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== EXECUTIVE ACCOUNTING KPI SUMMARY CARDS (4 CARDS) ===== -->
+  <section class="kpi-grid" *ngIf="kpis">
+    <!-- Card 1: Total Sales Revenue -->
+    <div class="statement-kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">Total Sales Revenue</span>
+        <span class="status-pill pill-success">Income</span>
+      </div>
+      <div class="kpi-amount font-mono-data">₹{{ kpis.Total_Revenue | number:'1.2-2' }}</div>
+      <div class="kpi-note">
+        Gross profit: <span class="note-highlight font-mono-data">₹{{ kpis.Gross_Profit | number:'1.2-2' }}</span>
+      </div>
+    </div>
+
+    <!-- Card 2: Net Profit / (Loss) -->
+    <div class="statement-kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">Net Profit / (Loss)</span>
+        <span class="status-pill" [ngClass]="kpis.Net_Profit >= 0 ? 'pill-success' : 'pill-danger'">
+          {{ kpis.Net_Margin_Percentage }}% margin
+        </span>
+      </div>
+      <div class="kpi-amount font-mono-data" [ngClass]="kpis.Net_Profit >= 0 ? 'text-profit' : 'text-loss'">
+        <span *ngIf="kpis.Net_Profit < 0">-</span>₹{{ (kpis.Net_Profit < 0 ? (kpis.Net_Profit * -1) : kpis.Net_Profit) | number:'1.2-2' }}
+      </div>
+      <div class="kpi-note font-mono-data">
+        Purchases ₹{{ kpis.Total_Purchases | number:'1.2-2' }} &bull; Expenses ₹{{ kpis.Total_Operating_Expenses | number:'1.2-2' }}
+      </div>
+    </div>
+
+    <!-- Card 3: Cash & Bank Liquidity -->
+    <div class="statement-kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">Cash & Bank Liquidity</span>
+        <span class="status-pill pill-primary">Liquid asset</span>
+      </div>
+      <div class="kpi-amount font-mono-data">₹{{ (kpis.Cash_In_Till + kpis.Bank_And_UPI_Balance) | number:'1.2-2' }}</div>
+      <div class="kpi-note font-mono-data">
+        Till cash ₹{{ kpis.Cash_In_Till | number:'1.2-2' }} &bull; Bank ₹{{ kpis.Bank_And_UPI_Balance | number:'1.2-2' }}
+      </div>
+    </div>
+
+    <!-- Card 4: Pending Dues & Payables -->
+    <div class="statement-kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">Pending Dues & Payables</span>
+        <span class="status-pill pill-warning">Working capital</span>
+      </div>
+      <div class="dues-split">
+        <div class="split-col">
+          <span class="split-label">Customer khata</span>
+          <span class="split-value text-primary font-mono-data">₹{{ kpis.Customer_Khata_Dues | number:'1.2-2' }}</span>
+        </div>
+        <div class="split-divider"></div>
+        <div class="split-col">
+          <span class="split-label">Supplier payables</span>
+          <span class="split-value text-danger font-mono-data">₹{{ kpis.Supplier_Payables_Outstanding | number:'1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== PRIMARY STATEMENTS CARD CONTAINER ===== -->
+  <main class="statement-main-card">
+    <!-- Card Toolbar Line 1: Tab Switcher & Global Filters -->
+    <div class="card-toolbar-primary">
+      <!-- Tabs Switcher -->
+      <nav class="statement-nav-tabs" role="tablist">
+        <button
+          type="button"
+          class="nav-tab-btn"
+          [class.active]="activeTab === 'tb'"
+          (click)="switchTab('tb')"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+          <span>Trial Balance</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-tab-btn"
+          [class.active]="activeTab === 'pl'"
+          (click)="switchTab('pl')"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="1" x2="12" y2="23"></line>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+          <span>Profit & Loss Statement</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-tab-btn"
+          [class.active]="activeTab === 'bs'"
+          (click)="switchTab('bs')"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <path d="M3 9h18"></path>
+            <path d="M9 21V9"></path>
+          </svg>
+          <span>Balance Sheet</span>
+        </button>
+      </nav>
+
+      <!-- Statement Filters -->
+      <div class="toolbar-filters">
+        <!-- Branch -->
+        <div class="filter-field-inline">
+          <label class="inline-label">Branch</label>
+          <select class="field-select-sm" [(ngModel)]="selectedBranch" (change)="onFilterChange()">
+            <option value="ALL">All branches</option>
+            <option *ngFor="let b of branches" [value]="b.branch_Code">{{ b.branch_Name }}</option>
+          </select>
+        </div>
+
+        <!-- From / To (for TB & PL) -->
+        <ng-container *ngIf="activeTab !== 'bs'">
+          <div class="filter-field-inline">
+            <label class="inline-label">From</label>
+            <input type="date" class="field-date-sm" [(ngModel)]="fromDate" (change)="onFilterChange()" />
+          </div>
+          <div class="filter-field-inline">
+            <label class="inline-label">To</label>
+            <input type="date" class="field-date-sm" [(ngModel)]="toDate" (change)="onFilterChange()" />
+          </div>
+        </ng-container>
+
+        <!-- As On (for BS) -->
+        <ng-container *ngIf="activeTab === 'bs'">
+          <div class="filter-field-inline">
+            <label class="inline-label">As on</label>
+            <input type="date" class="field-date-sm" [(ngModel)]="asOnDate" (change)="onFilterChange()" />
+          </div>
+        </ng-container>
+
+        <!-- Refresh Button -->
+        <button type="button" class="btn-refresh" (click)="loadActiveData()" title="Refresh Statement">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="statement-loading">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="loading-text">Compiling financial data from accounting engine...</p>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 1: TRIAL BALANCE -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div *ngIf="!loading && activeTab === 'tb'" class="tab-content-area">
+      <!-- Sub-toolbar: Category Filter Pills + Search + Balance Status -->
+      <div class="tb-sub-toolbar">
+        <div class="category-pills">
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="tbFilterGroup === 'ALL'"
+            (click)="tbFilterGroup = 'ALL'"
+          >All accounts</button>
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="tbFilterGroup === 'ASSET'"
+            (click)="tbFilterGroup = 'ASSET'"
+          >Assets</button>
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="tbFilterGroup === 'LIABILITY'"
+            (click)="tbFilterGroup = 'LIABILITY'"
+          >Liabilities</button>
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="tbFilterGroup === 'INCOME'"
+            (click)="tbFilterGroup = 'INCOME'"
+          >Income</button>
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="tbFilterGroup === 'EXPENSE'"
+            (click)="tbFilterGroup = 'EXPENSE'"
+          >Expenses</button>
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="tbFilterGroup === 'EQUITY'"
+            (click)="tbFilterGroup = 'EQUITY'"
+          >Equity</button>
+        </div>
+
+        <div class="tb-right-controls">
+          <div class="search-box">
+            <input
+              type="text"
+              class="search-input"
+              placeholder="Search ledger or group"
+              [(ngModel)]="searchQuery"
+            />
+          </div>
+
+          <!-- Balance status badge -->
+          <span class="status-pill font-mono-data" [ngClass]="tbClosingDiscrepancy < 0.05 ? 'pill-success' : 'pill-danger'">
+            {{ tbClosingDiscrepancy < 0.05 ? '✓ 100% balanced' : '⚠ Discrepancy: ₹' + (tbClosingDiscrepancy | number:'1.2-2') }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Trial Balance Data Table Card with Static Docked Footer -->
+      <div class="statement-table-card">
+        <div class="statement-scroll-wrapper" (scroll)="syncTbScroll($event)">
+          <table class="statement-table mb-0">
+            <colgroup>
+              <col style="width: 38px;">
+              <col style="width: 27%;">
+              <col style="width: 21%;">
+              <col style="width: 8.5%;">
+              <col style="width: 8.5%;">
+              <col style="width: 8.5%;">
+              <col style="width: 8.5%;">
+              <col style="width: 9%;">
+              <col style="width: 9%;">
+            </colgroup>
+            <thead>
+              <tr>
+                <th rowspan="2" class="text-center">#</th>
+                <th rowspan="2">LEDGER PARTICULARS</th>
+                <th rowspan="2">ACCOUNT GROUP</th>
+                <th colspan="2" class="text-center border-subgroup">OPENING BALANCE</th>
+                <th colspan="2" class="text-center border-subgroup">TRANSACTIONS (PERIOD)</th>
+                <th colspan="2" class="text-center">CLOSING BALANCE</th>
+              </tr>
+              <tr class="sub-headers">
+                <th class="text-end border-left-col">Debit (₹)</th>
+                <th class="text-end border-right-col">Credit (₹)</th>
+                <th class="text-end">Debit (₹)</th>
+                <th class="text-end border-right-col">Credit (₹)</th>
+                <th class="text-end">Debit (₹)</th>
+                <th class="text-end pe-2">Credit (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="filteredTbRows.length === 0">
+                <td colspan="9" class="empty-cell">
+                  No ledger transactions found for the selected period.
+                </td>
+              </tr>
+              <tr *ngFor="let r of filteredTbRows; let i = index" class="tb-data-row">
+                <td class="text-center text-secondary font-mono-data small">{{ i + 1 }}</td>
+                <td>
+                  <div class="ledger-name-row">
+                    <span class="ledger-title" [title]="r.Ledger_Name">{{ r.Ledger_Name }}</span>
+                    <code class="ledger-code-pill">{{ r.Ledger_Code }}</code>
+                  </div>
+                </td>
+                <td>
+                  <div class="group-cell">
+                    <span class="group-name-text">{{ r.Group_Name }}</span>
+                    <span class="nature-tag" [ngClass]="'tag-' + (r.Primary_Nature || '').toLowerCase()">
+                      {{ r.Primary_Nature }}
+                    </span>
+                  </div>
+                </td>
+                <!-- Opening Balance -->
+                <td class="text-end font-mono-data border-left-col">
+                  {{ r.Opening_Debit > 0 ? (r.Opening_Debit | number:'1.2-2') : '-' }}
+                </td>
+                <td class="text-end font-mono-data border-right-col">
+                  {{ r.Opening_Credit > 0 ? (r.Opening_Credit | number:'1.2-2') : '-' }}
+                </td>
+                <!-- Transactions (Period) -->
+                <td class="text-end font-mono-data text-accent">
+                  {{ r.Period_Debit > 0 ? (r.Period_Debit | number:'1.2-2') : '-' }}
+                </td>
+                <td class="text-end font-mono-data text-accent border-right-col">
+                  {{ r.Period_Credit > 0 ? (r.Period_Credit | number:'1.2-2') : '-' }}
+                </td>
+                <!-- Closing Balance -->
+                <td class="text-end font-mono-data fw-600">
+                  {{ r.Closing_Debit > 0 ? (r.Closing_Debit | number:'1.2-2') : '-' }}
+                </td>
+                <td class="text-end font-mono-data fw-600 pe-2">
+                  {{ r.Closing_Credit > 0 ? (r.Closing_Credit | number:'1.2-2') : '-' }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- STATIC BOTTOM FOOTER DOCKED AT VERY BOTTOM (IMAGE 3 REFERENCE) -->
+        <div class="statement-docked-footer-wrap" #tbScrollFooter>
+          <table class="statement-table statement-footer-table mb-0">
+            <colgroup>
+              <col style="width: 38px;">
+              <col style="width: 27%;">
+              <col style="width: 21%;">
+              <col style="width: 8.5%;">
+              <col style="width: 8.5%;">
+              <col style="width: 8.5%;">
+              <col style="width: 8.5%;">
+              <col style="width: 9%;">
+              <col style="width: 9%;">
+            </colgroup>
+            <tfoot class="statement-table-footer">
+              <tr>
+                <td colspan="3" class="text-end footer-title ps-3">Total:</td>
+                <td class="text-end font-mono-data border-left-col">
+                  {{ tbTotalOpeningDebit | number:'1.2-2' }}
+                </td>
+                <td class="text-end font-mono-data border-right-col">
+                  {{ tbTotalOpeningCredit | number:'1.2-2' }}
+                </td>
+                <td class="text-end font-mono-data text-accent">
+                  {{ tbTotalPeriodDebit | number:'1.2-2' }}
+                </td>
+                <td class="text-end font-mono-data text-accent border-right-col">
+                  {{ tbTotalPeriodCredit | number:'1.2-2' }}
+                </td>
+                <td class="text-end font-mono-data text-success fw-700">
+                  {{ tbTotalClosingDebit | number:'1.2-2' }}
+                </td>
+                <td class="text-end font-mono-data text-success fw-700 pe-2">
+                  {{ tbTotalClosingCredit | number:'1.2-2' }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 2: PROFIT & LOSS STATEMENT -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div *ngIf="!loading && activeTab === 'pl'" class="tab-content-area">
+      <div class="pl-container">
+        <!-- 1. Trading Account (Direct Production & Food Sales) -->
+        <section class="pl-card-section">
+          <div class="pl-section-header">
+            <h2 class="section-title">1. Trading account (direct production & food sales)</h2>
+            <span class="status-pill pill-success font-mono-data">
+              Gross profit ₹{{ plGrossProfit | number:'1.2-2' }}
+            </span>
+          </div>
+
+          <div class="trading-two-cols">
+            <!-- Left: Sales & Direct Revenue -->
+            <div class="trading-col border-end-col">
+              <div class="col-title-bar text-success">
+                <span>SALES & DIRECT REVENUE</span>
+                <span class="font-mono-data">₹{{ plTotalTradingIncome | number:'1.2-2' }}</span>
+              </div>
+              <div class="line-items-list">
+                <div *ngIf="plTradingIncomeRows.length === 0" class="empty-line">
+                  No sales revenue recorded in this period.
+                </div>
+                <div *ngFor="let row of plTradingIncomeRows" class="line-item-row">
+                  <div class="item-name-wrap">
+                    <span class="item-name">{{ row.Ledger_Name }}</span>
+                    <span class="item-sub">{{ row.Group_Name }}</span>
+                  </div>
+                  <span class="item-amount font-mono-data">₹{{ row.Net_Amount | number:'1.2-2' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Purchases & Direct Cost (COGS) -->
+            <div class="trading-col">
+              <div class="col-title-bar text-danger">
+                <span>PURCHASES & DIRECT COST (COGS)</span>
+                <span class="font-mono-data">₹{{ plTotalDirectExpense | number:'1.2-2' }}</span>
+              </div>
+              <div class="line-items-list">
+                <div *ngIf="plDirectExpenseRows.length === 0" class="empty-line">
+                  No direct purchase/production costs in this period.
+                </div>
+                <div *ngFor="let row of plDirectExpenseRows" class="line-item-row">
+                  <div class="item-name-wrap">
+                    <span class="item-name">{{ row.Ledger_Name }}</span>
+                    <span class="item-sub">{{ row.Group_Name }}</span>
+                  </div>
+                  <span class="item-amount font-mono-data">₹{{ row.Net_Amount | number:'1.2-2' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gross Profit Summary Bar -->
+          <div class="gross-profit-bar">
+            <span class="gp-label">Gross profit (trading surplus)</span>
+            <span class="gp-amount font-mono-data text-success">₹{{ plGrossProfit | number:'1.2-2' }}</span>
+          </div>
+        </section>
+
+        <!-- 2. Operating & Indirect Expenses -->
+        <section class="pl-card-section">
+          <div class="pl-section-header">
+            <h2 class="section-title">2. Operating & indirect expenses</h2>
+            <span class="header-note font-mono-data">
+              Total operating overhead ₹{{ plTotalIndirectExpense | number:'1.2-2' }}
+            </span>
+          </div>
+
+          <div class="operating-body">
+            <div *ngIf="plIndirectExpenseRows.length === 0" class="empty-line">
+              No indirect operating expenses recorded in this period.
+            </div>
+            <div class="operating-grid">
+              <div *ngFor="let row of plIndirectExpenseRows" class="operating-item-card">
+                <div class="item-name-wrap">
+                  <span class="item-name">{{ row.Ledger_Name }}</span>
+                  <span class="item-sub">{{ row.Group_Name }}</span>
+                </div>
+                <span class="item-amount font-mono-data" [ngClass]="row.Net_Amount < 0 ? 'text-loss' : 'text-danger'">
+                  ₹{{ row.Net_Amount | number:'1.2-2' }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Net Result Banner (Profit or Loss) -->
+        <section class="pl-net-result-banner" [ngClass]="plNetProfit >= 0 ? 'banner-profit' : 'banner-loss'">
+          <div class="net-left">
+            <h3 class="net-title">
+              {{ plNetProfit >= 0 ? 'Net profit (surplus transferred to capital)' : 'Net loss (deficit transferred to capital)' }}
+            </h3>
+            <p class="net-subtitle">
+              Net margin {{ plNetMargin | number:'1.2-2' }}% of total turnover
+            </p>
+          </div>
+          <div class="net-amount font-mono-data">
+            <span *ngIf="plNetProfit < 0">-</span>₹{{ (plNetProfit < 0 ? (plNetProfit * -1) : plNetProfit) | number:'1.2-2' }}
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 3: BALANCE SHEET -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div *ngIf="!loading && activeTab === 'bs'" class="tab-content-area">
+      <div class="bs-container">
+        <!-- 2-Column Balance Sheet Side-by-Side -->
+        <div class="bs-columns-grid">
+          <!-- Left Column: Liabilities & Owner Capital -->
+          <section class="bs-card">
+            <div class="bs-card-header">
+              <h2 class="section-title">Liabilities & owner capital</h2>
+              <span class="header-amount font-mono-data">₹{{ bsTotalLiabilitiesAndEquity | number:'1.2-2' }}</span>
+            </div>
+
+            <div class="bs-card-body">
+              <!-- Current Liabilities -->
+              <div class="bs-section-subhead">CURRENT LIABILITIES & PAYABLES</div>
+              <div *ngIf="bsLiabilityRows.length === 0" class="empty-line">No outstanding liabilities.</div>
+              <div class="bs-items-list">
+                <div *ngFor="let r of bsLiabilityRows" class="bs-item-row">
+                  <div class="item-name-wrap">
+                    <span class="item-name">{{ r.Ledger_Name }}</span>
+                    <span class="item-sub">{{ r.Group_Name }}</span>
+                  </div>
+                  <span class="item-amount font-mono-data" [class.text-loss]="r.Amount < 0">
+                    <span *ngIf="r.Amount < 0">-</span>₹{{ (r.Amount < 0 ? (r.Amount * -1) : r.Amount) | number:'1.2-2' }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Owner Capital & Reserves -->
+              <div class="bs-section-subhead mt-24">OWNER CAPITAL & RESERVES</div>
+              <div class="bs-items-list">
+                <div *ngFor="let r of bsEquityRows" class="bs-item-row">
+                  <div class="item-name-wrap">
+                    <span class="item-name">{{ r.Ledger_Name }}</span>
+                    <span class="status-pill pill-primary pill-xs">Dynamic P&L</span>
+                  </div>
+                  <span class="item-amount font-mono-data" [ngClass]="r.Amount >= 0 ? 'text-profit' : 'text-loss'">
+                    <span *ngIf="r.Amount < 0">-</span>₹{{ (r.Amount < 0 ? (r.Amount * -1) : r.Amount) | number:'1.2-2' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bs-card-footer">
+              <span class="footer-label">Total liabilities & equity</span>
+              <span class="footer-value font-mono-data">₹{{ bsTotalLiabilitiesAndEquity | number:'1.2-2' }}</span>
+            </div>
+          </section>
+
+          <!-- Right Column: Assets (Cash, Bank & Receivables) -->
+          <section class="bs-card">
+            <div class="bs-card-header">
+              <h2 class="section-title">Assets (cash, bank & receivables)</h2>
+              <span class="header-amount font-mono-data text-accent">₹{{ bsTotalAssets | number:'1.2-2' }}</span>
+            </div>
+
+            <div class="bs-card-body">
+              <div class="bs-section-subhead">CURRENT & FIXED ASSETS</div>
+              <div *ngIf="bsAssetRows.length === 0" class="empty-line">No assets recorded.</div>
+              <div class="bs-items-list">
+                <div *ngFor="let r of bsAssetRows" class="bs-item-row">
+                  <div class="item-name-wrap">
+                    <span class="item-name">{{ r.Ledger_Name }}</span>
+                    <span class="item-sub">{{ r.Group_Name }}</span>
+                  </div>
+                  <span class="item-amount font-mono-data" [class.text-loss]="r.Amount < 0">
+                    <span *ngIf="r.Amount < 0">-</span>₹{{ (r.Amount < 0 ? (r.Amount * -1) : r.Amount) | number:'1.2-2' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bs-card-footer">
+              <span class="footer-label">Total assets</span>
+              <span class="footer-value font-mono-data">₹{{ bsTotalAssets | number:'1.2-2' }}</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- Balance Sheet Equation Verification Bar -->
+        <section class="bs-verify-bar" [ngClass]="bsDiscrepancy < 0.05 ? 'verify-balanced' : 'verify-discrepancy'">
+          <div class="verify-left">
+            <span class="status-pill font-mono-data" [ngClass]="bsDiscrepancy < 0.05 ? 'pill-success' : 'pill-danger'">
+              {{ bsDiscrepancy < 0.05 ? '✓ 100% balanced' : '⚠ Discrepancy detected' }}
+            </span>
+            <span class="verify-text">
+              {{ bsDiscrepancy < 0.05 ? 'Assets = Liabilities + Equity (accounting equation verified)' : 'Difference: ₹' + (bsDiscrepancy | number:'1.2-2') }}
+            </span>
+          </div>
+          <div class="verify-right font-mono-data">
+            Assets <strong>₹{{ bsTotalAssets | number:'1.2-2' }}</strong> &nbsp;|&nbsp; Liabilities + Equity <strong>₹{{ bsTotalLiabilitiesAndEquity | number:'1.2-2' }}</strong>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+</div>

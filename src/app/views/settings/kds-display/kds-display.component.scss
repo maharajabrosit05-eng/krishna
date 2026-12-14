@@ -1,0 +1,245 @@
+// KDS Dashboard Premium Light Theme Style
+// Highly polished, modern card layouts, optimized text hierarchies & micro-animations
+
+.kds-wrapper {
+  background-color: #F8FAFC !important; // Sleek modern slate-gray background
+  font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #1E293B !important;
+  letter-spacing: -0.2px;
+}
+
+.kds-header {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.02), 0 4px 6px -4px rgba(0, 0, 0, 0.02) !important;
+  border-radius: 16px !important;
+  padding: 18px 24px !important;
+}
+
+// Micro-animation for logo pulsing connection indicator
+.kds-logo-pulse {
+  width: 12px;
+  height: 12px;
+  background-color: #10B981;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  animation: pulse-green 2.5s infinite;
+}
+
+@keyframes pulse-green {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+// Light Mode Premium Cards
+.kds-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 16px !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -2px rgba(0, 0, 0, 0.02) !important;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  // Thick top accent bar representing connection/warning state
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background-color: #3B82F6; // Default Blue
+    transition: background-color 0.3s ease;
+  }
+
+  &:hover {
+    transform: translateY(-5px);
+    border-color: #CBD5E1 !important;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05) !important;
+  }
+
+  // Age indicator states styling on top accent bar
+  &--normal {
+    &::before {
+      background-color: #10B981 !important; // Success Green
+    }
+  }
+
+  &--warning {
+    &::before {
+      background-color: #F59E0B !important; // Warning Yellow
+    }
+  }
+
+  &--danger {
+    &::before {
+      background-color: #EF4444 !important; // Danger Red
+    }
+  }
+}
+
+.kds-card-header {
+  background: #FAFBFC !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+  padding: 20px 16px 16px 16px !important;
+}
+
+.kds-card-body {
+  padding: 16px !important;
+}
+
+// Meta panel for Seating Info
+.meta-panel {
+  background-color: #F8FAFC;
+  border: 1px solid #F1F5F9;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.meta-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748B;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+
+.meta-value {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+// Badges
+.order-type-badge {
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.8px;
+  padding: 4px 8px !important;
+  border-radius: 6px !important;
+
+  &--dinein {
+    background: #EFF6FF !important;
+    color: #1E90FF !important;
+    border: 1px solid #DBEAFE !important;
+  }
+
+  &--takeaway {
+    background: #FFFBEB !important;
+    color: #D97706 !important;
+    border: 1px solid #FEF3C7 !important;
+  }
+}
+
+.timer-badge {
+  font-size: 13px;
+  font-weight: 850;
+  letter-spacing: 0.5px;
+  padding: 5px 12px !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+  color: #FFFFFF !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  &.bg-success {
+    background-color: #10B981 !important;
+  }
+  &.bg-warning {
+    background-color: #F59E0B !important;
+  }
+  &.bg-danger {
+    background-color: #EF4444 !important;
+  }
+}
+
+// Items List details
+.item-row {
+  border-color: #F1F5F9 !important;
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+
+  &:last-child {
+    border-bottom: none !important;
+  }
+}
+
+.item-name {
+  font-size: 16px;
+  font-weight: 750;
+  color: #1E293B;
+  line-height: 1.4;
+}
+
+.item-qty {
+  font-size: 15px;
+  font-weight: 900;
+  padding: 6px 12px !important;
+  border-radius: 8px !important;
+  background-color: #0F172A !important; // Solid High Contrast dark pill
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.1);
+}
+
+// Quote prep note styling
+.item-note {
+  border-left: 3.5px solid #EF4444 !important;
+  background-color: #FEF2F2 !important;
+  color: #991B1B !important;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+// Touch Target Sizing conforming to rules
+.btn-mark-ready {
+  min-height: 50px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  border-radius: 10px !important;
+  background-color: #10B981 !important;
+  border: none !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.2) !important;
+  transition: all 0.2s ease-in-out;
+
+  &:hover {
+    background-color: #059669 !important;
+    transform: scale(1.02);
+    box-shadow: 0 6px 10px -1px rgba(16, 185, 129, 0.3) !important;
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.empty-state {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 20px !important;
+  padding: 60px 40px !important;
+}

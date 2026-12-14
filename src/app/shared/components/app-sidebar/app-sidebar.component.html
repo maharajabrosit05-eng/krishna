@@ -1,0 +1,118 @@
+<!-- Mobile Semi-transparent Backdrop Overlay (<768px) -->
+<div class="sidebar-mobile-backdrop" *ngIf="sidebarToggleService.isMobileOpen()" (click)="closeMobile()"></div>
+
+<aside class="pos-sidebar" [class.collapsed]="isCollapsed && !isMobileView">
+
+  <!-- ── HEAD: Logo ── -->
+  <div class="sidebar-head">
+    <div class="brand" *ngIf="!isCollapsed || isMobileView">
+      <svg viewBox="0 0 36 36" fill="none" class="brand-logo">
+        <rect width="36" height="36" rx="10" fill="#1E40AF"/>
+        <path d="M10 26c0-4.418 3.582-8 8-8s8 3.582 8 8" stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="18" cy="13" r="4" stroke="#BFDBFE" stroke-width="1.8"/>
+      </svg>
+      <span class="brand-name">SmartPOS</span>
+    </div>
+    <div class="brand-icon-only" *ngIf="isCollapsed && !isMobileView">
+      <svg viewBox="0 0 36 36" fill="none" class="brand-logo">
+        <rect width="36" height="36" rx="10" fill="#1E40AF"/>
+        <path d="M10 26c0-4.418 3.582-8 8-8s8 3.582 8 8" stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="18" cy="13" r="4" stroke="#BFDBFE" stroke-width="1.8"/>
+      </svg>
+    </div>
+
+    <!-- Mobile Close 'X' Button -->
+    <button type="button" class="mobile-close-btn"
+      *ngIf="isMobileView || isMobileOpen"
+      (click)="closeMobile()"
+      aria-label="Close navigation menu"
+      title="Close Menu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ── NAV ── -->
+  <nav class="sidebar-nav" role="navigation">
+    <div class="menu-heading" *ngIf="!isCollapsed || isMobileView">Menu</div>
+    <ng-container *ngFor="let item of visibleNavItems">
+
+      <!-- Direct link (no children) -->
+      <a *ngIf="!item.children"
+         [routerLink]="item.url"
+         routerLinkActive="nav-active"
+         class="nav-item"
+         (click)="closeMobile()"
+         [title]="item.label">
+        <span class="nav-icon" [innerHTML]="item.icon"></span>
+        <span class="nav-label" *ngIf="!isCollapsed || isMobileView">{{ item.label }}</span>
+      </a>
+
+      <!-- Accordion group -->
+      <div *ngIf="item.children" class="nav-group">
+        <!-- Group button row: left part toggles, chevron toggles dropdown -->
+        <div class="nav-item nav-group-btn" 
+             [class.nav-active]="isChildActive(item)"
+             [class.group-open]="item.expanded" 
+             [title]="item.label"
+             (click)="toggleGroup(item)">
+          <span class="nav-icon" [innerHTML]="item.icon"></span>
+          <span class="nav-label" *ngIf="!isCollapsed || isMobileView">{{ item.label }}</span>
+          <!-- Click chevron → toggle dropdown -->
+          <button class="chevron-btn" *ngIf="!isCollapsed || isMobileView" 
+                  (click)="$event.stopPropagation(); toggleGroup(item)"
+                  type="button"
+                  [title]="item.expanded ? 'Collapse' : 'Expand'">
+            <span [innerHTML]="item.expanded ? chevronUpIcon : chevronDownIcon"></span>
+          </button>
+        </div>
+
+        <!-- Sub-items accordion -->
+        <div class="sub-items" *ngIf="item.expanded && (!isCollapsed || isMobileView)">
+          <a *ngFor="let child of item.children"
+             [routerLink]="child.url"
+             routerLinkActive="sub-active"
+             (click)="closeMobile()"
+             class="sub-item">
+            <span class="sub-icon" [innerHTML]="child.icon"></span>
+            <span class="sub-label flex-grow-1">{{ child.label }}</span>
+            <svg class="sub-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </a>
+        </div>
+
+        <!-- Collapsed flyout on hover (desktop only) -->
+        <div class="flyout" *ngIf="isCollapsed && !isMobileView">
+          <div class="flyout-header" (click)="goToHub(item)">
+            <span class="flyout-title">{{ item.label }}</span>
+            <span class="flyout-hint">View all →</span>
+          </div>
+          <a *ngFor="let child of item.children"
+             [routerLink]="child.url"
+             routerLinkActive="sub-active"
+             (click)="closeMobile()"
+             class="flyout-item">
+            <span class="sub-icon" [innerHTML]="child.icon"></span>
+            <span>{{ child.label }}</span>
+          </a>
+        </div>
+      </div>
+
+    </ng-container>
+  </nav>
+
+  <!-- ── FOOT ── -->
+  <div class="sidebar-foot">
+    <button class="nav-item" title="Notifications">
+      <span class="nav-icon" [innerHTML]="bellIcon"></span>
+      <span class="nav-label" *ngIf="!isCollapsed || isMobileView">Notifications</span>
+    </button>
+    <div class="avatar-row" [title]="isCollapsed ? 'Account' : ''">
+      <div class="avatar">A</div>
+      <span class="nav-label" *ngIf="!isCollapsed || isMobileView">Account</span>
+    </div>
+  </div>
+</aside>

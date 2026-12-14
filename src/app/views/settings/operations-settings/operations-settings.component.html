@@ -1,0 +1,392 @@
+<div class="container-fluid px-4 py-3 ops-config-page">
+  <div class="card shadow-sm border-0 rounded-3 ops-card">
+
+    <!-- ── Page Header ──────────────────────────────────── -->
+    <div class="ops-header d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 p-3 border-bottom">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn ops-back-btn" routerLink="/settings" title="Back to Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <div>
+          <h4 class="mb-0 ops-page-title">Operations Settings</h4>
+        </div>
+      </div>
+      <button type="button" class="btn ops-save-btn d-flex align-items-center justify-content-center gap-2"
+        [disabled]="saving" (click)="save()">
+        <svg *ngIf="!saving" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+          <polyline points="17 21 17 13 7 13 7 21" />
+          <polyline points="7 3 7 8 15 8" />
+        </svg>
+        <span class="spinner-border spinner-border-sm" *ngIf="saving"></span>
+        {{ saving ? 'Saving…' : 'Save Changes' }}
+      </button>
+    </div>
+
+    <!-- ── Loading ──────────────────────────────────────── -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-warning" role="status"></div>
+      <p class="text-secondary mt-2 small">Loading configurations…</p>
+    </div>
+
+    <!-- ── Main Body ─────────────────────────────────────── -->
+    <div *ngIf="!loading" class="p-4 ops-body">
+      <form>
+        <div class="row g-4">
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 1 — Table Management (B1)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="ops-section-card">
+              <!-- Section Header -->
+              <div class="ops-section-header d-flex align-items-center gap-2">
+                <div class="ops-section-icon table-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                    <line x1="9" y1="3" x2="9" y2="21" />
+                    <line x1="15" y1="3" x2="15" y2="21" />
+                    <line x1="3" y1="9" x2="21" y2="9" />
+                    <line x1="3" y1="15" x2="21" y2="15" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="ops-section-title mb-0">Table Management</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="ops-section-body">
+                <div class="row g-3">
+
+                  <!-- Merge Tables permission toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="ops-toggle-row">
+                      <div>
+                        <span class="ops-field-label">Merge Tables Permission<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ops-toggle" type="checkbox"
+                          [(ngModel)]="settings.Allow_Merge_Tables" name="Allow_Merge_Tables"
+                          id="allowMergeTables" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Transfer Order permission toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="ops-toggle-row">
+                      <div>
+                        <span class="ops-field-label">Transfer Order to Another Table<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ops-toggle" type="checkbox"
+                          [(ngModel)]="settings.Allow_Transfer_Order" name="Allow_Transfer_Order"
+                          id="allowTransferOrder" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Floors input configuration -->
+                  <div class="col-md-6 col-12">
+                    <label class="ops-field-label d-block mb-1" for="floorsList">Configure Floors<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <input type="text" class="form-control ops-input" id="floorsList"
+                      placeholder="e.g. Ground Floor, First Floor, Rooftop"
+                      [(ngModel)]="settings.Floors_List" name="Floors_List" />
+                  </div>
+
+                  <!-- Tables per floor -->
+                  <div class="col-md-6 col-12">
+                    <label class="ops-field-label d-block mb-1" for="tablesPerFloor">Tables per Floor<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <input type="number" class="form-control ops-input text-end" id="tablesPerFloor"
+                      placeholder="10" min="1" max="100"
+                      [(ngModel)]="settings.Tables_Per_Floor" name="Tables_Per_Floor" />
+                  </div>
+
+                  <!-- Table capacity -->
+                  <div class="col-md-6 col-12">
+                    <label class="ops-field-label d-block mb-1" for="tableCapacity">Table Capacity (Chairs)<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <select class="form-select ops-input" id="tableCapacity"
+                      [(ngModel)]="settings.Table_Capacity_Chairs" name="Table_Capacity_Chairs">
+                      <option *ngFor="let size of [1,2,3,4,5,6,8,10,12,16,20]" [ngValue]="size">
+                        {{ size }} {{ size === 1 ? 'Chair' : 'Chairs' }}
+                      </option>
+                    </select>
+                  </div>
+
+                  <!-- Auto release minutes -->
+                  <div class="col-md-6 col-12">
+                    <label class="ops-field-label d-block mb-1" for="autoReleaseMinutes">Auto-Release Table (Minutes)<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control ops-input text-end" id="autoReleaseMinutes"
+                        placeholder="30" min="5" max="240"
+                        [(ngModel)]="settings.Auto_Release_Table_Minutes" name="Auto_Release_Table_Minutes"
+                        style="min-width:0;" />
+                      <span class="input-group-text ops-input-addon">minutes</span>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 2 — Order Management (B2)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="ops-section-card">
+              <!-- Section Header -->
+              <div class="ops-section-header d-flex align-items-center gap-2">
+                <div class="ops-section-icon order-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                    <polyline points="10 9 9 9 8 9" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="ops-section-title mb-0">Order Management</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="ops-section-body">
+                <div class="row g-3">
+
+                  <!-- KOT mandatory toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="ops-toggle-row">
+                      <div>
+                        <span class="ops-field-label">KOT Mandatory Before Billing<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ops-toggle" type="checkbox"
+                          [(ngModel)]="settings.KOT_Mandatory" name="KOT_Mandatory"
+                          id="kotMandatory" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Allow modification after KOT toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="ops-toggle-row">
+                      <div>
+                        <span class="ops-field-label">Allow Modification After KOT<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ops-toggle" type="checkbox"
+                          [(ngModel)]="settings.Allow_Modification_After_KOT" name="Allow_Modification_After_KOT"
+                          id="allowModAfterKOT" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Require Guest Count toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="ops-toggle-row">
+                      <div>
+                        <span class="ops-field-label">Require Guest Count Prompt<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ops-toggle" type="checkbox"
+                          [(ngModel)]="settings.Require_Guest_Count" name="Require_Guest_Count"
+                          id="requireGuestCount" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Allow Open Items toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="ops-toggle-row">
+                      <div>
+                        <span class="ops-field-label">Allow Open Items (Manual Price)<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ops-toggle" type="checkbox"
+                          [(ngModel)]="settings.Allow_Open_Items" name="Allow_Open_Items"
+                          id="allowOpenItems" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Cancel KOT manager approval toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="ops-toggle-row">
+                      <div>
+                        <span class="ops-field-label">Manager Approval for Cancelled KOT<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ops-toggle" type="checkbox"
+                          [(ngModel)]="settings.Cancel_KOT_Requires_Approval" name="Cancel_KOT_Requires_Approval"
+                          id="cancelKOTRequiresApproval" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Held orders expiration hours -->
+                  <div class="col-md-6 col-12">
+                    <label class="ops-field-label d-block mb-1" for="heldOrderExpiry">Held Orders Expiry Duration<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control ops-input text-end" id="heldOrderExpiry"
+                        placeholder="24" min="1" max="168"
+                        [(ngModel)]="settings.Held_Orders_Expire_Hours" name="Held_Orders_Expire_Hours"
+                        style="min-width:0;" />
+                      <span class="input-group-text ops-input-addon">hours</span>
+                    </div>
+                  </div>
+
+                  <!-- Allowed order types checkboxes -->
+                  <div class="col-md-6 col-12">
+                    <label class="ops-field-label d-block mb-2">Allowed Order Workflows<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="d-flex flex-wrap gap-3 mt-1">
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input ops-checkbox" type="checkbox" id="allowDineIn"
+                          [(ngModel)]="settings.Allow_Dine_In" name="Allow_Dine_In" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="allowDineIn">Dine In</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input ops-checkbox" type="checkbox" id="allowTakeAway"
+                          [(ngModel)]="settings.Allow_Take_Away" name="Allow_Take_Away" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="allowTakeAway">Take Away</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input ops-checkbox" type="checkbox" id="allowDelivery"
+                          [(ngModel)]="settings.Allow_Delivery" name="Allow_Delivery" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="allowDelivery">Delivery</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Default order type -->
+                  <div class="col-md-6 col-12">
+                    <label class="ops-field-label d-block mb-1" for="defaultOrderType">Default Service Mode<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <select class="form-select ops-input" id="defaultOrderType"
+                      [(ngModel)]="settings.Default_Order_Type" name="Default_Order_Type">
+                      <option value="Dine In" [disabled]="!settings.Allow_Dine_In">Dine In</option>
+                      <option value="Take Away" [disabled]="!settings.Allow_Take_Away">Take Away</option>
+                      <option value="Delivery" [disabled]="!settings.Allow_Delivery">Delivery</option>
+                    </select>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 3 — Discount & Offers (B3)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="ops-section-card">
+              <!-- Section Header -->
+              <div class="ops-section-header d-flex align-items-center gap-2">
+                <div class="ops-section-icon discount-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="5" x2="5" y2="19" />
+                    <circle cx="6.5" cy="6.5" r="2.5" />
+                    <circle cx="17.5" cy="17.5" r="2.5" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="ops-section-title mb-0">Discount & Offers Policies</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="ops-section-body">
+                <div class="row g-3">
+
+                  <!-- Complimentary reason required toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="ops-toggle-row">
+                      <div>
+                        <span class="ops-field-label">Require Complimentary Reason<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ops-toggle" type="checkbox"
+                          [(ngModel)]="settings.Complimentary_Reason_Required" name="Complimentary_Reason_Required"
+                          id="complimentaryReason" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Discount visible on receipt toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="ops-toggle-row">
+                      <div>
+                        <span class="ops-field-label">Display Discounts on Printed Receipt<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ops-toggle" type="checkbox"
+                          [(ngModel)]="settings.Discount_Visible_On_Receipt" name="Discount_Visible_On_Receipt"
+                          id="discountVisibleReceipt" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Max Discount % -->
+                  <div class="col-md-6 col-12">
+                    <label class="ops-field-label d-block mb-1" for="maxDiscountPct">Max Cashier Discount Limit<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control ops-input text-end" id="maxDiscountPct"
+                        placeholder="100" min="0" max="100"
+                        [(ngModel)]="settings.Max_Discount_Pct" name="Max_Discount_Pct"
+                        style="min-width:0;" />
+                      <span class="input-group-text ops-input-addon">%</span>
+                    </div>
+                  </div>
+
+                  <!-- Manager approval threshold % -->
+                  <div class="col-md-6 col-12">
+                    <label class="ops-field-label d-block mb-1" for="approvalThreshold">Manager Approval Threshold<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control ops-input text-end" id="approvalThreshold"
+                        placeholder="20" min="0" max="100"
+                        [(ngModel)]="settings.Discount_Approval_Limit_Pct" name="Discount_Approval_Limit_Pct"
+                        style="min-width:0;" />
+                      <span class="input-group-text ops-input-addon">%</span>
+                    </div>
+                  </div>
+
+                  <!-- Allowed discount types checkbox row -->
+                  <div class="col-12">
+                    <label class="ops-field-label d-block mb-2">Allowed Discount Schemes<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="d-flex flex-wrap gap-4 mt-1">
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input ops-checkbox" type="checkbox" id="allowPct"
+                          [(ngModel)]="settings.Allow_Pct_Discount" name="Allow_Pct_Discount" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="allowPct">Percentage (%) Discount</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input ops-checkbox" type="checkbox" id="allowFlat"
+                          [(ngModel)]="settings.Allow_Flat_Discount" name="Allow_Flat_Discount" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="allowFlat">Flat Amount (₹) Discount</label>
+                      </div>
+                      <div class="form-check d-flex align-items-center gap-2">
+                        <input class="form-check-input ops-checkbox" type="checkbox" id="allowComplimentary"
+                          [(ngModel)]="settings.Allow_Complimentary_Discount" name="Allow_Complimentary_Discount" />
+                        <label class="form-check-label font-weight-500 text-dark small" for="allowComplimentary">Complimentary / Free Order</label>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /row -->
+      </form>
+    </div><!-- /body -->
+  </div><!-- /card -->
+</div>

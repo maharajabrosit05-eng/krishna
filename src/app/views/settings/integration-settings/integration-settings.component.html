@@ -1,0 +1,312 @@
+<div class="container-fluid px-4 py-3 int-config-page">
+  <div class="card shadow-sm border-0 rounded-3 int-card">
+
+    <!-- ── Page Header ──────────────────────────────────── -->
+    <div class="int-header d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 p-3 border-bottom">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn int-back-btn" routerLink="/settings" title="Back to Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <div>
+          <h4 class="mb-0 int-page-title">Integrations Settings</h4>
+        </div>
+      </div>
+      <button type="button" class="btn int-save-btn d-flex align-items-center justify-content-center gap-2"
+        [disabled]="saving" (click)="save()">
+        <svg *ngIf="!saving" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+          <polyline points="17 21 17 13 7 13 7 21" />
+          <polyline points="7 3 7 8 15 8" />
+        </svg>
+        <span class="spinner-border spinner-border-sm" *ngIf="saving"></span>
+        {{ saving ? 'Saving…' : 'Save Changes' }}
+      </button>
+    </div>
+
+    <!-- ── Loading ──────────────────────────────────────── -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-info" role="status"></div>
+      <p class="text-secondary mt-2 small">Loading configurations…</p>
+    </div>
+
+    <!-- ── Main Body ─────────────────────────────────────── -->
+    <div *ngIf="!loading" class="p-4 int-body">
+      <form>
+        <div class="row g-4">
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 1 — Online Orders (Swiggy / Zomato) (E1)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="int-section-card">
+              <!-- Section Header -->
+              <div class="int-section-header d-flex align-items-center gap-2">
+                <div class="int-section-icon delivery-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="1" y="3" width="15" height="13" />
+                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                    <circle cx="5.5" cy="18.5" r="2.5" />
+                    <circle cx="18.5" cy="18.5" r="2.5" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="int-section-title mb-0">Online Delivery Integrations</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="int-section-body">
+                <div class="row g-3">
+
+                  <!-- Auto accept orders toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="int-toggle-row">
+                      <div>
+                        <span class="int-field-label">Auto-Accept Partner Orders<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input int-toggle" type="checkbox"
+                          [(ngModel)]="integration.Auto_Accept_Online_Orders" name="Auto_Accept_Online_Orders"
+                          id="autoAcceptOrders" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Auto print KOT toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="int-toggle-row">
+                      <div>
+                        <span class="int-field-label">Auto-Print KOT on Online Orders<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input int-toggle" type="checkbox"
+                          [(ngModel)]="integration.Auto_Print_KOT_Online_Orders" name="Auto_Print_KOT_Online_Orders"
+                          id="autoPrintKOT" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Zomato API Key -->
+                  <div class="col-md-6 col-12">
+                    <label class="int-field-label d-block mb-1" for="zomatoKey">Zomato API Key<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <input type="text" class="form-control int-input" id="zomatoKey"
+                      placeholder="e.g. zm_live_45a0b778fe..."
+                      [(ngModel)]="integration.Zomato_API_Key" name="Zomato_API_Key" />
+                  </div>
+
+                  <!-- Swiggy Restaurant ID -->
+                  <div class="col-md-6 col-12">
+                    <label class="int-field-label d-block mb-1" for="swiggyId">Swiggy Restaurant ID<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <input type="text" class="form-control int-input" id="swiggyId"
+                      placeholder="e.g. SW-108239"
+                      [(ngModel)]="integration.Swiggy_Restaurant_ID" name="Swiggy_Restaurant_ID" />
+                  </div>
+
+                  <!-- Preparation Time Default -->
+                  <div class="col-md-6 col-12">
+                    <label class="int-field-label d-block mb-1" for="prepTime">Default Preparation Time<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control int-input text-end" id="prepTime"
+                        placeholder="30" min="5" max="180"
+                        [(ngModel)]="integration.Default_Prep_Time_Minutes" name="Default_Prep_Time_Minutes"
+                        style="min-width:0;" />
+                      <span class="input-group-text int-input-addon">minutes</span>
+                    </div>
+                  </div>
+
+                  <!-- Menu Sync Mode -->
+                  <div class="col-md-6 col-12">
+                    <label class="int-field-label d-block mb-1" for="menuSync">Menu Sync Strategy<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <select class="form-select int-input" id="menuSync"
+                      [(ngModel)]="integration.Menu_Sync_Mode" name="Menu_Sync_Mode">
+                      <option value="MANUAL">Manual — Push manually from POS panel</option>
+                      <option value="AUTO">Automatic — Push immediately on item status toggle</option>
+                    </select>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 2 — WhatsApp Receipt (E2)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="int-section-card">
+              <!-- Section Header -->
+              <div class="int-section-header d-flex align-items-center gap-2">
+                <div class="int-section-icon whatsapp-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="int-section-title mb-0">WhatsApp Receipt Service</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="int-section-body">
+                <div class="row g-3">
+
+                  <!-- Enable WhatsApp Receipt toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="int-toggle-row">
+                      <div>
+                        <span class="int-field-label">Enable WhatsApp Receipt Delivery<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input int-toggle" type="checkbox"
+                          [(ngModel)]="integration.Enable_Whatsapp_Receipt" name="Enable_Whatsapp_Receipt"
+                          id="enableWhatsapp" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Send Auto toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="int-toggle-row">
+                      <div>
+                        <span class="int-field-label">Send Automatically After Payment<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input int-toggle" type="checkbox"
+                          [(ngModel)]="integration.Send_Whatsapp_Auto_After_Payment" name="Send_Whatsapp_Auto_After_Payment"
+                          id="sendAutoWhatsapp" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Whatsapp API Key -->
+                  <div class="col-12">
+                    <label class="int-field-label d-block mb-1" for="whatsappKey">WhatsApp Business API Key<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <input type="text" class="form-control int-input" id="whatsappKey"
+                      placeholder="e.g. EAAGm0PX4ZCpsBA..."
+                      [(ngModel)]="integration.Whatsapp_Business_API_Key" name="Whatsapp_Business_API_Key" />
+                  </div>
+
+                  <!-- Message template -->
+                  <div class="col-12">
+                    <label class="int-field-label d-block mb-1" for="messageTemplate">Message Template<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <textarea class="form-control int-input py-2" id="messageTemplate" rows="3"
+                      placeholder="Enter WhatsApp template message copy..."
+                      [(ngModel)]="integration.Whatsapp_Message_Template" name="Whatsapp_Message_Template"></textarea>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 3 — Customer Loyalty (E3)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="int-section-card">
+              <!-- Section Header -->
+              <div class="int-section-header d-flex align-items-center gap-2">
+                <div class="int-section-icon loyalty-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                </div>
+                <div>
+                  <h6 class="int-section-title mb-0">Customer Loyalty Program</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="int-section-body">
+                <div class="row g-3">
+
+                  <!-- Enable Loyalty Points toggle -->
+                  <div class="col-md-12 col-12">
+                    <div class="int-toggle-row">
+                      <div>
+                        <span class="int-field-label">Enable Loyalty Accrual & Redemption<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input int-toggle" type="checkbox"
+                          [(ngModel)]="integration.Enable_Loyalty_Points" name="Enable_Loyalty_Points"
+                          id="enableLoyalty" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Points per 100 spent -->
+                  <div class="col-md-4 col-sm-6 col-12">
+                    <label class="int-field-label d-block mb-1" for="pointsEarned">Points per ₹100 Spent<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control int-input text-end" id="pointsEarned"
+                        placeholder="5" min="1" max="100"
+                        [(ngModel)]="integration.Points_Per_100_Spent" name="Points_Per_100_Spent"
+                        style="min-width:0;" />
+                      <span class="input-group-text int-input-addon">points</span>
+                    </div>
+                  </div>
+
+                  <!-- Redemption ratio -->
+                  <div class="col-md-4 col-sm-6 col-12">
+                    <label class="int-field-label d-block mb-1" for="pointsRedeem">Redemption Value (₹1)<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control int-input text-end" id="pointsRedeem"
+                        placeholder="10" min="1" max="1000"
+                        [(ngModel)]="integration.Redemption_Points_Per_Rupee" name="Redemption_Points_Per_Rupee"
+                        style="min-width:0;" />
+                      <span class="input-group-text int-input-addon">points</span>
+                    </div>
+                  </div>
+
+                  <!-- Min points to redeem -->
+                  <div class="col-md-4 col-sm-6 col-12">
+                    <label class="int-field-label d-block mb-1" for="minPoints">Minimum Points to Redeem<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control int-input text-end" id="minPoints"
+                        placeholder="100" min="0"
+                        [(ngModel)]="integration.Min_Points_To_Redeem" name="Min_Points_To_Redeem"
+                        style="min-width:0;" />
+                      <span class="input-group-text int-input-addon">points</span>
+                    </div>
+                  </div>
+
+                  <!-- Birthday offer default dropdown -->
+                  <div class="col-md-6 col-12">
+                    <label class="int-field-label d-block mb-1" for="birthdayOffer">Birthday Special Offer<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <select class="form-select int-input" id="birthdayOffer"
+                      [(ngModel)]="integration.Birthday_Offer_Type" name="Birthday_Offer_Type">
+                      <option value="NONE">No Special Offer</option>
+                      <option value="FREE_ITEM">Free Dessert / Beverage Special Item</option>
+                      <option value="PERCENT_OFF">Percentage Off Total Invoice</option>
+                    </select>
+                  </div>
+
+                  <!-- Birthday offer value input -->
+                  <div class="col-md-6 col-12" *ngIf="integration.Birthday_Offer_Type === 'PERCENT_OFF'">
+                    <label class="int-field-label d-block mb-1" for="birthdayValue">Birthday Discount Value<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control int-input text-end" id="birthdayValue"
+                        placeholder="15" min="1" max="100"
+                        [(ngModel)]="integration.Birthday_Offer_Value" name="Birthday_Offer_Value"
+                        style="min-width:0;" />
+                      <span class="input-group-text int-input-addon">%</span>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /row -->
+      </form>
+    </div><!-- /body -->
+  </div><!-- /card -->
+</div>

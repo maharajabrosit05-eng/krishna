@@ -1,0 +1,411 @@
+<div class="db-container animate-fade">
+
+  <!-- ==========================================
+       1. TOP BAR / HEADER
+       ========================================== -->
+  <div class="db-header d-flex flex-column flex-xl-row justify-content-between align-items-stretch align-items-xl-center gap-3">
+    <div class="db-header__title-block">
+      <h2 class="db-header__greeting m-0">
+        <span class="db-header__greeting-text">{{ getGreeting() }},</span>
+        <span class="db-header__user-name">{{ employeeName }}</span>
+        <span class="db-header__wave">👋</span>
+      </h2>
+    </div>
+    
+    <div class="db-header__meta d-flex flex-wrap align-items-center gap-2">
+      <!-- Date Range Selector (Modern 3D Interactive Datepicker) -->
+      <div class="db-dropdown-wrapper">
+        <button type="button" class="db-date-range-chip db-date-range-chip--btn" (click)="toggleDatepicker($event)">
+          <span class="db-date-range-chip__icon">📅</span>
+          <span class="db-date-range-chip__text">{{ getFormattedDateString(fromDate) }}</span>
+          <span class="db-date-range-chip__arrow">➔</span>
+          <span class="db-date-range-chip__text">{{ getFormattedDateString(toDate) }}</span>
+          <span class="db-date-range-chip__chevron" [class.db-date-range-chip__chevron--open]="isDatepickerOpen">▾</span>
+        </button>
+
+        <!-- Custom 3D Calendar Popup -->
+        <div class="db-calendar-popup animate-fade" *ngIf="isDatepickerOpen" (click)="$event.stopPropagation()">
+          <!-- Quick Presets -->
+          <div class="db-calendar-presets">
+            <button type="button" class="db-preset-btn" [class.db-preset-btn--active]="activePreset === 'today'" (click)="selectPreset('today', $event)">Today</button>
+            <button type="button" class="db-preset-btn" [class.db-preset-btn--active]="activePreset === 'yesterday'" (click)="selectPreset('yesterday', $event)">Yesterday</button>
+            <button type="button" class="db-preset-btn" [class.db-preset-btn--active]="activePreset === 'last7'" (click)="selectPreset('last7', $event)">Last 7 Days</button>
+            <button type="button" class="db-preset-btn" [class.db-preset-btn--active]="activePreset === 'thisMonth'" (click)="selectPreset('thisMonth', $event)">This Month</button>
+          </div>
+
+          <!-- Calendar Month Header & Navigation -->
+          <div class="db-calendar-header">
+            <button type="button" class="db-calendar-nav-btn" (click)="prevMonth($event)">‹</button>
+            <div class="db-calendar-month-label">{{ calendarMonthYearLabel }}</div>
+            <button type="button" class="db-calendar-nav-btn" (click)="nextMonth($event)">›</button>
+          </div>
+
+          <!-- Weekday Headers -->
+          <div class="db-calendar-weekdays">
+            <span *ngFor="let day of ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']">{{ day }}</span>
+          </div>
+
+          <!-- Days Grid -->
+          <div class="db-calendar-grid">
+            <div *ngFor="let day of calendarDays" 
+                 class="db-calendar-day"
+                 [class.db-calendar-day--outside]="!day.isCurrentMonth"
+                 [class.db-calendar-day--today]="day.isToday"
+                 [class.db-calendar-day--start]="day.isStart"
+                 [class.db-calendar-day--end]="day.isEnd"
+                 [class.db-calendar-day--in-range]="day.isInRange"
+                 [class.db-calendar-day--selected]="day.isSelected"
+                 (click)="onDateCellClick(day, $event)">
+              <span class="db-calendar-day-num">{{ day.dayNumber }}</span>
+            </div>
+          </div>
+
+          <!-- Calendar Footer Actions -->
+          <div class="db-calendar-footer">
+            <div class="db-calendar-selection-hint">
+              <span *ngIf="dateSelectionStep === 'start'">Select <b>Start Date</b></span>
+              <span *ngIf="dateSelectionStep === 'end'">Select <b>End Date</b></span>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="db-calendar-action-btn db-calendar-action-btn--cancel" (click)="cancelDateSelection($event)">Cancel</button>
+              <button type="button" class="db-calendar-action-btn db-calendar-action-btn--apply" (click)="applyDateSelection($event)">Apply Range</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Branch Dropdown -->
+      <div *ngIf="isAdmin && branches.length > 0" class="db-dropdown-wrapper">
+        <button type="button" class="db-meta-chip db-meta-chip--branch db-meta-chip--btn" (click)="toggleBranchDropdown($event)">
+          <span class="db-meta-chip__icon">🏪</span>
+          <span class="db-meta-chip__text fw-bold">{{ selectedBranchDisplayName }}</span>
+          <span class="db-meta-chip__chevron" [class.db-meta-chip__chevron--open]="isBranchDropdownOpen">▾</span>
+        </button>
+        <div class="db-dropdown-menu animate-fade" *ngIf="isBranchDropdownOpen" (click)="$event.stopPropagation()">
+          <div class="db-dropdown-item" 
+               *ngFor="let b of branches" 
+               [class.db-dropdown-item--active]="b.Branch_Code === branchCode"
+               (click)="selectBranchItem(b, $event)">
+            <span>{{ b.Branch_Name }}</span>
+            <span class="db-dropdown-check" *ngIf="b.Branch_Code === branchCode">✓</span>
+          </div>
+        </div>
+      </div>
+      <div *ngIf="!isAdmin || branches.length === 0" class="db-meta-chip db-meta-chip--branch">
+        <span class="db-meta-chip__icon">🏪</span>
+        <span class="db-meta-chip__text fw-bold">{{ branchName }}</span>
+      </div>
+
+      <!-- Till / Counter & Shift (Conditionally visible based on settings) -->
+      <ng-container *ngIf="isCounterShiftEnabled">
+        <!-- Till / Counter Dropdown -->
+        <div *ngIf="isAdmin" class="db-dropdown-wrapper">
+          <button type="button" class="db-meta-chip db-meta-chip--till db-meta-chip--btn" (click)="toggleTillDropdown($event)">
+            <span class="db-meta-chip__icon">🖥️</span>
+            <span class="db-meta-chip__text fw-bold">{{ selectedTillDisplayName }}</span>
+            <span class="db-meta-chip__chevron" [class.db-meta-chip__chevron--open]="isTillDropdownOpen">▾</span>
+          </button>
+          <div class="db-dropdown-menu animate-fade" *ngIf="isTillDropdownOpen" (click)="$event.stopPropagation()">
+            <div class="db-dropdown-item" 
+                 [class.db-dropdown-item--active]="selectedTill === 'ALL'"
+                 (click)="selectTillItem('ALL', $event)">
+              <span>All Counters</span>
+              <span class="db-dropdown-check" *ngIf="selectedTill === 'ALL'">✓</span>
+            </div>
+            <div class="db-dropdown-item" 
+                 *ngFor="let c of counters" 
+                 [class.db-dropdown-item--active]="(c.Counter_Code || c.Till_Code) === selectedTill"
+                 (click)="selectTillItem(c.Counter_Code || c.Till_Code, $event)">
+              <span>{{ c.Counter_Name || c.Counter_Code }}</span>
+              <span class="db-dropdown-check" *ngIf="(c.Counter_Code || c.Till_Code) === selectedTill">✓</span>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="!isAdmin" class="db-meta-chip db-meta-chip--till">
+          <span class="db-meta-chip__icon">🖥️</span>
+          <span class="db-meta-chip__text fw-bold">Counter: {{ selectedTillDisplayName }}</span>
+        </div>
+      </ng-container>
+      <!-- Date -->
+      <div class="db-meta-chip db-meta-chip--date">
+        <span class="db-meta-chip__icon">📅</span>
+        <span class="db-meta-chip__text fw-bold">{{ currentDate }}</span>
+      </div>
+      <!-- Time -->
+      <div class="db-meta-chip db-meta-chip--time">
+        <span class="db-meta-chip__icon">🕒</span>
+        <span class="db-meta-chip__text fw-bold">{{ currentTime }}</span>
+      </div>
+      <!-- Connection Status -->
+      <div class="db-status-badge" [class.db-status-badge--offline]="!systemOnline">
+        <span class="db-status-badge__dot"></span>
+        <span class="db-status-badge__text">{{ systemOnline ? 'System Online' : 'Offline' }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       2. KPI WIDGET CARDS ROW (Fluid Responsive Grid)
+       ========================================== -->
+  <div class="db-kpi-grid">
+    <!-- Today's Sales -->
+    <div class="db-kpi-card db-kpi-card--orange" *ngIf="canShow('METRIC_TODAYS_SALES')">
+      <div class="db-kpi-card__header">
+        <span class="db-kpi-card__label">Today's Sales</span>
+        <div class="db-kpi-card__icon-wrapper">₹</div>
+      </div>
+      <h4 class="db-kpi-card__value">₹{{ kpi.todaySales | number:'1.0-0' }}</h4>
+    </div>
+
+    <!-- Total Bills -->
+    <div class="db-kpi-card db-kpi-card--blue" *ngIf="canShow('METRIC_TOTAL_BILLS')">
+      <div class="db-kpi-card__header">
+        <span class="db-kpi-card__label">Total Bills</span>
+        <div class="db-kpi-card__icon-wrapper">📄</div>
+      </div>
+      <h4 class="db-kpi-card__value">{{ kpi.totalBills }}</h4>
+    </div>
+
+    <!-- Advance Collected -->
+    <div class="db-kpi-card db-kpi-card--green">
+      <div class="db-kpi-card__header">
+        <span class="db-kpi-card__label">Advance Collected</span>
+        <div class="db-kpi-card__icon-wrapper">💰</div>
+      </div>
+      <h4 class="db-kpi-card__value">₹{{ kpi.advanceCollected | number:'1.0-0' }}</h4>
+    </div>
+
+    <!-- Dine In Count (Bakery Mode: commented out)
+    <div class="db-kpi-card db-kpi-card--purple" *ngIf="!isBakery">
+      <div class="db-kpi-card__header">
+        <span class="db-kpi-card__label">Dine In</span>
+        <div class="db-kpi-card__icon-wrapper">🍽️</div>
+      </div>
+      <h4 class="db-kpi-card__value">{{ kpi.dineInCount }}</h4>
+      <span class="db-kpi-card__trend" *ngIf="kpi.totalBills > 0">
+        <span>{{ (kpi.dineInCount / kpi.totalBills * 100) | number:'1.0-0' }}%</span> of Bills
+      </span>
+    </div>
+    -->
+
+    <!-- Takeaway Count -->
+    <div class="db-kpi-card db-kpi-card--orange" *ngIf="canShow('METRIC_TAKEAWAY')">
+      <div class="db-kpi-card__header">
+        <span class="db-kpi-card__label">Takeaway</span>
+        <div class="db-kpi-card__icon-wrapper">🥡</div>
+      </div>
+      <h4 class="db-kpi-card__value">{{ kpi.takeawayCount }}</h4>
+      <span class="db-kpi-card__trend" *ngIf="kpi.totalBills > 0">
+        <span>{{ (kpi.takeawayCount / kpi.totalBills * 100) | number:'1.0-0' }}%</span> of Bills
+      </span>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       3. UNIFIED AUTO-REFLOW DASHBOARD WIDGETS GRID
+       ========================================== -->
+  <div class="db-widgets-grid">
+    <!-- Sales Overview Chart -->
+    <div class="db-widget-item" *ngIf="canShow('CHART_SALES_OVERVIEW')">
+      <div class="db-card db-card--blue h-100">
+        <div class="db-card__header d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <h6 class="db-card__title mb-0">Sales Overview</h6>
+            <span class="db-card__subtitle text-secondary small fw-bold">({{ fromDate === toDate ? 'Daily' : 'Hourly' }} Trend)</span>
+          </div>
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <span class="db-chart-badge">
+              <span class="db-chart-badge__dot"></span>
+              Total: ₹{{ totalHourlySales | number:'1.0-0' }}
+            </span>
+            <div class="btn-group border rounded-pill overflow-hidden bg-light p-0.5" role="group">
+              <button type="button" class="btn btn-xs py-0.5 px-2 font-weight-700" 
+                      [class.btn-primary]="hourlyChartType === 'line'"
+                      [class.btn-light]="hourlyChartType !== 'line'"
+                      style="font-size: 11px; height: 26px; border-radius: 20px;"
+                      (click)="setHourlyChartType('line')">
+                📈 Line
+              </button>
+              <button type="button" class="btn btn-xs py-0.5 px-2 font-weight-700" 
+                      [class.btn-primary]="hourlyChartType === 'bar'"
+                      [class.btn-light]="hourlyChartType !== 'bar'"
+                      style="font-size: 11px; height: 26px; border-radius: 20px;"
+                      (click)="setHourlyChartType('bar')">
+                📊 Bar
+              </button>
+            </div>
+            <a routerLink="/reports" class="db-card__link ms-1">View All →</a>
+          </div>
+        </div>
+        <div class="db-card__body">
+          <div class="db-chart-container">
+            <c-chart [type]="hourlyChartType" [data]="hourlyChartData" [options]="hourlyChartOptions"></c-chart>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payment Collection (Modes Breakdown) -->
+    <div class="db-widget-item" *ngIf="canShow('CHART_PAYMENT_MODES')">
+      <div class="db-card db-card--blue h-100">
+        <div class="db-card__header d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <h6 class="db-card__title mb-0">Payment Collection</h6>
+            <span class="db-card__subtitle text-secondary small fw-bold">(Modes Breakdown)</span>
+          </div>
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <span class="db-chart-badge">
+              <span class="db-chart-badge__dot"></span>
+              Total: ₹{{ totalPaymentSales | number:'1.0-0' }}
+            </span>
+            <a routerLink="/reports" class="db-card__link ms-1">View All →</a>
+          </div>
+        </div>
+        <div class="db-card__body">
+          <div class="db-chart-container">
+            <c-chart type="bar" [data]="paymentChartData" [options]="paymentChartOptions"></c-chart>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Selling Items Table Card -->
+    <div class="db-widget-item" *ngIf="canShow('WIDGET_TOP_SELLING')">
+      <div class="db-card db-card--orange h-100">
+        <div class="db-card__header d-flex justify-content-between align-items-center">
+          <h6 class="db-card__title mb-0">Top Selling Items</h6>
+          <a routerLink="/reports" class="db-card__link">View All →</a>
+        </div>
+        <div class="db-card__body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle m-0 db-custom-table">
+              <thead>
+                <tr>
+                  <th style="width: 48px;">#</th>
+                  <th>ITEM NAME</th>
+                  <th class="text-center" style="width: 120px;">QTY SOLD</th>
+                  <th class="text-end" style="width: 130px;">SALES VALUE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngIf="topSellingItems.length === 0">
+                  <td colspan="4" class="text-center py-4 text-secondary db-empty-cell">
+                    No items sold yet.
+                  </td>
+                </tr>
+                <tr *ngFor="let item of topSellingItems; let i = index">
+                  <td class="font-mono text-secondary fw-bold">{{ i + 1 }}</td>
+                  <td class="fw-bold text-dark">{{ item.Product_Name }}</td>
+                  <td class="text-center font-mono">{{ item.Total_Qty }}</td>
+                  <td class="text-end font-mono fw-bold">₹{{ item.Total_Revenue | number:'1.0-0' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Wise Sales Table Card -->
+    <div class="db-widget-item">
+      <div class="db-card db-card--purple h-100">
+        <div class="db-card__header d-flex justify-content-between align-items-center">
+          <h6 class="db-card__title mb-0">Category Wise Sales</h6>
+          <a routerLink="/reports" class="db-card__link">View All →</a>
+        </div>
+        <div class="db-card__body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle m-0 db-custom-table">
+              <thead>
+                <tr>
+                  <th style="width: 48px;">#</th>
+                  <th>CATEGORY NAME</th>
+                  <th class="text-center" style="width: 120px;">QTY SOLD</th>
+                  <th class="text-end" style="width: 130px;">SALES VALUE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngIf="categorySales.length === 0">
+                  <td colspan="4" class="text-center py-4 text-secondary db-empty-cell">
+                    No category sales recorded yet.
+                  </td>
+                </tr>
+                <tr *ngFor="let cat of categorySales; let i = index">
+                  <td class="font-mono text-secondary fw-bold">{{ i + 1 }}</td>
+                  <td class="fw-bold text-dark">{{ cat.Category_Name }}</td>
+                  <td class="text-center font-mono">{{ cat.Total_Qty }}</td>
+                  <td class="text-end font-mono fw-bold">₹{{ cat.Total_Amount | number:'1.0-0' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Transactions Grid -->
+    <div class="db-widget-item" *ngIf="canShow('WIDGET_RECENT_TRANSACTIONS')">
+      <div class="db-card db-card--indigo h-100">
+        <div class="db-card__header d-flex justify-content-between align-items-center">
+          <h6 class="db-card__title mb-0">Recent Transactions</h6>
+          <a routerLink="/reports" class="db-card__link">View All →</a>
+        </div>
+        <div class="db-card__body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle m-0 db-custom-table">
+              <thead>
+                <tr>
+                  <th>BILL NO</th>
+                  <th>TIME</th>
+                  <th class="text-end">AMOUNT</th>
+                  <th>PAYMENT</th>
+                  <th>STATUS</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngIf="recentTransactions.length === 0">
+                  <td colspan="5" class="text-center py-4 text-secondary db-empty-cell">
+                    No transactions recorded today.
+                  </td>
+                </tr>
+                <tr *ngFor="let bill of recentTransactions">
+                  <td class="fw-bold text-dark">{{ bill.Bill_No }}</td>
+                  <td class="small text-secondary">{{ bill.Bill_Time | date:'hh:mm a' }}</td>
+                  <td class="font-mono fw-bold text-end">₹{{ bill.Grand_Total | number:'1.2-2' }}</td>
+                  <td>
+                    <span class="payment-badge" [class.payment-badge--cash]="bill.Payment_Mode === 'CASH'" [class.payment-badge--upi]="bill.Payment_Mode === 'UPI'">
+                      {{ bill.Payment_Mode || 'CASH' }}
+                    </span>
+                  </td>
+                  <td><span class="badge badge-served">Completed</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions Control Panel -->
+    <div class="db-widget-item" *ngIf="canShow('WIDGET_QUICK_ACTIONS')">
+      <div class="db-card db-card--amber h-100">
+        <div class="db-card__header d-flex justify-content-center align-items-center">
+          <h6 class="db-card__title mb-0">Quick Actions</h6>
+        </div>
+        <div class="db-card__body d-flex flex-column justify-content-center p-3">
+          <div class="quick-actions-grid d-flex flex-column gap-3 justify-content-center h-100">
+            <a routerLink="/masters/product" class="action-btn action-btn--blue d-flex align-items-center justify-content-center gap-2 rounded-pill py-2 text-decoration-none">
+              <span class="action-btn__icon">🛠️</span>
+              <span class="action-btn__text fw-bold">Menu Management</span>
+            </a>
+            <a routerLink="/reports" class="action-btn action-btn--green d-flex align-items-center justify-content-center gap-2 rounded-pill py-2 text-decoration-none">
+              <span class="action-btn__icon">📊</span>
+              <span class="action-btn__text fw-bold">View Reports</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,160 @@
+<div class="container-fluid px-4 py-3 ntf-config-page">
+  <div class="card ntf-card border-0">
+    <!-- Page Header -->
+    <div class="ntf-header px-4 py-3 d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-3">
+        <button type="button" class="btn ntf-back-btn" routerLink="/settings">
+          <span>←</span>
+        </button>
+        <div>
+          <h5 class="ntf-page-title mb-0">Notification Settings</h5>
+        </div>
+      </div>
+      <button type="button" class="btn ntf-save-btn d-flex align-items-center gap-2" (click)="save()" [disabled]="saving">
+        <span *ngIf="saving" class="spinner-border spinner-border-sm"></span>
+        <span>Save Changes</span>
+      </button>
+    </div>
+
+    <!-- Page Body -->
+    <div class="ntf-body p-4">
+      <form #ntfForm="ngForm">
+        <div class="row g-4">
+
+          <!-- ════════════════════════════════════════════════════
+               SECTION 1 — Alerts & Thresholds Configuration (H1)
+          ═════════════════════════════════════════════════════ -->
+          <div class="col-12">
+            <div class="ntf-section-card">
+              <!-- Section Header -->
+              <div class="ntf-section-header d-flex align-items-center gap-2">
+                <div class="ntf-section-icon alerts-icon">
+                  <span>🔔</span>
+                </div>
+                <div>
+                  <h6 class="ntf-section-title mb-0">In-App Alerts & Notifications</h6>
+                </div>
+              </div>
+
+              <!-- Section Body -->
+              <div class="ntf-section-body p-4">
+                <div class="row g-3">
+
+                  <!-- Sound on new order toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="ntf-toggle-row">
+                      <div>
+                        <span class="ntf-field-label">Enable Sound Alert on New KOT<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ntf-toggle" type="checkbox"
+                          [(ngModel)]="notifications.Sound_On_New_Order" name="Sound_On_New_Order"
+                          id="soundNewOrder" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Sound on payment received toggle -->
+                  <div class="col-md-6 col-12" *ngIf="authService.hasPermission('SETTING_SOUND_ALERT_PAYMENT')">
+                    <div class="ntf-toggle-row">
+                      <div>
+                        <span class="ntf-field-label">Enable Sound Alert on Payments</span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ntf-toggle" type="checkbox"
+                          [(ngModel)]="notifications.Sound_On_Payment_Received" name="Sound_On_Payment_Received"
+                          id="soundPaymentRec" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Sound Alert on Payment Voice toggle -->
+                  <div class="col-md-6 col-12" *ngIf="authService.hasPermission('SETTING_SOUND_ALERT_VOICE')">
+                    <div class="ntf-toggle-row">
+                      <div>
+                        <span class="ntf-field-label">Enable Sound Alert on Payment Voice</span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ntf-toggle" type="checkbox"
+                          [(ngModel)]="notifications.Sound_On_Payment_Voice" name="Sound_On_Payment_Voice"
+                          id="soundPaymentVoice" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- POS Sound Alert toggle -->
+                  <div class="col-md-6 col-12" *ngIf="authService.hasPermission('SETTING_SOUND_ALERT_KDS_TO_POS')">
+                    <div class="ntf-toggle-row">
+                      <div>
+                        <span class="ntf-field-label">Sound Alert on KDS to POS Screen</span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ntf-toggle" type="checkbox"
+                          [(ngModel)]="notifications.POS_Sound_Alert" name="POS_Sound_Alert"
+                          id="posSoundAlert" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- KDS Sound Alert toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="ntf-toggle-row">
+                      <div>
+                        <span class="ntf-field-label">Sound Alert on KDS Screen New Order</span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ntf-toggle" type="checkbox"
+                          [(ngModel)]="notifications.KDS_Sound_Alert_New_Order" name="KDS_Sound_Alert_New_Order"
+                          id="kdsSoundAlert" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Low stock alert toggle -->
+                  <div class="col-md-6 col-12">
+                    <div class="ntf-toggle-row">
+                      <div>
+                        <span class="ntf-field-label">Enable Low Stock Alerts<span class="badge-inactive" title="Not yet active in POS frontend"></span></span>
+                      </div>
+                      <div class="form-check form-switch p-0 m-0">
+                        <input class="form-check-input ntf-toggle" type="checkbox"
+                          [(ngModel)]="notifications.Low_Stock_Alert" name="Low_Stock_Alert"
+                          id="lowStockAlert" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- KOT delay alert threshold -->
+                  <div class="col-md-6 col-12">
+                    <label class="ntf-field-label d-block mb-1" for="kotDelay">KOT Delay Alert Threshold<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control ntf-input text-end" id="kotDelay"
+                        placeholder="10" min="1" max="120"
+                        [(ngModel)]="notifications.Kot_Delay_Alert_Minutes" name="Kot_Delay_Alert_Minutes"
+                        style="min-width:0;" />
+                      <span class="input-group-text ntf-input-addon">minutes</span>
+                    </div>
+                  </div>
+
+                  <!-- Table pending alerts minutes -->
+                  <div class="col-md-6 col-12">
+                    <label class="ntf-field-label d-block mb-1" for="tablePending">Table Seated Inactivity Alert<span class="badge-inactive" title="Not yet active in POS frontend"></span></label>
+                    <div class="input-group">
+                      <input type="number" class="form-control ntf-input text-end" id="tablePending"
+                        placeholder="15" min="1" max="180"
+                        [(ngModel)]="notifications.Table_Pending_Alert_Minutes" name="Table_Pending_Alert_Minutes"
+                        style="min-width:0;" />
+                      <span class="input-group-text ntf-input-addon">minutes</span>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /row -->
+      </form>
+    </div><!-- /body -->
+  </div><!-- /card -->
+</div>

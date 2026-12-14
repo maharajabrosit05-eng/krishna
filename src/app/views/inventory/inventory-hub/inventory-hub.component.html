@@ -1,0 +1,36 @@
+<div class="hub-page">
+  <!-- Header Title with Back to POS -->
+  <div class="d-flex justify-content-between align-items-center mb-4 px-1" style="font-family: 'Sora', sans-serif !important;">
+    <div class="d-flex align-items-center gap-3">
+      <button class="btn settings-back-btn" routerLink="/pos" title="Back to POS">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      </button>
+      <div>
+        <h3 class="mb-0 text-dark font-weight-600">Inventory Hub</h3>
+        <p class="text-muted small mb-0 mt-1">Manage suppliers and purchase inward (GRN)</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="hub-grid">
+    <div
+      *ngFor="let card of cards; let i = index"
+      class="hub-card"
+      [style.--c]="card.borderColor"
+      [style.animation-delay]="(i * 30) + 'ms'"
+      (click)="navigateTo(card.url)"
+      [title]="card.name"
+    >
+      <!-- App-icon style gradient square -->
+      <div class="app-icon" [style.background]="card.gradient">
+        <span [innerHTML]="card.icon"></span>
+      </div>
+
+      <!-- Module label -->
+      <span class="module-name">{{ card.name }}</span>
+    </div>
+  </div>
+</div>

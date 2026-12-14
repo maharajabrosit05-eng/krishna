@@ -1,0 +1,561 @@
+<div class="bulk-editor-inline-container w-100 h-100 d-flex flex-column flex-grow-1 overflow-hidden bg-white">
+
+  <!-- ── INLINE HEADER BAR ─────────────────────────────────────────────────── -->
+  <div class="inline-editor-header px-4 py-2.5 d-flex align-items-center justify-content-between border-bottom bg-white">
+    <div class="d-flex align-items-center gap-2.5">
+      <div class="modal-icon-badge d-flex align-items-center justify-content-center rounded-2">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+        </svg>
+      </div>
+      <div>
+        <h5 class="m-0 font-weight-700 text-dark font-size-15">Bulk Product Editor</h5>
+        <small class="text-secondary font-size-12">Batch update rates, categories, units &amp; inline spreadsheet editing (Auto-saves to database)</small>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-primary action-btn px-3 d-flex align-items-center gap-1.5" (click)="close()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        <span>Done &amp; Back to List</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── TOP BATCH ACTION BAR (BILLMAN EXACT SPEC) ─────────────────────────── -->
+  <div class="batch-action-bar px-4 py-2.5 bg-light border-bottom">
+    
+    <!-- Row 1: Dropdown Updates -->
+    <div class="row g-2 align-items-center mb-2">
+      <div class="col-md-2 col-6">
+        <label class="form-label font-size-11 font-weight-600 text-secondary mb-1">Set category</label>
+        <select class="form-select form-select-sm" [(ngModel)]="batchForm.categoryCode">
+          <option value="">— keep —</option>
+          <option *ngFor="let c of categories" [value]="c.Category_Code || c.category_code">
+            {{ c.Category_Name || c.category_name }}
+          </option>
+        </select>
+      </div>
+
+      <div class="col-md-2 col-6">
+        <label class="form-label font-size-11 font-weight-600 text-secondary mb-1">Set unit</label>
+        <select class="form-select form-select-sm" [(ngModel)]="batchForm.uomCode">
+          <option value="">— keep —</option>
+          <option *ngFor="let u of uoms" [value]="u.UOM_Code || u.Uom_Code">
+            {{ u.UOM_Name || u.Uom_Name }}
+          </option>
+        </select>
+      </div>
+
+      <div class="col-md-2 col-6">
+        <label class="form-label font-size-11 font-weight-600 text-secondary mb-1">Set tax rate</label>
+        <select class="form-select form-select-sm" [(ngModel)]="batchForm.gstCode">
+          <option value="">— keep —</option>
+          <option *ngFor="let g of gsts" [value]="g.GST_Code || g.Gst_Code">
+            {{ g.GST_Name || g.Gst_Name }}
+          </option>
+        </select>
+      </div>
+
+      <div class="col-md-2 col-6">
+        <label class="form-label font-size-11 font-weight-600 text-secondary mb-1">Set status</label>
+        <select class="form-select form-select-sm" [(ngModel)]="batchForm.status">
+          <option value="">— keep —</option>
+          <option value="A">Active</option>
+          <option value="D">Inactive</option>
+        </select>
+      </div>
+
+      <!-- Row 2 / Pricing % Adjustments -->
+      <div class="col-md-2 col-6">
+        <label class="form-label font-size-11 font-weight-600 text-secondary mb-1">Sale price %</label>
+        <input type="number" step="any" class="form-control form-control-sm font-mono text-end" placeholder="e.g. 10 / -5" [(ngModel)]="batchForm.salePricePct">
+      </div>
+
+      <div class="col-md-2 col-6">
+        <label class="form-label font-size-11 font-weight-600 text-secondary mb-1">MRP %</label>
+        <input type="number" step="any" class="form-control form-control-sm font-mono text-end" placeholder="e.g. 10" [(ngModel)]="batchForm.mrpPct">
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── SEARCH & FILTER CONTROLS BAR ─────────────────────────────────────── -->
+  <div class="search-filters-bar px-4 py-2 bg-white border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+    
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      <!-- Search Input -->
+      <div class="search-input-wrapper position-relative" style="width: 240px;">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text"
+               class="form-control form-control-sm font-size-12"
+               placeholder="Search name / code / barcode..."
+               [(ngModel)]="filters.searchQuery"
+               (ngModelChange)="onFilterChange()"
+               (focus)="$event.target.select()"
+               (click)="$event.target.select()">
+        <button type="button" class="search-clear-btn" *ngIf="filters.searchQuery"
+                (click)="filters.searchQuery = ''; onFilterChange()" title="Clear search">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Quick Category Filter -->
+      <select class="form-select form-select-sm font-size-12" style="width: 140px;" [(ngModel)]="filters.categoryCode" (change)="onFilterChange()">
+        <option value="">All categories</option>
+        <option *ngFor="let c of categories" [value]="c.Category_Code || c.category_code">
+          {{ c.Category_Name || c.category_name }}
+        </option>
+      </select>
+
+      <!-- Quick GST Filter -->
+      <select class="form-select form-select-sm font-size-12" style="width: 110px;" [(ngModel)]="filters.gstCode" (change)="onFilterChange()">
+        <option value="">All GST</option>
+        <option *ngFor="let g of gsts" [value]="g.GST_Code || g.Gst_Code">
+          {{ g.GST_Name || g.Gst_Name }}
+        </option>
+      </select>
+
+      <!-- Quick UOM Filter -->
+      <select class="form-select form-select-sm font-size-12" style="width: 110px;" [(ngModel)]="filters.uomCode" (change)="onFilterChange()">
+        <option value="">All units</option>
+        <option *ngFor="let u of uoms" [value]="u.UOM_Code || u.Uom_Code">
+          {{ u.UOM_Name || u.Uom_Name }}
+        </option>
+      </select>
+
+      <!-- Columns Customization Dropdown (Matches Product Master Spec) -->
+      <div class="searchable-dropdown columns-dropdown" (click)="$event.stopPropagation()">
+        <button type="button" class="btn btn-sm btn-outline-secondary action-btn d-flex align-items-center gap-1.5" (click)="toggleColumnsDropdown($event)" title="Customize visible table columns">
+          <svg class="trigger-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>
+          </svg>
+          <span class="trigger-label">Columns</span>
+          <span class="badge bg-primary text-white" *ngIf="activeOptionalColumnsCount > 0" style="font-size: 10px; padding: 1px 5px; border-radius: 8px; font-weight: 600;">
+            +{{ activeOptionalColumnsCount }}
+          </span>
+          <svg class="trigger-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+
+        <!-- Columns Dropdown Menu: Header with Select All / Reset, Search Box, List, Done button -->
+        <div class="searchable-dropdown-menu columns-dropdown-menu shadow" *ngIf="isColumnsDropdownOpen" (click)="$event.stopPropagation()">
+          <div class="columns-menu-header d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom">
+            <span class="columns-title">Columns ({{ activeOptionalColumnsCount }}/{{ optionalColumnsDef.length }})</span>
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn-link-action text-primary" (click)="selectAllOptionalColumns()">Select All</button>
+              <span class="action-divider text-muted">•</span>
+              <button type="button" class="btn-link-action text-secondary" (click)="resetColumnsToDefault()">Reset</button>
+            </div>
+          </div>
+
+          <div class="dropdown-search-wrap">
+            <svg class="dropdown-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+              type="text"
+              class="dropdown-search-input"
+              placeholder="Search columns..."
+              [(ngModel)]="columnsSearchQuery"
+            />
+          </div>
+
+          <div class="dropdown-options-list" style="max-height: 250px;">
+            <div
+              *ngFor="let opt of filteredOptionalColumns"
+              class="dropdown-option columns-option"
+              [class.selected]="isOptionalColumnActive(opt.key)"
+              (click)="toggleOptionalColumn(opt.key)"
+            >
+              <span class="column-name-text">{{ opt.label }}</span>
+              <input
+                type="checkbox"
+                class="form-check-input m-0 column-checkbox"
+                [checked]="isOptionalColumnActive(opt.key)"
+                (click)="$event.stopPropagation(); toggleOptionalColumn(opt.key)"
+              />
+            </div>
+            <div class="dropdown-no-results" *ngIf="filteredOptionalColumns.length === 0">
+              No columns found
+            </div>
+          </div>
+
+          <div class="columns-menu-footer pt-2 mt-2 border-top d-flex align-items-center justify-content-between">
+            <span class="footer-note">Auto-saved to device</span>
+            <button type="button" class="btn btn-sm btn-primary done-btn" (click)="isColumnsDropdownOpen = false">Done</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clear all filters -->
+      <button *ngIf="activeFiltersCount > 0"
+              type="button"
+              class="btn btn-sm btn-link text-secondary font-size-12 p-0 text-decoration-none"
+              (click)="clearAllFilters()">
+        Clear all
+      </button>
+    </div>
+
+    <!-- Right: Apply Batch Button & Match Count -->
+    <div class="d-flex align-items-center gap-3">
+      <small class="text-secondary font-size-12">
+        <strong>{{ totalFilteredCount }}</strong> matching
+      </small>
+
+      <button type="button"
+              class="btn btn-sm btn-primary action-btn px-3.5 shadow-sm d-flex align-items-center gap-1.5"
+              [disabled]="selectedIds.size === 0 || !hasBatchActionsToApply || isApplyingBatch"
+              (click)="applyBatchToSelected()">
+        <span *ngIf="!isApplyingBatch">Apply to {{ selectedIds.size }}</span>
+        <span *ngIf="isApplyingBatch">Updating {{ batchProgress.current }}/{{ batchProgress.total }}...</span>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ── SECONDARY FILTERS BAR (PERMANENTLY VISIBLE, CLEAN & BALANCED) ──────── -->
+  <div class="secondary-filters-bar px-4 py-2 bg-light border-bottom d-flex flex-wrap align-items-center gap-3 font-size-12">
+    
+    <!-- Price Ranges -->
+    <div class="d-flex align-items-center gap-1.5">
+      <span class="filter-label text-secondary font-weight-600">Sale price ₹:</span>
+      <input type="number" placeholder="from" class="form-control form-control-sm font-mono text-end filter-num-input"
+             [(ngModel)]="filters.salePriceMin" (ngModelChange)="onFilterChange()">
+      <span class="text-secondary font-size-11">to</span>
+      <input type="number" placeholder="to" class="form-control form-control-sm font-mono text-end filter-num-input"
+             [(ngModel)]="filters.salePriceMax" (ngModelChange)="onFilterChange()">
+    </div>
+
+    <div class="filter-divider d-none d-md-block"></div>
+
+    <div class="d-flex align-items-center gap-1.5">
+      <span class="filter-label text-secondary font-weight-600">MRP ₹:</span>
+      <input type="number" placeholder="from" class="form-control form-control-sm font-mono text-end filter-num-input"
+             [(ngModel)]="filters.mrpMin" (ngModelChange)="onFilterChange()">
+      <span class="text-secondary font-size-11">to</span>
+      <input type="number" placeholder="to" class="form-control form-control-sm font-mono text-end filter-num-input"
+             [(ngModel)]="filters.mrpMax" (ngModelChange)="onFilterChange()">
+    </div>
+
+    <div class="filter-divider d-none d-md-block"></div>
+
+    <!-- Missing Checkboxes -->
+    <div class="d-flex align-items-center gap-2.5">
+      <span class="filter-label text-secondary font-weight-600">Missing:</span>
+      <label class="form-check m-0 d-flex align-items-center gap-1.5 cursor-pointer font-size-12">
+        <input class="form-check-input m-0" type="checkbox" [(ngModel)]="filters.missingBarcode" (change)="onFilterChange()">
+        <span>Barcode</span>
+      </label>
+      <label class="form-check m-0 d-flex align-items-center gap-1.5 cursor-pointer font-size-12">
+        <input class="form-check-input m-0" type="checkbox" [(ngModel)]="filters.missingHsn" (change)="onFilterChange()">
+        <span>HSN</span>
+      </label>
+      <label class="form-check m-0 d-flex align-items-center gap-1.5 cursor-pointer font-size-12">
+        <input class="form-check-input m-0" type="checkbox" [(ngModel)]="filters.missingGst" (change)="onFilterChange()">
+        <span>GST rate</span>
+      </label>
+    </div>
+
+    <div class="filter-divider d-none d-md-block"></div>
+
+    <!-- Status Radios -->
+    <div class="d-flex align-items-center gap-2.5">
+      <span class="filter-label text-secondary font-weight-600">Status:</span>
+      <label class="form-check m-0 d-flex align-items-center gap-1 cursor-pointer font-size-12">
+        <input class="form-check-input m-0" type="radio" name="bulkStatusRadio" value="ALL" [(ngModel)]="filters.status" (change)="onFilterChange()">
+        <span>All</span>
+      </label>
+      <label class="form-check m-0 d-flex align-items-center gap-1 cursor-pointer font-size-12">
+        <input class="form-check-input m-0" type="radio" name="bulkStatusRadio" value="ACTIVE" [(ngModel)]="filters.status" (change)="onFilterChange()">
+        <span>Active</span>
+      </label>
+      <label class="form-check m-0 d-flex align-items-center gap-1 cursor-pointer font-size-12">
+        <input class="form-check-input m-0" type="radio" name="bulkStatusRadio" value="INACTIVE" [(ngModel)]="filters.status" (change)="onFilterChange()">
+        <span>Inactive</span>
+      </label>
+    </div>
+
+  </div>
+
+  <!-- ── PROGRESS BAR (DURING BATCH UPDATE) ────────────────────────────────── -->
+  <div *ngIf="isApplyingBatch" class="px-4 py-1.5 bg-primary-subtle border-bottom d-flex align-items-center justify-content-between">
+    <small class="text-primary font-weight-600">
+      Updating product catalog: {{ batchProgress.current }} of {{ batchProgress.total }} completed...
+    </small>
+    <div class="progress flex-grow-1 mx-3 rounded-pill" style="height: 6px; max-width: 300px;">
+      <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" [style.width.%]="batchProgress.percentage"></div>
+    </div>
+    <small class="text-primary font-weight-600 font-mono">{{ batchProgress.percentage }}%</small>
+  </div>
+
+  <!-- ── EDITABLE PRODUCTS SPREADSHEET TABLE ───────────────────────────────── -->
+  <div class="table-responsive flex-grow-1 m-0" (scroll)="onTableScroll($event)" style="max-height: calc(100vh - 290px); overflow-y: auto;">
+    <table class="table table-sm table-hover align-middle m-0 editor-table">
+      <thead class="sticky-top bg-light">
+        <tr>
+          <th style="width: 38px;" class="text-center">
+            <input class="form-check-input m-0 cursor-pointer"
+                   type="checkbox"
+                   [checked]="allCurrentPageSelected"
+                   (change)="toggleSelectAllCurrentPage($any($event.target).checked)">
+          </th>
+          <th style="min-width: 200px;">PRODUCT</th>
+          <th style="width: 110px;">BARCODE</th>
+          <th style="width: 140px;">CATEGORY</th>
+          <th style="width: 90px;">UNIT</th>
+          <th style="width: 100px;">GST %</th>
+          <th style="width: 105px;" class="text-end">SALE PRICE</th>
+          <th style="width: 105px;" class="text-end">MRP</th>
+          <th style="width: 105px;" class="text-end">COST</th>
+          <th style="width: 85px;" class="text-center">STATUS</th>
+          <!-- Dynamic Optional Column Headers -->
+          <th *ngFor="let col of activeOptionalColumns"
+              [style.width]="col.width"
+              [class.text-end]="col.type === 'number'"
+              [class.text-center]="col.type === 'toggle'">
+            {{ col.label | uppercase }}
+          </th>
+          <th style="width: 65px;" class="text-center">SAVE</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of visibleItems; trackBy: trackByProductCode"
+            [class.table-active]="isItemSelected(item.Product_Code)"
+            [class.row-modified]="item.isModified">
+          
+          <!-- Checkbox -->
+          <td class="text-center">
+            <input class="form-check-input m-0 cursor-pointer"
+                   type="checkbox"
+                   [checked]="isItemSelected(item.Product_Code)"
+                   (change)="toggleItemSelection(item.Product_Code)">
+          </td>
+
+          <!-- Product Name -->
+          <td>
+            <input type="text"
+                   class="form-control form-control-sm cell-input font-weight-600 text-dark"
+                   [(ngModel)]="item.Product_Name"
+                   (input)="onInlineCellChange(item)"
+                   (blur)="onInlineCellBlur(item)"
+                   (keydown.enter)="$any($event.target).blur()">
+          </td>
+
+          <!-- Barcode -->
+          <td>
+            <input type="text"
+                   class="form-control form-control-sm cell-input font-mono"
+                   placeholder="—"
+                   [(ngModel)]="item.Barcode"
+                   (input)="onInlineCellChange(item)"
+                   (blur)="onInlineCellBlur(item)"
+                   (keydown.enter)="$any($event.target).blur()">
+          </td>
+
+          <!-- Category Dropdown -->
+          <td>
+            <select class="form-select form-select-sm cell-select"
+                    [(ngModel)]="item.Category_Code"
+                    (change)="onDropdownChange(item)">
+              <option *ngFor="let c of categories" [value]="c.Category_Code || c.category_code">
+                {{ c.Category_Name || c.category_name }}
+              </option>
+            </select>
+          </td>
+
+          <!-- Unit Dropdown -->
+          <td>
+            <select class="form-select form-select-sm cell-select"
+                    [(ngModel)]="item.UOM_Code"
+                    (change)="onDropdownChange(item)">
+              <option *ngFor="let u of uoms" [value]="u.UOM_Code || u.Uom_Code">
+                {{ u.UOM_Name || u.Uom_Name }}
+              </option>
+            </select>
+          </td>
+
+          <!-- GST Dropdown -->
+          <td>
+            <select class="form-select form-select-sm cell-select"
+                    [(ngModel)]="item.GST_Code"
+                    (change)="onDropdownChange(item)">
+              <option value="">— none —</option>
+              <option *ngFor="let g of gsts" [value]="g.GST_Code || g.Gst_Code">
+                {{ g.GST_Name || g.Gst_Name }}
+              </option>
+            </select>
+          </td>
+
+          <!-- Sale Price -->
+          <td class="text-end">
+            <input type="number"
+                   step="any"
+                   class="form-control form-control-sm cell-input font-mono text-end font-weight-600 text-dark"
+                   [(ngModel)]="item.Selling_Price"
+                   (input)="onInlineCellChange(item)"
+                   (blur)="onInlineCellBlur(item)"
+                   (keydown.enter)="$any($event.target).blur()">
+          </td>
+
+          <!-- MRP Price -->
+          <td class="text-end">
+            <input type="number"
+                   step="any"
+                   class="form-control form-control-sm cell-input font-mono text-end text-secondary"
+                   [(ngModel)]="item.MRP_Price"
+                   (input)="onInlineCellChange(item)"
+                   (blur)="onInlineCellBlur(item)"
+                   (keydown.enter)="$any($event.target).blur()">
+          </td>
+
+          <!-- Cost Price -->
+          <td class="text-end">
+            <input type="number"
+                   step="any"
+                   class="form-control form-control-sm cell-input font-mono text-end text-secondary"
+                   [(ngModel)]="item.Cost_Price"
+                   (input)="onInlineCellChange(item)"
+                   (blur)="onInlineCellBlur(item)"
+                   (keydown.enter)="$any($event.target).blur()">
+          </td>
+
+          <!-- Status Toggle -->
+          <td class="text-center">
+            <span class="badge cursor-pointer px-2 py-1 font-size-11"
+                  [class.bg-success-subtle]="item.Is_Active === 'A' || item.Is_Active === 'ACTIVE'"
+                  [class.text-success]="item.Is_Active === 'A' || item.Is_Active === 'ACTIVE'"
+                  [class.bg-secondary-subtle]="item.Is_Active !== 'A' && item.Is_Active !== 'ACTIVE'"
+                  [class.text-secondary]="item.Is_Active !== 'A' && item.Is_Active !== 'ACTIVE'"
+                  (click)="toggleItemStatus(item)"
+                  [title]="(item.Is_Active === 'A' || item.Is_Active === 'ACTIVE') ? 'Click to deactivate' : 'Click to activate'">
+              {{ (item.Is_Active === 'A' || item.Is_Active === 'ACTIVE') ? 'Active' : 'Inactive' }}
+            </span>
+          </td>
+
+          <!-- Dynamic Optional Column Cells -->
+          <ng-container *ngFor="let col of activeOptionalColumns">
+            <!-- Number input: Takeaway_Price, Swiggy_Price, Zomato_Price, Display_Order -->
+            <td *ngIf="col.type === 'number'" class="text-end">
+              <input type="number"
+                     step="any"
+                     class="form-control form-control-sm cell-input font-mono text-end"
+                     [(ngModel)]="item[col.key]"
+                     (input)="onInlineCellChange(item)"
+                     (blur)="onInlineCellBlur(item)"
+                     (keydown.enter)="$any($event.target).blur()">
+            </td>
+
+            <!-- Text input: Short_Name -->
+            <td *ngIf="col.type === 'text'">
+              <input type="text"
+                     class="form-control form-control-sm cell-input"
+                     [(ngModel)]="item[col.key]"
+                     (input)="onInlineCellChange(item)"
+                     (blur)="onInlineCellBlur(item)"
+                     (keydown.enter)="$any($event.target).blur()">
+            </td>
+
+            <!-- HSN Select -->
+            <td *ngIf="col.type === 'hsn_select'">
+              <select class="form-select form-select-sm cell-select"
+                      [(ngModel)]="item.HSN_Code"
+                      (change)="onHsnDropdownChange(item)">
+                <option value="">— none —</option>
+                <option *ngFor="let h of hsns" [value]="h.Hsn_Code || h.HSN_Code">
+                  {{ h.Hsn_Name || h.HSN_Name || h.Hsn_Code }}
+                </option>
+              </select>
+            </td>
+
+            <!-- Kitchen Select -->
+            <td *ngIf="col.type === 'kitchen_select'">
+              <select class="form-select form-select-sm cell-select"
+                      [(ngModel)]="item.Kitchen_Code"
+                      (change)="onKitchenDropdownChange(item)">
+                <option value="">— none —</option>
+                <option *ngFor="let k of kitchens" [value]="k.Kitchen_Code || k.kitchen_code">
+                  {{ k.Kitchen_Name || k.kitchen_name }}
+                </option>
+              </select>
+            </td>
+
+            <!-- Toggle / Badge: Is_Taxable, Tax_Inclusive, Is_Stock_Item, Is_Open_Price -->
+            <td *ngIf="col.type === 'toggle'" class="text-center">
+              <span class="badge cursor-pointer px-2 py-1 font-size-11"
+                    [class.bg-success-subtle]="isBooleanActive(item, col.key)"
+                    [class.text-success]="isBooleanActive(item, col.key)"
+                    [class.bg-secondary-subtle]="!isBooleanActive(item, col.key)"
+                    [class.text-secondary]="!isBooleanActive(item, col.key)"
+                    (click)="toggleBooleanColumn(item, col.key)">
+                {{ isBooleanActive(item, col.key) ? 'Yes' : 'No' }}
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Save Row Action -->
+          <td class="text-center">
+            <span *ngIf="item.isSaving" class="spinner-border spinner-border-sm text-primary" role="status"></span>
+            <button *ngIf="item.isModified && !item.isSaving"
+                    type="button"
+                    class="btn btn-sm btn-primary p-1 rounded-2 shadow-xs"
+                    (click)="saveSingleRow(item)"
+                    title="Save Changes">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <span *ngIf="!item.isModified && !item.isSaving" class="text-muted font-size-12">—</span>
+          </td>
+
+        </tr>
+
+        <!-- Empty state -->
+        <tr *ngIf="filteredItems.length === 0">
+          <td [attr.colspan]="11 + activeOptionalColumns.length" class="text-center py-5 text-secondary">
+            <div class="d-flex flex-column align-items-center justify-content-center">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="mb-2 opacity-50">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <p class="m-0 font-weight-500 font-size-14">No products matching the selected filters.</p>
+              <button type="button" class="btn btn-sm btn-link text-primary mt-1 p-0" (click)="clearAllFilters()">
+                Clear all filters
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── FOOTER BAR WITH PROGRESSIVE INFINITE SCROLL ───────────────────────── -->
+  <div class="modal-footer-custom px-4 py-2 bg-light border-top d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <!-- Progressive Scroll Count Info -->
+    <div class="d-flex align-items-center gap-2">
+      <span class="tbl-count-label font-size-12">
+        <span class="font-weight-600 text-dark">Showing 1–{{ visibleItems.length }}</span>
+        <span class="text-secondary"> of {{ totalFilteredCount }} products</span>
+        <span *ngIf="visibleItems.length < totalFilteredCount" class="text-secondary ms-2" style="font-size: 11.5px; opacity: 0.85;">
+          • Scroll down to load more
+        </span>
+        <span *ngIf="visibleItems.length >= totalFilteredCount && totalFilteredCount > 0" class="text-success ms-2 font-weight-500" style="font-size: 11.5px;">
+          ✓ All products loaded
+        </span>
+      </span>
+      <span class="text-muted font-size-11 d-none d-md-inline ms-2">| Auto-saves on edit</span>
+    </div>
+
+    <!-- Done button -->
+    <button type="button" class="btn btn-sm btn-primary action-btn px-3 d-flex align-items-center gap-1.5" (click)="close()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      <span>Done &amp; Back to Product List</span>
+    </button>
+  </div>
+
+</div>
