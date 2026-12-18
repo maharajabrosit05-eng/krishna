@@ -49,6 +49,12 @@ export class AppSettingsComponent implements OnInit {
   branchSaving = false;
   selectedBranchCode = '';
   form: AppBranchSetting | null = null;
+  /** Receipt preview-ku */
+  readonly today = new Date();
+  get selectedBranchName(): string {
+    const b = this.branchSettings.find(x => x.Branch_Code === this.selectedBranchCode);
+    return (b?.Branch_Name || this.selectedBranchCode || '') as string;
+  }
   /** Separator typed by the user (max 3 chars, empty = none) */
   separator = '/';
   formErrors: { [k: string]: string } = {};
@@ -63,6 +69,15 @@ export class AppSettingsComponent implements OnInit {
   get generalBranchName(): string {
     const b = this.branchSettings.find(x => x.Branch_Code === this.generalBranchCode);
     return b?.Branch_Name || this.generalBranchCode;
+  }
+
+  /** General tab: save pannaadha maatram irukkaa */
+  private generalSnapshot = '';
+  private generalKey(): string {
+    return [this.showAllFinancialYears, this.enableOpenRegister, this.askOpeningAmount].join('|');
+  }
+  get isGeneralDirty(): boolean {
+    return this.generalKey() !== this.generalSnapshot || !this.generalHasSetting;
   }
 
   onGeneralBranchChange(): void {
@@ -86,6 +101,7 @@ export class AppSettingsComponent implements OnInit {
             this.showAllFinancialYears = !!res.data?.Show_All_Financial_Years;
             this.enableOpenRegister = res.data?.Enable_Open_Register !== false;
             this.askOpeningAmount = res.data?.Ask_Opening_Amount !== false;
+            this.generalSnapshot = this.generalKey();
             this.generalHasSetting = res.data?.Has_Setting !== false;
           }
           else this.toast.error('App Settings', res?.message || 'Failed to load general settings.');
@@ -118,6 +134,7 @@ export class AppSettingsComponent implements OnInit {
           const failed = results.filter(r => !r?.status);
           if (failed.length === 0) {
             this.generalHasSetting = true;
+            this.generalSnapshot = this.generalKey();
             this.toast.show('success', this.applyGeneralToAll
               ? `General settings saved for all ${targets.length} branches.`
               : `General settings saved for ${this.generalBranchName}.`);
@@ -158,6 +175,18 @@ export class AppSettingsComponent implements OnInit {
       });
   }
 
+  /** Dropdown-la branch maathumbodhu: save pannaadha maatram irundhaa confirm */
+  onBranchDropdownChange(branchCode: string): void {
+    if (branchCode === this.selectedBranchCode) return;
+    if (this.isDirty && !confirm('You have unsaved changes for this branch. Discard them and switch?')) {
+      const keep = this.selectedBranchCode;
+      this.selectedBranchCode = '';
+      setTimeout(() => (this.selectedBranchCode = keep));
+      return;
+    }
+    this.selectBranch(branchCode);
+  }
+
   selectBranch(branchCode: string): void {
     const row = this.branchSettings.find(b => b.Branch_Code === branchCode);
     if (!row) return;
@@ -182,6 +211,40 @@ export class AppSettingsComponent implements OnInit {
   get serverNextBillNo(): string {
     const row = this.branchSettings.find(b => b.Branch_Code === this.selectedBranchCode);
     return row?.Has_Setting ? (row.Next_Bill_No || '') : '';
+  }
+
+  /**
+   * Save panna aprom POS-la varra adutha bill number (server rule maadhiri):
+   * n = Last_No + 1, Start number-ku keela pogaadhu. FY ON/OFF maathuna counter puthusa start aagum.
+   */
+  get nextBillPreview(): string {
+    if (!this.form) return '';
+    const digits = Math.min(10, Math.max(1, Number(this.form.Number_Digits) || 1));
+    return formatBillNo({ ...this.form, Number_Digits: digits, Bill_Separator: this.effectiveSeparator }, this.nextSeq);
+  }
+
+  /** Adutha bill-oda running number (server: Last_No + 1, Start number-ku keela illa) */
+  get nextSeq(): number {
+    if (!this.form) return 1;
+    const row = this.branchSettings.find(b => b.Branch_Code === this.selectedBranchCode);
+    const start = Math.max(1, Number(this.form.Start_Number) || 1);
+    const sameCounter = !!row?.Has_Setting && row.Include_FY === this.form.Include_FY;
+    const last = sameCounter ? (Number(row?.Last_No) || 0) : 0;
+    return Math.max(start, last + 1);
+  }
+
+  /** Preview-la bill number-oda ovvoru part-um (colour chips) */
+  get billParts(): { label: string; value: string; kind: string }[] {
+    if (!this.form) return [];
+    const digits = Math.min(10, Math.max(1, Number(this.form.Number_Digits) || 1));
+    const parts: { label: string; value: string; kind: string }[] = [];
+    const prefix = (this.form.Bill_Prefix || '').trim();
+    const suffix = (this.form.Bill_Suffix || '').trim();
+    if (prefix) parts.push({ label: 'Prefix', value: prefix, kind: 'prefix' });
+    parts.push({ label: 'Bill No', value: String(this.nextSeq).padStart(digits, '0'), kind: 'num' });
+    if (suffix) parts.push({ label: 'Suffix', value: suffix, kind: 'suffix' });
+    if (this.form.Include_FY) parts.push({ label: 'Fin. Year', value: this.currentFyLabel, kind: 'fy' });
+    return parts;
   }
 
   get currentFyLabel(): string {

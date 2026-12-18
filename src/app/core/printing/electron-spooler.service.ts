@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ThermalRasterizer } from './engines/thermal-rasterizer';
-import { PAPER_58MM, PAPER_80MM, PAPER_112MM } from './engines/escpos-builder';
+import { resolvePaperProfile } from './engines/escpos-builder';
 
 declare global {
   interface Window {
@@ -95,9 +95,7 @@ export class ElectronSpoolerService {
     // Seamless Fallback: Rasterize HTML via ThermalRasterizer and print directly via WinSpooler raw bytes (which is 100% active)
     try {
       console.log(`[ElectronSpoolerService] ⚡ Executing seamless renderer raster fallback for "${printerName}"...`);
-      const is58 = paperWidth && String(paperWidth).includes('58');
-      const is112 = paperWidth && String(paperWidth).includes('112');
-      const paper = is58 ? PAPER_58MM : (is112 ? PAPER_112MM : PAPER_80MM);
+      const paper = resolvePaperProfile(paperWidth || '80mm-48');
       const escposBytes = await ThermalRasterizer.rasterizeHtml(html, paper, inkingThreshold, feedLines);
       return await this.printRaw(printerName, escposBytes, docName);
     } catch (fallbackErr: any) {

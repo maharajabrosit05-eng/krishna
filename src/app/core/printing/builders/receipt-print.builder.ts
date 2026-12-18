@@ -2,8 +2,9 @@ import * as QRCode from 'qrcode';
 import { ReceiptTemplate } from '../../../views/settings/receipt-template/models/receipt-template.model';
 import { PrintInvoiceParams, PrintReceiptParams, ShiftReportPrintParams } from '../models/printing.model';
 import { ReceiptLayoutConfig, BillMetaFieldItem, DEFAULT_META_FIELDS } from '../../../views/print-studio/models/print-studio.model';
-import { STYLE_PRESETS_INFO, THERMAL_FONT_FAMILIES, DEFAULT_RECEIPT_LAYOUT } from '../../../views/print-studio/models/thermal-presets.data';
+import { STYLE_PRESETS_INFO, THERMAL_FONT_FAMILIES, DEFAULT_RECEIPT_LAYOUT, normalizeItemColumns } from '../../../views/print-studio/models/thermal-presets.data';
 import { getBranchHeaderLines, getBranchFooterLines, resolveBranchHeaderPrintLines, escapeHtml } from '../branch-print-extras';
+import { extractCounterPaperSize } from '../engines/escpos-builder';
 
 export const KNOWN_COUNTER_MAP: { [code: string]: string } = {
   'C00001': 'VEG COUNTER',
@@ -367,6 +368,32 @@ export function buildInvoiceHtml(p: PrintInvoiceParams, settings?: ReceiptTempla
 /**
  * Converts a numeric amount to Indian currency words format.
  */
+/**
+ * Print item line number format (Print & Design -> Qty / Rate / Amount ".00" toggles).
+ *  money: ON -> 40.00 | OFF -> 40 (whole) / 40.50 (paise irundhaa)
+ *  qty  : ON -> 2.00  | OFF -> 2 ; weight (0.25 kg maari) epovum 2 decimal -> 0.25
+ */
+export function formatPrintLineNumber(value: any, kind: 'qty' | 'money', showDecimals: boolean): string {
+  const n = Number(value) || 0;
+  if (kind === 'qty') {
+    const q = Math.round(n * 100) / 100;
+    if (!Number.isInteger(q)) return q.toFixed(2);
+    return showDecimals ? q.toFixed(2) : String(q);
+  }
+  const m = Math.round(n * 100) / 100;
+  if (showDecimals) return m.toFixed(2);
+  return Number.isInteger(m) ? String(m) : m.toFixed(2);
+}
+
+/** Layout-la irundhu item line decimal options (illana default: qty OFF, rate ON, amount ON) */
+export function resolveLineDecimals(items: any): { qty: boolean; rate: boolean; amount: boolean } {
+  return {
+    qty: items?.qtyDecimals === true,
+    rate: items?.rateDecimals !== false,
+    amount: items?.amountDecimals !== false
+  };
+}
+
 export function numberToIndianWords(amount: number): string {
   if (!amount || isNaN(amount) || amount <= 0) return '';
   const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
@@ -454,6 +481,7 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
   const dividerText = divChar === ' ' ? '&nbsp;' : divChar.repeat(charCount);
   const letterSpacingDivider = isFontB ? 'letter-spacing: -0.6px;' : (layout.stylePreset === 'Dotted' ? 'letter-spacing: 2px;' : 'letter-spacing: normal;');
   const DIV = `<div class="tp-divider" style="display: block; width: 100%; overflow: hidden; white-space: nowrap; line-height: 1.1; margin: 3px 0; color: #000000; font-family: ${fontFamilyCss}; ${letterSpacingDivider}">${dividerText}</div>`;
+  const DIV_TIGHT = `<div class="tp-divider" style="display: block; width: 100%; overflow: hidden; white-space: nowrap; line-height: 0.85; margin: 0; padding: 0; color: #000000; font-family: ${fontFamilyCss}; ${letterSpacingDivider}">${dividerText}</div>`;
 
   // Resolve Logo strictly from Receipt_Templates DB layout first (no stale localStorage override)
   const dbLogoUrl = (layout.logo?.dataUrl && layout.logo.dataUrl.length > 20)
@@ -487,20 +515,57 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
   const hasDynamicBranchFields = Array.isArray(layout.branchHeaderFields) && layout.branchHeaderFields.length > 0;
   const resolvedHeader = resolveBranchHeaderPrintLines(p, layout);
 
-  // Header HTML (Using pure table for beside, or clean block with explicit line-height for stacked)
+  // Header HTML: Heading sits full-width ABOVE Logo, followed dynamically by Logo + Details/Address
   let headerHtml = '';
   const logoImgTag = `<img src="${resolvedLogoUrl}" width="${logoWidthPx}" style="width: ${logoWidthPx}px; height: auto; max-width: 100%; display: inline-block; ${logoNudgePx !== 0 ? `margin-left: ${logoNudgePx}px;` : ''}" alt="Logo" />`;
 
+  const wrapHeading = !!(layout.header?.storeNameWrap ?? resolvedHeader.storeNameWrap);
+  // Bold heading printer-la normal text-a vida agalama varum - safe factor (munnadi 0.56 -> name "BAKE..." nu cut aachu)
+  const charWFactor = isFontB ? 0.6 : (famId === 'sans' ? 0.6 : 0.64);
+  const fitSingleLineHeadingFs = (txt: string, maxFs: number): number => {
+    const cleanLen = Math.max(1, String(txt || '').trim().length);
+    return Math.max(12, Math.min(maxFs, Math.floor((headDots - 32) / (cleanLen * charWFactor))));
+  };
+  const renderHeadingLine = (txt: string, fsDelta = 0): string => {
+    const safe = escapeHtml(txt);
+    const delta = fsDelta || 0;
+    if (wrapHeading) {
+      const targetFs = Math.max(12, storeFs + delta);
+      return `<div style="text-align: center; width: 100%; font-size: ${targetFs}px; font-weight: bold; line-height: 1.2; margin: 2px 0 4px 0; word-break: break-word;">${safe}</div>`;
+    }
+    const maxWidthFs = fitSingleLineHeadingFs(txt, 96);
+    const baseSingleFs = Math.min(storeFs, maxWidthFs);
+    const drawFs = delta < 0
+      ? Math.max(10, baseSingleFs + delta)
+      : Math.min(maxWidthFs, baseSingleFs + delta);
+    const desiredHeightFs = delta <= 0
+      ? drawFs
+      : Math.max(drawFs, baseSingleFs + delta * 1.4);
+    const scaleY = desiredHeightFs > drawFs
+      ? Math.min(2.4, desiredHeightFs / drawFs)
+      : 1;
+    if (scaleY > 1.03) {
+      const boxH = Math.ceil(drawFs * scaleY * 1.12);
+      return `<div style="text-align: center; width: 100%; height: ${boxH}px; display: flex; align-items: center; justify-content: center; margin: 2px 0 4px 0;"><span style="display: inline-block; font-size: ${drawFs}px; font-weight: bold; line-height: 1.05; white-space: nowrap; max-width: 100%; transform: scaleY(${scaleY.toFixed(3)}); transform-origin: center center;">${safe}</span></div>`;
+    }
+    // Ellipsis illa: width pathalana "..." podama adutha line-ku wrap aagum (name full-a print aaganum)
+    return `<div style="text-align: center; width: 100%; font-size: ${drawFs}px; font-weight: bold; line-height: 1.2; margin: 2px 0 4px 0; white-space: normal; overflow-wrap: anywhere; word-break: break-word;">${safe}</div>`;
+  };
+
+  let headingHtml = '';
   let storeDetailsHtml = '';
   if (hasDynamicBranchFields || resolvedHeader.topLines.length > 0) {
-    storeDetailsHtml = resolvedHeader.topLines.map(ln => {
-      if (ln.isTitle) {
-        return `<div style="font-size: ${storeFs}px; font-weight: bold; line-height: 1.25; margin: 2px 0;">${escapeHtml(ln.text)}</div>`;
-      }
+    const headingLines = resolvedHeader.topLines.filter(ln => ln.isTitle);
+    const detailLines = resolvedHeader.topLines.filter(ln => !ln.isTitle);
+    headingHtml = headingLines.map(ln => renderHeadingLine(ln.text, ln.fontSize)).join('\n');
+    storeDetailsHtml = detailLines.map(ln => {
+      const fsDelta = ln.fontSize || 0;
+      const lineFs = Math.max(10, smallFs + fsDelta);
+      const extraWeight = fsDelta >= 4 ? 'font-weight: 600;' : '';
       if (ln.isHeaderNote) {
-        return `<div style="font-size: ${smallFs}px; font-style: italic; line-height: 1.35; margin: 2px 0;">${escapeHtml(ln.text)}</div>`;
+        return `<div style="font-size: ${lineFs}px; font-style: italic; ${extraWeight} line-height: 1.3; margin: 2px 0;">${escapeHtml(ln.text)}</div>`;
       }
-      return `<div style="font-size: ${smallFs}px; line-height: 1.35; margin: 1px 0;">${escapeHtml(ln.text)}</div>`;
+      return `<div style="font-size: ${lineFs}px; ${extraWeight} line-height: 1.3; margin: 1px 0;">${escapeHtml(ln.text)}</div>`;
     }).join('\n    ');
   } else {
     const tagline = layout.header?.tagline || '';
@@ -508,8 +573,8 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
     const phoneLabel = layout.header?.phoneLabel || 'Ph';
     const phone = layout.header?.phoneNumbers ? `${phoneLabel}: ${layout.header.phoneNumbers}` : (p.branchProfile?.phone ? `${phoneLabel}: ${p.branchProfile.phone}` : '');
     const gstin = layout.header?.gstin ? `${layout.header.taxLabel || 'GSTIN'}: ${layout.header.gstin}` : (p.branchProfile?.gstin ? `GSTIN: ${p.branchProfile.gstin}` : '');
+    headingHtml = storeName ? renderHeadingLine(storeName) : '';
     storeDetailsHtml = `
-      ${storeName ? `<div style="font-size: ${storeFs}px; font-weight: bold; line-height: 1.25; margin: 2px 0;">${escapeHtml(storeName)}</div>` : ''}
       ${tagline ? `<div style="font-size: ${smallFs}px; font-style: italic; line-height: 1.35; margin: 2px 0;">${escapeHtml(tagline)}</div>` : ''}
       ${address ? `<div style="font-size: ${smallFs}px; line-height: 1.35; margin: 2px 0;">${escapeHtml(address)}</div>` : ''}
       ${phone ? `<div style="font-size: ${smallFs}px; line-height: 1.35; margin: 1px 0;">${escapeHtml(phone)}</div>` : ''}
@@ -517,10 +582,11 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
     `;
   }
 
+  let bodyHeaderHtml = '';
   if (isLogoBeside) {
     const leftCellW = logoAlign === 'left' ? logoWPct : (100 - logoWPct);
     const rightCellW = 100 - leftCellW;
-    headerHtml = `
+    bodyHeaderHtml = `
       <table style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: ${logoSpaceAbove * 6}px; margin-bottom: ${logoSpaceBelow * 6}px;">
         <tr>
           ${logoAlign === 'left' ? `
@@ -550,13 +616,14 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
         </div>
       `;
     }
-    headerHtml = `
+    bodyHeaderHtml = `
       <div style="text-align: center; width: 100%;">
         ${topLogoPart}
         ${storeDetailsHtml}
       </div>
     `;
   }
+  headerHtml = `${headingHtml}${bodyHeaderHtml}`;
 
   // Meta Fields (Bill No, Date, Cashier, Counter, Customer, Table, etc.)
   // ✅ FIX: Sort by .order so Drag & Drop order in UI reflects 100% on preview & print
@@ -712,7 +779,7 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
     </div>
   ` : '';
 
- const reprintPart = (p.isReprint || slipKind === 'REPRINT') ? `<div style="text-align: center; font-size: ${baseFs}px; font-weight: bold; margin: 4px 0; letter-spacing: 2px;"></div>` : '';
+  const reprintPart = (p.isReprint || slipKind === 'REPRINT') ? `<div style="text-align: center; font-size: ${baseFs}px; font-weight: bold; margin: 4px 0; letter-spacing: 2px;"></div>` : '';
 
   // Active Cart Items
   const activeCart = (p.cart || []).filter((item: any) => {
@@ -725,14 +792,14 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
   const totalQty = activeCart.reduce((sum, it) => sum + (it.qty || 0), 0);
 
   // Columns & Options (PRE_ORDER_ADVANCE / PRE_BILL use clean 4-column table matching native output)
-  const rawCols = (layout.items?.columns || []).filter(c => c.enabled);
+  const rawCols = normalizeItemColumns(layout.items?.columns).filter(c => c.enabled);
   const cols = (slipKind === 'PRE_ORDER_ADVANCE' || slipKind === 'PRE_BILL')
     ? [
-        { id: 'item', label: 'Item', name: 'Item', enabled: true, order: 0 },
-        { id: 'qty', label: 'Qty', name: 'Qty', enabled: true, order: 1 },
-        { id: 'rate', label: 'Rate', name: 'Rate', enabled: true, order: 2 },
-        { id: 'amount', label: 'Amount', name: 'Amount', enabled: true, order: 3 }
-      ]
+      { id: 'item', label: 'Item', name: 'Item', enabled: true, order: 0 },
+      { id: 'qty', label: 'Qty', name: 'Qty', enabled: true, order: 1 },
+      { id: 'rate', label: 'Rate', name: 'Rate', enabled: true, order: 2 },
+      { id: 'amount', label: 'Amount', name: 'Amount', enabled: true, order: 3 }
+    ]
     : rawCols;
   cols.sort((a, b) => a.order - b.order);
 
@@ -762,7 +829,8 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
 
   const finalCellPadY = `${basePadY + extraPadY}px`;
 
-  const isTwoLine = (paper === '58mm' || layout.typography?.fontStyle === 'big_print' || longNameMode === 'wrap_below');
+  // Only stack item & numbers onto separate lines when user explicitly chooses "Wrap below"
+  const isTwoLine = longNameMode === 'wrap_below';
   const boldHeaders = layout.items?.boldHeaders ?? true;
 
   const getColStyle = (colId: string): string => {
@@ -782,69 +850,88 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
     return 'font-weight: normal;';
   };
 
-  // ✅ FIX: Extract cell values cleanly including S.No (sno)
+  // Extract cell values cleanly including S.No (sno)
+  const lineDec = resolveLineDecimals(layout.items);
   const getCellValue = (colId: string, item: any, itemIdx: number): string => {
+    const qtyTxt = formatPrintLineNumber(item.qty, 'qty', lineDec.qty);
     switch (colId) {
       case 'sno': return String(itemIdx + 1);
       case 'item': return item.Product_Name + (item.Variant_Name ? ` (${item.Variant_Name})` : '');
-      case 'qty': return layout.items?.showUnitWithQty ? `${item.qty} ${(item as any).unit || item.UOM_Name || 'pcs'}` : `${item.qty}`;
+      case 'qty': return layout.items?.showUnitWithQty ? `${qtyTxt} ${(item as any).unit || item.UOM_Name || 'pcs'}` : qtyTxt;
       case 'mrp': return (item.MRP_Price || (item as any).mrp || item.Selling_Price).toFixed(2);
-      case 'rate': return item.Selling_Price.toFixed(2);
+      case 'rate': return formatPrintLineNumber(item.Selling_Price, 'money', lineDec.rate);
       case 'hsn': return (item as any).HSN_Code || '-';
       case 'unit': return (item as any).unit || item.UOM_Name || '-';
       case 'discount': return (item as any).discountAmount > 0 ? (item as any).discountAmount.toFixed(2) : '-';
       case 'tax': return (item as any).GST_Percentage ? `${(item as any).GST_Percentage}%` : '-';
-      case 'amount': return (item.Selling_Price * item.qty).toFixed(2);
+      case 'amount': return formatPrintLineNumber(item.Selling_Price * item.qty, 'money', lineDec.amount);
       default: return '';
     }
   };
 
-  // ✅ FIX: Long item name handling (shorten with ellipsis vs wrap)
+  // Long item name handling: ONLY item column wraps or truncates; numeric columns stay nowrap
   const formatItemNameHtml = (name: string): string => {
+    const safeName = escapeHtml(name);
     if (longNameMode === 'shorten') {
-      return `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;" title="${name}">${name}</div>`;
+      return `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;" title="${safeName}">${safeName}</div>`;
     }
-    return `<div style="word-break: break-word;">${name}</div>`;
+    return `<div style="white-space: normal; word-break: break-word; overflow-wrap: anywhere;">${safeName}</div>`;
   };
 
-  // ✅ FIX: Dynamic Column Width calculation (Billmain style)
-  const getColWidthStyle = (colId: string): string => {
+  // Paper-aware dynamic column width table summing to 100% (58mm/2-inch, 80mm-42, 80mm-48, 112mm)
+  const colWidthMap = (() => {
+    const showUnit = !!layout.items?.showUnitWithQty;
+    const basePct: Record<string, number> = is58
+      ? { sno: 12, qty: showUnit ? 15 : 12, unit: 10, mrp: 20, rate: 20, discount: 15, tax: 12, hsn: 15, amount: 23 }
+      : { sno: is112 ? 9 : (is42 ? 13 : 11.5), qty: showUnit ? 14 : (is42 ? 10 : 9), unit: 9, mrp: is42 ? 15 : 14, rate: is42 ? 15 : 14, discount: 13, tax: 11, hsn: 12, amount: is42 ? 18 : 17 };
+
     const nonItemCols = cols.filter(c => c.id !== 'item');
-    if (colId === 'item') {
-      if (nonItemCols.length <= 2) return 'width: 55%;';
-      if (nonItemCols.length <= 4) return 'width: 44%;';
-      if (nonItemCols.length <= 6) return 'width: 36%;';
-      return 'width: 30%;';
+    const hasItem = cols.some(c => c.id === 'item');
+    const rawOtherSum = nonItemCols.reduce((sum, c) => sum + (basePct[c.id] || 14), 0);
+    const maxOtherBudget = hasItem ? 72 : 100;
+    const scale = rawOtherSum > 0 && rawOtherSum > maxOtherBudget ? maxOtherBudget / rawOtherSum : (hasItem ? 1 : (rawOtherSum > 0 ? 100 / rawOtherSum : 1));
+
+    const map: Record<string, number> = {};
+    let usedOther = 0;
+    nonItemCols.forEach(c => {
+      const w = Math.round(((basePct[c.id] || 14) * scale) * 10) / 10;
+      map[c.id] = w;
+      usedOther += w;
+    });
+    if (hasItem) {
+      map['item'] = Math.max(24, Math.round((100 - usedOther) * 10) / 10);
     }
-    if (colId === 'sno') return 'width: 8%;';
-    if (colId === 'qty') return 'width: 12%;';
-    if (colId === 'unit') return 'width: 10%;';
-    if (colId === 'rate') return 'width: 17%;';
-    if (colId === 'mrp') return 'width: 17%;';
-    if (colId === 'discount') return 'width: 14%;';
-    if (colId === 'tax') return 'width: 12%;';
-    if (colId === 'hsn') return 'width: 13%;';
-    if (colId === 'amount') return 'width: 19%;';
-    return '';
+    return map;
+  })();
+
+  const getColWidthStyle = (colId: string): string => {
+    const w = colWidthMap[colId];
+    return w ? `width: ${w}%;` : '';
   };
+
+  const cellPadX = is58 ? '1px' : '2px';
 
   let itemsTableHtml = '';
   if (isTwoLine) {
-    const numCols = cols.filter(c => c.id !== 'item');
+    const hasSnoCol = cols.some(c => c.id === 'sno');
+    const numCols = cols.filter(c => c.id !== 'item' && c.id !== 'sno');
+    const totalColsCount = 1 + numCols.length;
     let twoLineRows = '';
     activeCart.forEach((item, itemIdx) => {
-      const itemName = item.Product_Name + (item.Variant_Name ? ` (${item.Variant_Name})` : '');
+      const baseItemName = item.Product_Name + (item.Variant_Name ? ` (${item.Variant_Name})` : '');
+      const itemName = hasSnoCol ? `${itemIdx + 1}. ${baseItemName}` : baseItemName;
       let numTds = '';
       numCols.forEach(col => {
-        const val = getCellValue(col.id, item, itemIdx);
-        numTds += `<td style="text-align: right; padding: ${finalCellPadY} 0 ${finalCellPadY} 6px; ${getColStyle(col.id)}">${val}</td>`;
+        const val = escapeHtml(getCellValue(col.id, item, itemIdx));
+        numTds += `<td style="text-align: right; white-space: nowrap; padding: ${finalCellPadY} ${cellPadX}; ${getColWidthStyle(col.id)} ${getColStyle(col.id)}">${val}</td>`;
       });
 
       twoLineRows += `
         <tr>
-          <td colspan="${numCols.length}" style="text-align: left; font-weight: bold; padding: ${finalCellPadY} 0 1px 0;">${formatItemNameHtml(itemName)}</td>
+          <td colspan="${totalColsCount}" style="text-align: left; font-weight: bold; padding: ${finalCellPadY} 0 1px 0;">${formatItemNameHtml(itemName)}</td>
         </tr>
         <tr style="${itemBorderBottom}">
+          <td style="padding: ${finalCellPadY} ${cellPadX}; ${getColWidthStyle('item')}"></td>
           ${numTds}
         </tr>
       `;
@@ -852,14 +939,14 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
 
     let twoLineHdrTds = '';
     numCols.forEach(col => {
-      twoLineHdrTds += `<th style="text-align: right; padding: 3px 0 3px 6px; ${boldHeaders ? 'font-weight: bold;' : 'font-weight: normal;'}">${col.label || col.name}</th>`;
+      twoLineHdrTds += `<th style="text-align: right; white-space: nowrap; padding: 3px ${cellPadX}; ${getColWidthStyle(col.id)} ${boldHeaders ? 'font-weight: bold;' : 'font-weight: normal;'}">${escapeHtml(col.label || col.name)}</th>`;
     });
 
     itemsTableHtml = `
-      <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${baseFs}px; line-height: 1.3; margin: 3px 0;">
+      <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${baseFs}px; line-height: 1.3; margin: 2px 0 0 0;">
         <thead>
           <tr style="border-bottom: 1.5px dashed #000000;">
-            <th style="text-align: left; padding: 3px 0; ${boldHeaders ? 'font-weight: bold;' : 'font-weight: normal;'}">Item</th>
+            <th style="text-align: left; padding: 3px ${cellPadX}; ${getColWidthStyle('item')} ${boldHeaders ? 'font-weight: bold;' : 'font-weight: normal;'}">${hasSnoCol ? 'SNo / Item' : 'Item'}</th>
             ${twoLineHdrTds}
           </tr>
         </thead>
@@ -869,29 +956,36 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
   } else {
     let thsHtml = '';
     cols.forEach(col => {
-      const isLeft = col.id === 'item';
-      const isCenter = col.id === 'qty' || col.id === 'unit' || col.id === 'sno';
-      const align = isLeft ? 'left' : isCenter ? 'center' : 'right';
+      const isItem = col.id === 'item';
+      const isSno = col.id === 'sno';
+      const isCenter = col.id === 'qty' || col.id === 'unit';
+      const align = (isItem || isSno) ? 'left' : isCenter ? 'center' : 'right';
       const wStyle = getColWidthStyle(col.id);
-      thsHtml += `<th style="text-align: ${align}; padding: 3px 2px; ${wStyle} ${boldHeaders ? 'font-weight: bold;' : 'font-weight: normal;'}">${col.label || col.name}</th>`;
+      const wrapRule = isItem ? '' : 'white-space: nowrap;';
+      const padRule = isSno ? `padding: 3px ${is58 ? '4px' : '6px'} 3px ${cellPadX};` : `padding: 3px ${cellPadX};`;
+      const colLabel = (is58 && isSno) ? 'SNo' : (col.label || col.name);
+      thsHtml += `<th style="text-align: ${align}; ${wrapRule} ${padRule} ${wStyle} ${boldHeaders ? 'font-weight: bold;' : 'font-weight: normal;'}">${escapeHtml(colLabel)}</th>`;
     });
 
     let trsHtml = '';
     activeCart.forEach((item, itemIdx) => {
       let tdsHtml = '';
       cols.forEach(col => {
-        const isLeft = col.id === 'item';
-        const isCenter = col.id === 'qty' || col.id === 'unit' || col.id === 'sno';
-        const align = isLeft ? 'left' : isCenter ? 'center' : 'right';
+        const isItem = col.id === 'item';
+        const isSno = col.id === 'sno';
+        const isCenter = col.id === 'qty' || col.id === 'unit';
+        const align = (isItem || isSno) ? 'left' : isCenter ? 'center' : 'right';
         const val = getCellValue(col.id, item, itemIdx);
-        const cellContent = isLeft ? formatItemNameHtml(val) : val;
-        tdsHtml += `<td style="text-align: ${align}; padding: ${finalCellPadY} 2px; vertical-align: top; ${getColStyle(col.id)}">${cellContent}</td>`;
+        const cellContent = isItem ? formatItemNameHtml(val) : escapeHtml(val);
+        const wrapRule = isItem ? '' : 'white-space: nowrap;';
+        const padRule = isSno ? `padding: ${finalCellPadY} ${is58 ? '4px' : '6px'} ${finalCellPadY} ${cellPadX};` : `padding: ${finalCellPadY} ${cellPadX};`;
+        tdsHtml += `<td style="text-align: ${align}; ${wrapRule} ${padRule} vertical-align: top; ${getColWidthStyle(col.id)} ${getColStyle(col.id)}">${cellContent}</td>`;
       });
       trsHtml += `<tr style="${itemBorderBottom}">${tdsHtml}</tr>`;
     });
 
     itemsTableHtml = `
-      <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${baseFs}px; line-height: 1.3; margin: 3px 0;">
+      <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${baseFs}px; line-height: 1.3; margin: 2px 0 0 0;">
         <thead><tr style="border-bottom: 1.5px dashed #000000;">${thsHtml}</tr></thead>
         <tbody>${trsHtml}</tbody>
       </table>
@@ -944,35 +1038,39 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
 
   const grandTotalLabel = p.totalLabel || (
     slipKind === 'PRE_ORDER_ADVANCE' ? 'TOTAL ORDER AMOUNT:' :
-    slipKind === 'PRE_BILL' ? 'COLLECT AMOUNT:' :
-    'NET TOTAL:'
+      slipKind === 'PRE_BILL' ? 'COLLECT AMOUNT:' :
+        'NET TOTAL:'
   );
 
   const advanceBalanceHtml = (p.advancePaid !== undefined || p.balanceDue !== undefined) ? `
-    ${DIV}
-    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${baseFs}px; font-weight: bold; margin: 2px 0;">
+    ${DIV_TIGHT}
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${baseFs}px; font-weight: bold; line-height: 1.05; margin: 0;">
       <tbody>
         ${p.advancePaid !== undefined ? `
         <tr>
-          <td style="width: 55%; text-align: left; padding: 2px 0;">ADVANCE PAID:</td>
-          <td style="width: 45%; text-align: right; padding: 2px 0;">Rs. ${Number(p.advancePaid || 0).toFixed(2)}</td>
+          <td style="width: 55%; text-align: left; padding: 0;">ADVANCE PAID:</td>
+          <td style="width: 45%; text-align: right; padding: 0;">Rs. ${Number(p.advancePaid || 0).toFixed(2)}</td>
         </tr>` : ''}
         ${p.balanceDue !== undefined ? `
-        <tr style="font-size: ${totalFs}px;">
-          <td style="width: 55%; text-align: left; padding: 2px 0;">BALANCE DUE:</td>
-          <td style="width: 45%; text-align: right; padding: 2px 0;">Rs. ${Number(p.balanceDue || 0).toFixed(2)}</td>
+        <tr style="font-size: ${totalFs}px; line-height: 1.05;">
+          <td style="width: 55%; text-align: left; padding: 0;">BALANCE DUE:</td>
+          <td style="width: 45%; text-align: right; padding: 0;">Rs. ${Number(p.balanceDue || 0).toFixed(2)}</td>
         </tr>` : ''}
       </tbody>
     </table>
   ` : '';
 
+  const subTotalFs = Math.round(baseFs * 1.25);
+  const netTotalFs = Math.round(totalFs * 1.35);
+  const summaryMetaFs = Math.round(baseFs * 1.2);
+
   const totalsTableHtml = `
-    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${baseFs}px; margin: 2px 0;">
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${baseFs}px; line-height: 1.05; margin: 0;">
       <tbody>
         ${discountRowHtml}
-        <tr style="font-weight: bold;">
-          <td style="width: 50%; text-align: left; padding: 2px 0;">${(slipKind === 'PRE_ORDER_ADVANCE' || slipKind === 'PRE_BILL') ? 'Subtotal:' : 'TOTAL:'}</td>
-          <td style="width: 50%; text-align: right; padding: 2px 0;">Rs. ${p.subTotal.toFixed(2)}</td>
+        <tr style="font-size: ${subTotalFs}px; font-weight: 700; line-height: 1.02;">
+          <td style="width: 50%; text-align: left; padding: 0; line-height: 1.02;">${(slipKind === 'PRE_ORDER_ADVANCE' || slipKind === 'PRE_BILL') ? 'Subtotal:' : 'TOTAL:'}</td>
+          <td style="width: 50%; text-align: right; padding: 0; line-height: 1.02;">Rs. ${p.subTotal.toFixed(2)}</td>
         </tr>
         ${serviceChargeHtml}
         ${deliveryChargeHtml}
@@ -981,27 +1079,25 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
         ${roundOffHtml}
       </tbody>
     </table>
-    ${DIV}
-    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${totalFs}px; font-weight: bold; margin: 2px 0;">
+    ${DIV_TIGHT}
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${netTotalFs}px; font-weight: 800; line-height: 1.02; margin: 0;">
       <tbody>
         <tr>
-          <td style="width: 55%; text-align: left; padding: 2px 0;">${escapeHtml(grandTotalLabel)}</td>
-          <td style="width: 45%; text-align: right; padding: 2px 0;">Rs. ${p.receiptGrandTotal.toFixed(2)}</td>
+          <td style="width: 55%; text-align: left; padding: 0; line-height: 1.02;">${escapeHtml(grandTotalLabel)}</td>
+          <td style="width: 45%; text-align: right; padding: 0; line-height: 1.02;">Rs. ${p.receiptGrandTotal.toFixed(2)}</td>
         </tr>
       </tbody>
     </table>
     ${advanceBalanceHtml}
   `;
 
-  // Total Items & Total Qty (placed below NET TOTAL line with bottom divider — exactly matching Live Preview)
+  // Total Items & Total Qty (larger readable font + compact vertical spacing)
   const totalSummaryLineHtml = (layout.totals?.showTotalItems || layout.totals?.showTotalQty) ? `
-    ${DIV}
-    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${smallFs}px; margin: 2px 0;">
-      <tr>
-        <td style="width: 50%; text-align: left;">${layout.totals?.showTotalItems ? `Total Items: ${totalItems}` : '&nbsp;'}</td>
-        <td style="width: 50%; text-align: right;">${layout.totals?.showTotalQty ? `Total Qty: ${totalQty}` : '&nbsp;'}</td>
-      </tr>
-    </table>
+    ${DIV_TIGHT}
+    <div style="display: flex; justify-content: space-between; align-items: baseline; width: 100%; font-size: ${summaryMetaFs}px; font-weight: 700; line-height: 1.02; margin: 0; padding: 0; white-space: nowrap;">
+      <span>${layout.totals?.showTotalItems ? `Total Items: ${totalItems}` : '&nbsp;'}</span>
+      <span>${layout.totals?.showTotalQty ? `Total Qty: ${(() => { const _q = Math.round(Number(totalQty || 0) * 1000) / 1000; return Number.isInteger(_q) ? String(_q) : _q.toFixed(3); })()}` : '&nbsp;'}</span>
+    </div>
   ` : '';
 
   // Savings Badge (You Saved Rs. XX) — exactly matching Live Preview
@@ -1142,9 +1238,17 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
   const branchHeaderHtml = branchHeaderLines.length
     ? `<div style="text-align: center; font-size: ${smallFs}px; line-height: 1.35; margin: 2px 0;">${branchHeaderLines.map(l => escapeHtml(l)).join('<br/>')}</div>`
     : '';
-  const branchFooterHtml = branchFooterLines.length
-    ? `<div style="text-align: center; font-size: ${smallFs}px; line-height: 1.35; margin: 4px 0;">${branchFooterLines.map(l => escapeHtml(l)).join('<br/>')}</div>`
+  const docTypeFs = Math.max(10, baseFs + (resolvedHeader.docTypeFontSize || 0));
+  const docTypeHtml = resolvedHeader.docTypeLines.length
+    ? `${DIV}<div style="text-align: center; width: 100%; font-size: ${docTypeFs}px; font-weight: 800; letter-spacing: 0.5px; line-height: 1.3; margin: 4px 0;">${resolvedHeader.docTypeLines.map(t => escapeHtml(t)).join('<br/>')}</div>`
     : '';
+  const branchFooterHtml = hasDynamicBranchFields
+    ? (resolvedHeader.footerItems.length
+        ? `<div style="text-align: center; line-height: 1.35; margin: 4px 0;">${resolvedHeader.footerItems.map(it => `<div style="font-size: ${Math.max(10, smallFs + (it.fontSize || 0))}px;">${escapeHtml(it.text)}</div>`).join('')}</div>`
+        : '')
+    : (branchFooterLines.length
+        ? `<div style="text-align: center; font-size: ${smallFs}px; line-height: 1.35; margin: 4px 0;">${branchFooterLines.map(l => escapeHtml(l)).join('<br/>')}</div>`
+        : '');
   const customFooterLinesHtml = (p.customFooterLines && p.customFooterLines.length)
     ? `<div style="text-align: center; font-size: ${smallFs}px; line-height: 1.35; margin: 4px 0;">${p.customFooterLines.map(l => escapeHtml(l)).join('<br/>')}</div>`
     : '';
@@ -1206,6 +1310,7 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
     ${starBorderTop}
     ${headerHtml}
     ${branchHeaderHtml}
+    ${docTypeHtml}
     ${DIV}
     ${docTitlePart}
     ${finalMetaHtml}
@@ -1213,7 +1318,7 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
     ${reprintPart}
     ${DIV}
     ${itemsTableHtml}
-    ${DIV}
+    ${DIV_TIGHT}
     ${totalsTableHtml}
     ${totalSummaryLineHtml}
     ${savingsBadgeHtml}
@@ -1222,7 +1327,7 @@ export function buildThermalDesignerReceiptHtml(p: PrintReceiptParams, layout: R
     ${paymentBreakdownHtml}
     ${oldBalanceHtml}
     ${upiQrHtml ? `${DIV}${upiQrHtml}` : ''}
-    ${DIV}
+    ${DIV_TIGHT}
     ${branchFooterHtml}
     ${customFooterLinesHtml}
     ${thankYouHtml}
@@ -1260,7 +1365,13 @@ export function buildReceiptHtml(p: PrintReceiptParams, settings?: ReceiptTempla
     activeLayout = JSON.parse(JSON.stringify(DEFAULT_RECEIPT_LAYOUT));
   }
 
-  return buildThermalDesignerReceiptHtml(p, activeLayout!);
+  // Counter Printer_Width / Paper_Width strictly overrides Template default paperSize
+  const counterPaperSize = extractCounterPaperSize(settings) || extractCounterPaperSize(p as any);
+  const effectiveLayout: ReceiptLayoutConfig = counterPaperSize
+    ? { ...activeLayout!, paperSize: counterPaperSize }
+    : activeLayout!;
+
+  return buildThermalDesignerReceiptHtml(p, effectiveLayout);
 }
 
 /**
@@ -1395,9 +1506,9 @@ export function buildShiftReportHtml(p: ShiftReportPrintParams): string {
 //           </div>
 
 
-  // const orderTypePart = s.Print_Sale_Order_Type === 1 ? `
-  //   <div class="info-row">
-  //     <span class="info-label">Order Type:</span>
-  //     <span class="info-value">${p.orderType}</span>
-  //   </div>
-  // ` : '';
+// const orderTypePart = s.Print_Sale_Order_Type === 1 ? `
+//   <div class="info-row">
+//     <span class="info-label">Order Type:</span>
+//     <span class="info-value">${p.orderType}</span>
+//   </div>
+// ` : '';

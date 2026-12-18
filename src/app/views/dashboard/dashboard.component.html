@@ -13,66 +13,17 @@
     </div>
     
     <div class="db-header__meta d-flex flex-wrap align-items-center gap-2">
-      <!-- Date Range Selector (Modern 3D Interactive Datepicker) -->
-      <div class="db-dropdown-wrapper">
-        <button type="button" class="db-date-range-chip db-date-range-chip--btn" (click)="toggleDatepicker($event)">
-          <span class="db-date-range-chip__icon">📅</span>
-          <span class="db-date-range-chip__text">{{ getFormattedDateString(fromDate) }}</span>
-          <span class="db-date-range-chip__arrow">➔</span>
-          <span class="db-date-range-chip__text">{{ getFormattedDateString(toDate) }}</span>
-          <span class="db-date-range-chip__chevron" [class.db-date-range-chip__chevron--open]="isDatepickerOpen">▾</span>
-        </button>
-
-        <!-- Custom 3D Calendar Popup -->
-        <div class="db-calendar-popup animate-fade" *ngIf="isDatepickerOpen" (click)="$event.stopPropagation()">
-          <!-- Quick Presets -->
-          <div class="db-calendar-presets">
-            <button type="button" class="db-preset-btn" [class.db-preset-btn--active]="activePreset === 'today'" (click)="selectPreset('today', $event)">Today</button>
-            <button type="button" class="db-preset-btn" [class.db-preset-btn--active]="activePreset === 'yesterday'" (click)="selectPreset('yesterday', $event)">Yesterday</button>
-            <button type="button" class="db-preset-btn" [class.db-preset-btn--active]="activePreset === 'last7'" (click)="selectPreset('last7', $event)">Last 7 Days</button>
-            <button type="button" class="db-preset-btn" [class.db-preset-btn--active]="activePreset === 'thisMonth'" (click)="selectPreset('thisMonth', $event)">This Month</button>
-          </div>
-
-          <!-- Calendar Month Header & Navigation -->
-          <div class="db-calendar-header">
-            <button type="button" class="db-calendar-nav-btn" (click)="prevMonth($event)">‹</button>
-            <div class="db-calendar-month-label">{{ calendarMonthYearLabel }}</div>
-            <button type="button" class="db-calendar-nav-btn" (click)="nextMonth($event)">›</button>
-          </div>
-
-          <!-- Weekday Headers -->
-          <div class="db-calendar-weekdays">
-            <span *ngFor="let day of ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']">{{ day }}</span>
-          </div>
-
-          <!-- Days Grid -->
-          <div class="db-calendar-grid">
-            <div *ngFor="let day of calendarDays" 
-                 class="db-calendar-day"
-                 [class.db-calendar-day--outside]="!day.isCurrentMonth"
-                 [class.db-calendar-day--today]="day.isToday"
-                 [class.db-calendar-day--start]="day.isStart"
-                 [class.db-calendar-day--end]="day.isEnd"
-                 [class.db-calendar-day--in-range]="day.isInRange"
-                 [class.db-calendar-day--selected]="day.isSelected"
-                 (click)="onDateCellClick(day, $event)">
-              <span class="db-calendar-day-num">{{ day.dayNumber }}</span>
-            </div>
-          </div>
-
-          <!-- Calendar Footer Actions -->
-          <div class="db-calendar-footer">
-            <div class="db-calendar-selection-hint">
-              <span *ngIf="dateSelectionStep === 'start'">Select <b>Start Date</b></span>
-              <span *ngIf="dateSelectionStep === 'end'">Select <b>End Date</b></span>
-            </div>
-            <div class="d-flex gap-2">
-              <button type="button" class="db-calendar-action-btn db-calendar-action-btn--cancel" (click)="cancelDateSelection($event)">Cancel</button>
-              <button type="button" class="db-calendar-action-btn db-calendar-action-btn--apply" (click)="applyDateSelection($event)">Apply Range</button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <!-- From Date / To Date: thani thani flatpickr -->
+      <label class="db-date-field" title="From Date">
+        <span class="db-date-field__label">From</span>
+        <span class="db-date-field__icon">📅</span>
+        <input #fromDateInput type="text" class="db-date-field__input" placeholder="From date" readonly />
+      </label>
+      <label class="db-date-field" title="To Date">
+        <span class="db-date-field__label">To</span>
+        <span class="db-date-field__icon">📅</span>
+        <input #toDateInput type="text" class="db-date-field__input" placeholder="To date" readonly />
+      </label>
 
       <!-- Branch Dropdown -->
       <div *ngIf="isAdmin && branches.length > 0" class="db-dropdown-wrapper">
@@ -82,6 +33,11 @@
           <span class="db-meta-chip__chevron" [class.db-meta-chip__chevron--open]="isBranchDropdownOpen">▾</span>
         </button>
         <div class="db-dropdown-menu animate-fade" *ngIf="isBranchDropdownOpen" (click)="$event.stopPropagation()">
+          <div class="db-dropdown-item" [class.db-dropdown-item--active]="isAllBranches"
+               (click)="selectAllBranches($event)">
+            <span>All Branches</span>
+            <span class="db-dropdown-check" *ngIf="isAllBranches">✓</span>
+          </div>
           <div class="db-dropdown-item" 
                *ngFor="let b of branches" 
                [class.db-dropdown-item--active]="b.Branch_Code === branchCode"

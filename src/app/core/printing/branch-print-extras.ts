@@ -96,7 +96,7 @@ export function getBranchFooterLines(p: any): string[] {
 export function branchExtrasNeedRaster(p: any, layout?: Partial<ReceiptLayoutConfig> | null): boolean {
   const legacyLines = [...getBranchHeaderLines(p), ...getBranchFooterLines(p)];
   const resolved = resolveBranchHeaderPrintLines(p, layout);
-  const dynamicLines = [...resolved.topLines.map(l => l.text), ...resolved.footerLines];
+  const dynamicLines = [...resolved.topLines.map(l => l.text), ...resolved.docTypeLines, ...resolved.footerLines];
   return [...legacyLines, ...dynamicLines].some(l => TAMIL_UNICODE.test(l));
 }
 
@@ -115,11 +115,36 @@ export interface ResolvedBranchHeaderState extends BranchHeaderFieldDef {
   effectivePrint: boolean;
   formattedLines: string[];
   order: number;
+  fontSize: number;
+  wrap?: boolean;
 }
 
 export interface BranchHeaderPrintLines {
-  topLines: Array<{ id: BranchHeaderFieldId; text: string; isTitle: boolean; isHeaderNote: boolean }>;
+  topLines: Array<{ id: BranchHeaderFieldId; text: string; isTitle: boolean; isHeaderNote: boolean; fontSize: number }>;
+  docTypeLines: string[];
+  docTypeFontSize: number;
   footerLines: string[];
+  footerItems: Array<{ text: string; fontSize: number }>;
+  storeNameWrap: boolean;
+}
+
+export function resolveBranchFieldOrder(
+  def: { id: string; isFooter?: boolean },
+  defIdx: number,
+  savedOrder: number | undefined,
+  getOrder: (id: any) => number | undefined
+): number {
+  if (def.isFooter) return 999;
+  if (def.id === 'docTypeLabel') {
+    const hdrOrder = getOrder('header');
+    const addrOrder = getOrder('address');
+    // Default new templates (and migrate prior auto-seeded address+1 order) cleanly after Header
+    if (savedOrder === undefined && hdrOrder !== undefined) return hdrOrder + 0.5;
+    if (savedOrder !== undefined && addrOrder !== undefined && hdrOrder !== undefined && savedOrder === addrOrder + 1 && savedOrder < hdrOrder) {
+      return hdrOrder + 0.5;
+    }
+  }
+  return savedOrder !== undefined ? savedOrder : defIdx;
 }
 
 function readCaseInsensitive(obj: any, keys: string[]): string {
@@ -170,6 +195,7 @@ export function getBranchFieldValue(source: any, id: BranchHeaderFieldId): strin
     case 'fssaiNo':      return readCaseInsensitive(master, ['FSSAI_No', 'fssai', 'FSSAI_Number']);
     case 'header':       return readCaseInsensitive(master, ['Header', 'headerText', 'Header_Text']);
     case 'footer':       return readCaseInsensitive(master, ['Footer', 'footerText', 'Footer_Text']);
+    case 'docTypeLabel': return '';
     default:             return '';
   }
 }
@@ -182,12 +208,19 @@ export function buildBranchHeaderFieldStates(
   const savedList: BranchHeaderFieldFlag[] = Array.isArray(layout?.branchHeaderFields)
     ? layout!.branchHeaderFields!
     : [];
-  const savedMap = new Map<BranchHeaderFieldId, { enabled: 0 | 1; order: number }>();
+  const savedMap = new Map<BranchHeaderFieldId, { enabled: 0 | 1; order: number; hasValue: boolean; value?: string; fontSize: number; wrap?: boolean }>();
   savedList.forEach((item, idx) => {
     if (item && item.id) {
+      const hasValue = item.value !== undefined && item.value !== null;
+      const rawFs = Number((item as any).fontSize);
+      const fontSize = Number.isFinite(rawFs) ? Math.max(-6, Math.min(24, Math.round(rawFs))) : 0;
       savedMap.set(item.id, {
         enabled: item.enabled === 1 || (item.enabled as any) === true ? 1 : 0,
-        order: typeof item.order === 'number' ? item.order : idx
+        order: typeof item.order === 'number' ? item.order : idx,
+        hasValue,
+        value: hasValue ? String(item.value) : undefined,
+        fontSize,
+        ...(item.wrap !== undefined ? { wrap: !!item.wrap } : {})
       });
     }
   });
@@ -198,9 +231,13 @@ export function buildBranchHeaderFieldStates(
   const phonePrefix = layout?.header?.phoneLabel ? `${layout.header.phoneLabel}:` : 'Ph:';
 
   const states: ResolvedBranchHeaderState[] = BRANCH_HEADER_FIELD_DEFS.map((def, idx) => {
-    const rawValue = getBranchFieldValue(branchSource, def.id);
-    const hasData = rawValue.length > 0;
     const saved = savedMap.get(def.id);
+    // Starting load: use Branch Master value when template has not stored a field value yet;
+    // once stored/edited in template, always use template's own value without touching Branch Master.
+    const rawValue = (saved && saved.hasValue)
+      ? String(saved.value ?? '').trim()
+      : getBranchFieldValue(branchSource, def.id);
+    const hasData = rawValue.length > 0;
     const savedEnabled: 0 | 1 = saved ? saved.enabled : def.defaultEnabled;
     const effectiveEnabled: 0 | 1 = hasData ? savedEnabled : 0;
 
@@ -224,7 +261,9 @@ export function buildBranchHeaderFieldStates(
       enabled: savedEnabled,
       effectivePrint: hasData && effectiveEnabled === 1,
       formattedLines,
-      order: def.isFooter ? 999 : (saved ? saved.order : (defOrderMap.get(def.id) ?? idx))
+      order: resolveBranchFieldOrder(def, defOrderMap.get(def.id) ?? idx, saved?.order, id => savedMap.get(id)?.order),
+      fontSize: saved ? saved.fontSize : 0,
+      ...(def.id === 'branchName' ? { wrap: layout?.header?.storeNameWrap !== undefined ? !!layout.header.storeNameWrap : !!saved?.wrap } : {})
     };
   });
 
@@ -243,50 +282,85 @@ export function resolveBranchHeaderPrintLines(
 ): BranchHeaderPrintLines {
   const states = buildBranchHeaderFieldStates(branchSource, layout);
   const topLines: BranchHeaderPrintLines['topLines'] = [];
+  const docTypeLines: string[] = [];
+  let docTypeFontSize = 0;
   const footerLines: string[] = [];
+  const footerItems: BranchHeaderPrintLines['footerItems'] = [];
+  const branchNameState = states.find(s => s.id === 'branchName');
+  const storeNameWrap = layout?.header?.storeNameWrap !== undefined
+    ? !!layout.header.storeNameWrap
+    : !!branchNameState?.wrap;
 
   for (const st of states) {
     if (!st.effectivePrint) continue;
     if (st.isFooter) {
       footerLines.push(...st.formattedLines);
+      st.formattedLines.forEach(text => footerItems.push({ text, fontSize: st.fontSize || 0 }));
+    } else if (st.id === 'docTypeLabel') {
+      docTypeLines.push(...st.formattedLines);
+      docTypeFontSize = st.fontSize || 0;
     } else {
       for (const text of st.formattedLines) {
         topLines.push({
           id: st.id,
           text,
           isTitle: st.id === 'branchName',
-          isHeaderNote: st.id === 'header'
+          isHeaderNote: st.id === 'header',
+          fontSize: st.fontSize || 0
         });
       }
     }
   }
 
-  return { topLines, footerLines };
+  return { topLines, docTypeLines, docTypeFontSize, footerLines, footerItems, storeNameWrap };
 }
 
-/** Keeps ONLY 1/0 flags + order at top of Receipt_Templates Layout_Json and strips all Branch Master text */
-export function sanitizeLayoutForTemplateSave(layout: ReceiptLayoutConfig): ReceiptLayoutConfig {
-  const savedMap = new Map<BranchHeaderFieldId, { enabled: 0 | 1; order: number }>();
+/** Saves 1/0 flags + order + per-field fontSize/wrap + template field values inside Receipt_Templates Layout_Json */
+export function sanitizeLayoutForTemplateSave(layout: ReceiptLayoutConfig, branchSource?: any): ReceiptLayoutConfig {
+  const savedMap = new Map<BranchHeaderFieldId, { enabled: 0 | 1; order: number; value?: string; fontSize: number; wrap?: boolean }>();
   (layout.branchHeaderFields || []).forEach((f, idx) => {
     if (f?.id) {
+      const rawFs = Number((f as any).fontSize);
+      const fontSize = Number.isFinite(rawFs) ? Math.max(-6, Math.min(24, Math.round(rawFs))) : 0;
       savedMap.set(f.id, {
         enabled: f.enabled === 1 || (f.enabled as any) === true ? 1 : 0,
-        order: typeof f.order === 'number' ? f.order : idx
+        order: typeof f.order === 'number' ? f.order : idx,
+        ...(f.value !== undefined && f.value !== null ? { value: String(f.value) } : {}),
+        fontSize,
+        ...(f.wrap !== undefined ? { wrap: !!f.wrap } : {})
       });
     }
   });
 
+  const resolvedWrap = layout.header?.storeNameWrap !== undefined
+    ? !!layout.header.storeNameWrap
+    : !!savedMap.get('branchName')?.wrap;
+
   const cleanFlags: BranchHeaderFieldFlag[] = BRANCH_HEADER_FIELD_DEFS
     .map((def, idx) => {
       const saved = savedMap.get(def.id);
+      const resolvedVal = (saved && saved.value !== undefined)
+        ? saved.value
+        : (branchSource ? getBranchFieldValue(branchSource, def.id) : undefined);
+      const fontSize = saved ? saved.fontSize : 0;
       return {
         id: def.id,
         enabled: (saved ? saved.enabled : def.defaultEnabled) as 0 | 1,
-        order: def.isFooter ? 999 : (saved ? saved.order : idx)
+        order: resolveBranchFieldOrder(def, idx, saved?.order, id => savedMap.get(id)?.order),
+        ...(resolvedVal !== undefined ? { value: resolvedVal } : {}),
+        fontSize,
+        ...(def.id === 'branchName' ? { wrap: resolvedWrap } : {})
       };
     })
     .sort((a, b) => a.order - b.order)
-    .map((f, idx) => ({ id: f.id, enabled: f.enabled, order: idx }));
+    .map((f, idx) => ({
+      id: f.id,
+      enabled: f.enabled,
+      order: idx,
+      ...(f.value !== undefined ? { value: f.value } : {}),
+      fontSize: f.fontSize ?? 0,
+      ...(f.id === 'branchName' ? { wrap: resolvedWrap } : {})
+    }));
 
   const cleanLogo = layout.logo ? {
     ...layout.logo,
@@ -295,7 +369,7 @@ export function sanitizeLayoutForTemplateSave(layout: ReceiptLayoutConfig): Rece
       : (layout.logo.dataUrl || '')
   } : layout.logo;
 
-  // Put branchHeaderFields BEFORE large Base64 logo so 1/0 toggles are immediately visible in DB
+  // Put branchHeaderFields BEFORE large Base64 logo so 1/0 toggles, wrap & fontSize are immediately visible in DB
   return {
     templateName: layout.templateName,
     ...(layout.branchCode ? { branchCode: layout.branchCode } : {}),
@@ -304,7 +378,8 @@ export function sanitizeLayoutForTemplateSave(layout: ReceiptLayoutConfig): Rece
     stylePreset: layout.stylePreset,
     businessTemplate: layout.businessTemplate,
     header: {
-      phoneLabel: layout.header?.phoneLabel || 'Ph'
+      phoneLabel: layout.header?.phoneLabel || 'Ph',
+      storeNameWrap: resolvedWrap
     },
     branchHeaderFields: cleanFlags,
     metaFields: layout.metaFields,

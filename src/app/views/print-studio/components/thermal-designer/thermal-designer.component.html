@@ -145,24 +145,74 @@
           </div>
         </div>
 
-        <!-- Row 4: Narrow image prints checkbox -->
-        <label class="ps-checkbox-row mt-3">
-          <input type="checkbox"
-                 [ngModel]="layout.typography?.narrowImagePrints || false"
-                 (ngModelChange)="updateTypography('narrowImagePrints', $event)" />
-          <span>Narrow image prints (older printers) <span class="ps-hint-icon" title="Scales graphics slightly down for 58mm / older thermal heads">ⓘ</span></span>
-        </label>
+        <!-- Row 3: Narrow image prints (Left) & Type / Header Title (Right) -->
+        <div class="ps-typo-grid mt-3">
+          <div class="ps-typo-col">
+            <label class="ps-checkbox-row" style="min-height: 36px; margin-top: auto;">
+              <input type="checkbox"
+                     [ngModel]="layout.typography?.narrowImagePrints || false"
+                     (ngModelChange)="updateTypography('narrowImagePrints', $event)" />
+              <span>Narrow image prints (older printers) <span class="ps-hint-icon" title="Scales graphics slightly down for 58mm / older thermal heads">ⓘ</span></span>
+            </label>
+          </div>
+
+          @if (docTypeRow) {
+            <div class="ps-typo-col">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <span class="ps-label" style="margin: 0;">
+                  <span class="typo-icon">T</span> Type <span class="ps-hint-icon" title="Header title shown centered & bold above Bill No (e.g. Bill, Invoice, Quotation)">ⓘ</span>
+                </span>
+                <div style="display: inline-flex; align-items: center; gap: 6px;">
+                  <div class="ps-bh-size-ctrl" title="Adjust font size for Type only">
+                    <button type="button" class="ps-bh-size-btn"
+                            [disabled]="!docTypeRow.hasData || getBranchFieldFontSize(docTypeRow) <= -6"
+                            (click)="stepBranchFieldFontSize(docTypeRow, -2)"
+                            title="Decrease Type font size">−</button>
+                    <button type="button" class="ps-bh-size-val"
+                            [class.is-custom]="getBranchFieldFontSize(docTypeRow) !== 0"
+                            [disabled]="!docTypeRow.hasData"
+                            (click)="resetBranchFieldFontSize(docTypeRow)"
+                            title="Click to reset Type font size to Default">{{ formatBranchFieldFontSize(getBranchFieldFontSize(docTypeRow)) }}</button>
+                    <button type="button" class="ps-bh-size-btn"
+                            [disabled]="!docTypeRow.hasData || getBranchFieldFontSize(docTypeRow) >= 24"
+                            (click)="stepBranchFieldFontSize(docTypeRow, 2)"
+                            title="Increase Type font size">+</button>
+                  </div>
+                  <label class="ps-bh-check"
+                         [class.is-on]="docTypeRow.hasData && docTypeRow.enabled === 1"
+                         [class.is-disabled]="!docTypeRow.hasData"
+                         [title]="docTypeRow.hasData ? (docTypeRow.enabled === 1 ? 'Checked: prints on receipt (click to uncheck)' : 'Unchecked: hidden on receipt (click to check)') : 'Enter a value below to enable printing'">
+                    <input type="checkbox"
+                           class="ps-bh-checkbox"
+                           [checked]="docTypeRow.hasData && docTypeRow.enabled === 1"
+                           [disabled]="!docTypeRow.hasData"
+                           (change)="toggleBranchHeaderField(docTypeRow)" />
+                    <span class="ps-bh-check-text">
+                      {{ !docTypeRow.hasData ? 'Empty' : (docTypeRow.enabled === 1 ? 'On' : 'Off') }}
+                    </span>
+                  </label>
+                </div>
+              </div>
+              <input type="text"
+                     class="ps-input w-100"
+                     [attr.maxlength]="getBranchFieldMaxLength('docTypeLabel')"
+                     placeholder="e.g. Bill, Invoice, Quotation..."
+                     [ngModel]="getBranchInputValue(docTypeRow)"
+                     (ngModelChange)="onBranchFieldChange(docTypeRow, $event)" />
+            </div>
+          }
+        </div>
       </div>
     </div>
   }
 </div>
 
-<!-- ── SECTION: Store Header (Read-Only from Branch Master, Drag & Drop + 1/0 Toggle) ── -->
+<!-- ── SECTION: Store Header (Loaded from Branch Master on start; Edits save to Print Template ONLY) ── -->
 <div class="ps-section">
   <div class="ps-section-hdr" (click)="toggleSection('storeHeader')">
     <span class="ps-section-icon">☰</span>
     <span>Store Header (Branch Master)</span>
-    <span class="ps-hint-icon" title="Values come live from Branch Master (Read-Only). Only 1/0 print toggles and order save in template.">ⓘ</span>
+    <span class="ps-hint-icon" title="Loaded initially from Branch Master. Any edits here save ONLY in this Print Template and never modify Branch Master.">ⓘ</span>
     <span class="ps-chevron" [class.open]="openSections['storeHeader']">▾</span>
   </div>
 
@@ -170,82 +220,103 @@
     <div class="ps-section-body">
       <div class="ps-bh-topbar">
         <span class="ps-bh-info">
-          <span class="badge-readonly">READ-ONLY</span>
-          <span>Drag to reorder (Center Aligned) • Empty / NULL fields auto-disabled</span>
+          <span class="badge-editable">TEMPLATE</span>
+          <span>Loaded from Branch Master on start • Edits save only to Print Template</span>
         </span>
         <div class="ps-pill-group">
           <span class="ps-pill-label">Phone Label</span>
-          @for (lbl of phoneLabelOptions; track lbl) {
+            @for (lbl of phoneLabelOptions; track lbl) {
             <button type="button"
                     class="ps-micro-pill"
-                    [class.active]="layout.header?.phoneLabel === lbl"
+                    [class.active]="layout.header.phoneLabel === lbl"
                     (click)="updateHeader('phoneLabel', lbl)">{{ lbl }}</button>
           }
         </div>
       </div>
 
-      <div cdkDropList (cdkDropListDropped)="dropBranchHeaderField($event)" class="ps-column-list mt-2">
+      <div class="ps-bh-simple-grid mt-2">
         @for (row of branchHeaderRows; track trackByHeaderFieldId($index, row); let i = $index) {
-          <div class="ps-column-row ps-bh-row"
-               [class.fixed-col]="row.isFooter"
-               [class.is-empty]="!row.hasData"
-               cdkDrag
-               [cdkDragDisabled]="!!row.isFooter">
-            <!-- Drag handle -->
-            @if (!row.isFooter) {
-              <span class="ps-drag-handle" cdkDragHandle title="Drag to reorder">⠿</span>
-            } @else {
-              <span class="ps-drag-placeholder" title="Bottom Footer position">🔒</span>
-            }
+          <div class="ps-bh-simple-row" [class.is-empty]="!row.hasData">
+            <label class="ps-bh-simple-check"
+                   [class.is-disabled]="!row.hasData"
+                   [title]="row.hasData ? (row.enabled === 1 ? 'Checked: prints on receipt (click to uncheck)' : 'Unchecked: hidden on receipt (click to check)') : 'Enter a value to enable printing'">
+              <input type="checkbox"
+                     [checked]="row.hasData && row.enabled === 1"
+                     [disabled]="!row.hasData"
+                     (change)="toggleBranchHeaderField(row)" />
+              <span class="ps-bh-simple-label">{{ row.label }}</span>
+            </label>
 
-            <!-- Order number -->
-            <span class="ps-col-num" [class.dimmed]="!row.hasData">{{ i + 1 }}</span>
-
-            <!-- Field name + Section tag + Read-only Branch Master Value -->
-            <div class="ps-bh-meta">
-              <div class="ps-bh-title-line">
-                <span class="ps-col-name">{{ row.label }}</span>
-                <span class="ps-bh-sec-badge">{{ row.sectionLabel }}</span>
-              </div>
-              @if (row.hasData) {
-                <div class="ps-bh-val" [title]="row.rawValue">{{ row.rawValue }}</div>
+            <div class="ps-bh-simple-field">
+              @if (isMultilineBranchField(row.id)) {
+                <textarea class="ps-bh-input ps-bh-textarea"
+                          rows="1"
+                          [attr.maxlength]="getBranchFieldMaxLength(row.id)"
+                          [placeholder]="'Enter ' + row.label + '...'"
+                          [ngModel]="getBranchInputValue(row)"
+                          (ngModelChange)="onBranchFieldChange(row, $event)"></textarea>
               } @else {
-                <div class="ps-bh-empty">No data in Branch Master (NULL)</div>
+                <input type="text"
+                       class="ps-bh-input"
+                       [attr.maxlength]="getBranchFieldMaxLength(row.id)"
+                       [placeholder]="'Enter ' + row.label + '...'"
+                       [ngModel]="getBranchInputValue(row)"
+                       (ngModelChange)="onBranchFieldChange(row, $event)" />
               }
             </div>
 
-            <!-- Toggle 1 / 0 (Auto disabled if NULL in DB) -->
-            @if (row.hasData) {
+            <div class="ps-bh-size-ctrl" [class.is-disabled]="!row.hasData" [title]="'Adjust font size for ' + row.label + ' only (does not affect other fields)'">
               <button type="button"
-                      class="ps-col-toggle"
-                      [class.on]="row.enabled === 1"
-                      (click)="toggleBranchHeaderField(row)">
-                {{ row.enabled === 1 ? 'On ✓' : 'Off' }}
-              </button>
-            } @else {
+                      class="ps-bh-size-btn"
+                      [disabled]="!row.hasData || getBranchFieldFontSize(row) <= -6"
+                      (click)="stepBranchFieldFontSize(row, -2)"
+                      title="Decrease size">−</button>
               <button type="button"
-                      class="ps-col-toggle disabled"
-                      disabled
-                      title="Add value in Branch Master to enable">
-                Empty
-              </button>
+                      class="ps-bh-size-val"
+                      [class.is-custom]="getBranchFieldFontSize(row) !== 0"
+                      [disabled]="!row.hasData"
+                      (click)="resetBranchFieldFontSize(row)"
+                      title="Click to reset to Default size">{{ formatBranchFieldFontSize(getBranchFieldFontSize(row)) }}</button>
+              <button type="button"
+                      class="ps-bh-size-btn"
+                      [disabled]="!row.hasData || getBranchFieldFontSize(row) >= 24"
+                      (click)="stepBranchFieldFontSize(row, 2)"
+                      title="Increase size">+</button>
+            </div>
+
+            @if (row.id === 'branchName') {
+              <label class="ps-bh-wrap-check"
+                     [class.is-on]="!!layout.header.storeNameWrap"
+                     title="Checked: wrap long heading across lines. Unchecked: auto-fit onto 1 single line matching paper size.">
+                <input type="checkbox"
+                       [ngModel]="!!layout.header.storeNameWrap"
+                       (ngModelChange)="updateHeader('storeNameWrap', $event)" />
+                <span>Wrap</span>
+              </label>
             }
 
-            <!-- Up/Down arrows -->
             @if (!row.isFooter) {
-              <div class="ps-col-arrows">
-                <button type="button" class="ps-arrow" (click)="moveBranchHeaderField(i, -1)" title="Move up">▲</button>
-                <button type="button" class="ps-arrow" (click)="moveBranchHeaderField(i, 1)" title="Move down">▼</button>
+              <div class="ps-bh-simple-arrows">
+                <button type="button"
+                        class="ps-arrow"
+                        [disabled]="i === 0"
+                        (click)="moveBranchHeaderField(i, -1)"
+                        title="Move earlier">▲</button>
+                <button type="button"
+                        class="ps-arrow"
+                        [disabled]="i >= branchHeaderRows.length - 2"
+                        (click)="moveBranchHeaderField(i, 1)"
+                        title="Move later">▼</button>
               </div>
             } @else {
-              <span class="ps-col-badge always-last">Footer</span>
+              <span class="ps-bh-footer-tag" title="Footer always prints at bottom">Footer</span>
             }
           </div>
         }
       </div>
 
       <div class="ps-label mt-2" style="font-weight:400; font-size:11px;">
-        Details : Masters → Branch Master → Edit Branch.
+        Initial values load from Branch Master. Edits here save ONLY inside Print Template (Branch Master will not be changed).
       </div>
     </div>
   }
@@ -563,6 +634,24 @@
         <span>Show unit with quantity <span class="ps-hint-icon" title='Prints unit e.g. "2 pcs" instead of just "2"'>ⓘ</span></span>
       </label>
 
+      <!-- Item line decimals (.00) - product lines mattum; Total / Net Total maaraadhu -->
+      <div class="ps-label mt-3">ITEM LINE DECIMALS (.00) <span class="ps-hint-icon" title="Only the product lines change. Total, Net Total, Total Items and Total Qty stay as they are">ⓘ</span></div>
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.items.qtyDecimals === true"
+               (ngModelChange)="updateItems('qtyDecimals', $event)" />
+        <span>Qty with .00 <span class="ps-hint-icon" title='ON: 2.00  |  OFF: 2  (weight items like 0.25 always show 2 decimals)'>ⓘ</span></span>
+      </label>
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.items.rateDecimals !== false"
+               (ngModelChange)="updateItems('rateDecimals', $event)" />
+        <span>Rate with .00 <span class="ps-hint-icon" title='ON: 40.00  |  OFF: 40'>ⓘ</span></span>
+      </label>
+      <label class="ps-checkbox-row">
+        <input type="checkbox" [ngModel]="layout.items.amountDecimals !== false"
+               (ngModelChange)="updateItems('amountDecimals', $event)" />
+        <span>Amount with .00 <span class="ps-hint-icon" title='ON: 80.00  |  OFF: 80'>ⓘ</span></span>
+      </label>
+
       <!-- Space between items -->
       <div class="ps-field-row mt-3">
         <span class="ps-label">
@@ -614,11 +703,16 @@
             <span class="ps-col-name">{{ col.label }}</span>
 
             <!-- Status label -->
-            @if (col.isFixed && col.fixedPosition === 'first') {
+            @if (col.id === 'sno') {
               <span class="ps-col-badge always-first">Always first</span>
+              <button class="ps-col-toggle"
+                      [class.on]="col.enabled"
+                      (click)="toggleColumn(col)">
+                {{ col.enabled ? 'On ✓' : 'Off' }}
+              </button>
             } @else if (col.isFixed && col.fixedPosition === 'last') {
               <span class="ps-col-badge always-last">Always last</span>
-            } @else if (col.id === 'qty') {
+            } @else if (col.id === 'item' || col.id === 'qty') {
               <span class="ps-col-badge always-printed">Always printed</span>
             } @else {
               <!-- Toggle ON/OFF -->

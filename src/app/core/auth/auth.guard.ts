@@ -16,6 +16,11 @@ export const authGuard: CanActivateFn = (route, state) => {
   }
 
   const targetUrl = (state.url || '').toLowerCase().split('?')[0];
+
+  // Home page: login aana ellaarukkum (POS / Classic select)
+  if (targetUrl === '/home' || targetUrl.startsWith('/home/')) {
+    return true;
+  }
   const isModernEnabled = branchSettingsService.isModernPosEnabled();
   const isClassicEnabled = branchSettingsService.isClassicPosEnabled();
 
@@ -27,7 +32,7 @@ export const authGuard: CanActivateFn = (route, state) => {
     if (authService.isAdmin() || authService.canAccessCategory('MASTERS')) return '/masters';
     if (authService.isAdmin() || authService.canAccessCategory('REPORTS')) return '/reports';
     if (authService.isAdmin()) return '/control-panel';
-    return '/login';
+    return '/home';
   };
 
   // 1b. Old / closed financial year login -> view only. POS billing block
@@ -41,6 +46,31 @@ export const authGuard: CanActivateFn = (route, state) => {
       router.navigateByUrl('/login');
     }
     return false;
+  }
+
+  // 1c. Control Panel -> Sidebar Menu Access (set pannirundhaa adhu thaan final)
+  if (!authService.isAdmin()) {
+    const menuKey =
+      (targetUrl === '/pos' || targetUrl === '/pos/') ? 'MENU_POS'
+      : targetUrl.startsWith('/pos/classic') ? 'MENU_CLASSIC_VIEW'
+      : targetUrl.startsWith('/dashboard') ? 'MENU_DASHBOARD'
+      : targetUrl.startsWith('/masters') ? 'MENU_MASTERS'
+      : targetUrl.startsWith('/accounting') ? 'MENU_ACCOUNTING'
+      : targetUrl.startsWith('/reports') ? 'MENU_REPORTS'
+      : targetUrl.startsWith('/print-studio') ? 'MENU_PRINT_DESIGN'
+      : targetUrl.startsWith('/app-settings') ? 'MENU_APP_SETTINGS'
+      : targetUrl.startsWith('/control-panel') ? 'MENU_CONTROL_PANEL'
+      : '';
+    const m = menuKey ? authService.menuAccess(menuKey) : null;
+    if (m === false) {
+      router.navigateByUrl('/home');
+      return false;
+    }
+    if (m === true) {
+      if (menuKey === 'MENU_POS') { if (isModernEnabled) return true; }
+      else if (menuKey === 'MENU_CLASSIC_VIEW') { if (isClassicEnabled) return true; }
+      else if (!targetUrl.startsWith('/masters/counter')) { return true; }
+    }
   }
 
   // 2. POS Modern View Check (Blocks direct URL entry to /pos if disabled in settings)
@@ -105,6 +135,17 @@ export const authGuard: CanActivateFn = (route, state) => {
   }
 
   if (targetUrl.startsWith('/masters') && !authService.canAccessCategory('MASTERS')) {
+    router.navigateByUrl(getFallbackRoute());
+    return false;
+  }
+
+  if (targetUrl.startsWith('/accounting') && !authService.canAccessCategory('ACCOUNTING')) {
+    router.navigateByUrl(getFallbackRoute());
+    return false;
+  }
+
+  // Print & Design: Admin mattum
+  if (targetUrl.startsWith('/print-studio')) {
     router.navigateByUrl(getFallbackRoute());
     return false;
   }

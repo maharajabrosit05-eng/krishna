@@ -16,7 +16,8 @@ import {
   PAPER_80MM_42,
   PAPER_112MM,
   PaperProfile,
-  resolvePaperProfile
+  resolvePaperProfile,
+  extractCounterPaperSize
 } from './escpos-builder';
 import { ThermalRasterizer } from './thermal-rasterizer';
 import { UnifiedReceiptBuilder } from '../builders/unified-receipt.builder';
@@ -378,30 +379,36 @@ export class DualPrintEngineService {
       } catch { }
     }
 
-    const explicitCounterWidth = [config?.Printer_Width, config?.Paper_Width]
-      .map(v => String(v || '').toLowerCase().trim())
-      .find(w => w.includes('58') || w === '384' || w.includes('42') || w === '504' || w.includes('48') || w === '576' || w === '576-48' || w.includes('112') || w === '832');
-    const paper = this.getPaperProfile(explicitCounterWidth || layoutConfig?.paperSize || config?.Paper_Width || config?.Printer_Width || '80mm-48');
-    let mode = this.decideEngineMode(params, config);
+    const explicitCounterSize = extractCounterPaperSize(config);
+    const resolvedWidthToken = explicitCounterSize || layoutConfig?.paperSize || config?.Paper_Width || config?.Printer_Width || '80mm-48';
+    const paper = this.getPaperProfile(resolvedWidthToken);
+    const effectiveLayoutConfig = (layoutConfig && explicitCounterSize)
+      ? { ...layoutConfig, paperSize: explicitCounterSize }
+      : layoutConfig;
+    const effectiveConfig = explicitCounterSize
+      ? { ...config, layoutConfig: effectiveLayoutConfig ?? config?.layoutConfig, Paper_Width: explicitCounterSize }
+      : config;
+
+    let mode = this.decideEngineMode(params, effectiveConfig);
     // Branch Header / Footer Tamil-la irundha native ESC/POS-la print aagaadhu -> RASTER
-    if (mode === 'NATIVE' && branchExtrasNeedRaster(params, layoutConfig)) {
+    if (mode === 'NATIVE' && branchExtrasNeedRaster(params, effectiveLayoutConfig)) {
       mode = 'RASTER';
     }
-    let targetPrinterName = config?.Printer_Name || config?.Printer_Device || config?.printer_name || config?.PrinterName || '';
-    if (!targetPrinterName && config?.Interface_Detail) {
+    let targetPrinterName = effectiveConfig?.Printer_Name || effectiveConfig?.Printer_Device || effectiveConfig?.printer_name || effectiveConfig?.PrinterName || '';
+    if (!targetPrinterName && effectiveConfig?.Interface_Detail) {
       try {
-        const p = typeof config.Interface_Detail === 'string' ? JSON.parse(config.Interface_Detail) : config.Interface_Detail;
+        const p = typeof effectiveConfig.Interface_Detail === 'string' ? JSON.parse(effectiveConfig.Interface_Detail) : effectiveConfig.Interface_Detail;
         if (p?.Printer_Driver) targetPrinterName = p.Printer_Driver;
       } catch {}
     }
-    const copies = Number(config?.No_Of_Print || 1) || 1;
+    const copies = Number(effectiveConfig?.No_Of_Print || 1) || 1;
 
     console.log(`[DualPrintEngine] Mode: ${mode}, Printer: "${targetPrinterName}", Paper: ${paper.width} (${paper.dotWidth} dots)`);
 
-    // In RASTER mode, ensure HTML is built with the full layoutConfig
+    // In RASTER mode, ensure HTML is built with the counter's exact paper width
     if (mode === 'RASTER') {
       if (!renderedHtml) {
-        renderedHtml = buildReceiptHtml(params, config, layoutConfig);
+        renderedHtml = buildReceiptHtml(params, effectiveConfig, effectiveLayoutConfig);
       }
 
       const standardRasterPath = () => {
@@ -745,6 +752,14 @@ export class DualPrintEngineService {
         return await firstValueFrom(this.printAgentService.sendRawBytesToPrintAgent(targetPrinterName, base64, copies, config));
       })()
     );
+  }
+
+  /**
+   * Ready-made HTML-a (eg: Cash Register close report) configured printer-ku anuppum.
+   * Electron-la raster spooler, browser-la print agent (sendToPrintAgent) vazhiya.
+   */
+  public printHtml(html: string, config?: any): Observable<any> {
+    return this.printAgentService.sendToPrintAgent(html, config || DEFAULT_RECEIPT_CONFIG);
   }
 
   /**

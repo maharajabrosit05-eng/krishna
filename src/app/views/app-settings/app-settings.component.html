@@ -86,6 +86,25 @@
             <p class="aps-section-desc">What happens in POS after a counter is selected.</p>
           </div>
 
+          <!-- Cashier enna paapaanga (flow) -->
+          <div class="aps-flow" aria-label="POS shift flow">
+            <span class="aps-flow-step">Select Counter</span>
+            <span class="aps-flow-arrow">→</span>
+            <span class="aps-flow-step" [class.aps-flow-step--off]="!enableOpenRegister">
+              {{ enableOpenRegister ? 'Open Shift screen' : 'Shift opens automatically' }}
+            </span>
+            <ng-container *ngIf="enableOpenRegister">
+              <span class="aps-flow-arrow">→</span>
+              <span class="aps-flow-step" [class.aps-flow-step--off]="!askOpeningAmount">
+                {{ askOpeningAmount ? 'Enter opening cash' : 'Opening cash ₹0' }}
+              </span>
+            </ng-container>
+            <span class="aps-flow-arrow">→</span>
+            <span class="aps-flow-step aps-flow-step--go">Billing</span>
+            <span class="aps-flow-arrow">→</span>
+            <span class="aps-flow-step">Close Shift (manual)</span>
+          </div>
+
           <div class="aps-row">
             <div class="aps-row-text">
               <label class="aps-label" for="enableOpenRegister">Open Register</label>
@@ -120,7 +139,10 @@
           </div>
         </div>
 
-        <div class="aps-actions">
+        <div class="aps-actions aps-actions--bar">
+          <span class="aps-status" [class.aps-status--saved]="!isGeneralDirty" [class.aps-status--dirty]="isGeneralDirty">
+            {{ isGeneralDirty ? (generalHasSetting ? 'Unsaved changes' : 'Not saved for this branch yet') : 'All changes saved' }}
+          </span>
           <button type="button" class="btn btn-primary aps-btn" [disabled]="generalSaving" (click)="saveGeneral()">
             <span class="spinner-border spinner-border-sm" *ngIf="generalSaving"></span>
             {{ generalSaving ? 'Saving…' : (applyGeneralToAll ? 'Save to All Branches' : 'Save for ' + generalBranchName) }}
@@ -141,101 +163,156 @@
         No active branches found. Please add a branch in Branch Master first.
       </div>
 
-      <div class="row g-3" *ngIf="branchSettings.length > 0">
-
-        <!-- Branch list -->
-        <div class="col-12 col-lg-3">
-          <div class="aps-branch-list" role="listbox" aria-label="Branches">
-            <button type="button" *ngFor="let b of branchSettings" class="aps-branch-item" role="option"
-              [class.active]="b.Branch_Code === selectedBranchCode"
-              [attr.aria-selected]="b.Branch_Code === selectedBranchCode"
-              (click)="selectBranch(b.Branch_Code)">
-              <span class="aps-branch-name">{{ b.Branch_Name }}</span>
-              <span class="aps-branch-meta" *ngIf="b.Has_Setting">{{ b.Next_Bill_No }}</span>
-              <span class="aps-branch-meta aps-muted" *ngIf="!b.Has_Setting">Not configured</span>
-            </button>
+      <div class="aps2" *ngIf="branchSettings.length > 0">
+        <!-- ===== Left: branch picker + live receipt preview ===== -->
+        <aside class="aps2-side">
+          <div class="aps2-card aps2-picker">
+            <div class="aps2-picker__head">
+              <span class="aps2-ic" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 21h18M4 21V10l8-6 8 6v11"/><path d="M9 21v-6h6v6"/></svg>
+              </span>
+              <div>
+                <div class="aps2-picker__label" id="apsBranchHead">Select Branch</div>
+                <div class="aps2-picker__count">{{ branchSettings.length }} branch{{ branchSettings.length === 1 ? '' : 'es' }}</div>
+              </div>
+            </div>
+            <div class="aps2-branches" role="listbox" aria-labelledby="apsBranchHead">
+              <button type="button" *ngFor="let b of branchSettings" class="aps2-branch" role="option"
+                [class.active]="b.Branch_Code === selectedBranchCode" [attr.aria-selected]="b.Branch_Code === selectedBranchCode"
+                (click)="b.Branch_Code !== selectedBranchCode && onBranchDropdownChange(b.Branch_Code)">
+                <span class="aps2-branch__radio" aria-hidden="true"></span>
+                <span class="aps2-branch__text">
+                  <b>{{ b.Branch_Name || b.Branch_Code }}</b>
+                  <small *ngIf="b.Has_Setting">Next bill <span class="aps-mono">{{ b.Next_Bill_No }}</span></small>
+                  <small *ngIf="!b.Has_Setting" class="aps2-branch__warn">Not configured yet</small>
+                </span>
+                <span class="aps2-branch__dot" [class.ok]="b.Has_Setting" [attr.title]="b.Has_Setting ? 'Configured' : 'Not configured'"></span>
+              </button>
+            </div>
+            <div class="aps2-pill-row" *ngIf="form">
+              <span class="aps2-pill" [class.aps2-pill--ok]="form.Has_Setting && !isDirty" [class.aps2-pill--warn]="!form.Has_Setting || isDirty">
+                <i></i>{{ !form.Has_Setting ? 'Not configured' : (isDirty ? 'Unsaved changes' : 'Saved') }}
+              </span>
+            </div>
           </div>
-        </div>
 
-        <!-- Branch form -->
-        <div class="col-12 col-lg-9" *ngIf="form">
+          <!-- Receipt preview -->
+          <div class="aps2-receipt" *ngIf="form" aria-label="Bill preview">
+            <div class="aps2-receipt__paper">
+              <div class="aps2-receipt__shop">{{ form.Branch_Name || selectedBranchName || 'Branch' }}</div>
+              <div class="aps2-receipt__hdr" *ngIf="form.Print_Header && form.Header">{{ form.Header }}</div>
+              <div class="aps2-receipt__hdr aps2-receipt__hdr--off" *ngIf="!form.Print_Header">Header not printed</div>
+              <div class="aps2-receipt__rule"></div>
+              <div class="aps2-receipt__line"><span>Bill No</span><b aria-live="polite">{{ nextBillPreview }}</b></div>
+              <div class="aps2-receipt__line"><span>Date</span><span>{{ today | date:'dd/MM/yyyy hh:mm a' }}</span></div>
+              <div class="aps2-receipt__rule"></div>
+              <div class="aps2-receipt__line aps2-receipt__line--muted"><span>Sample item × 2</span><span>₹100.00</span></div>
+              <div class="aps2-receipt__line aps2-receipt__line--muted"><span>Sample item × 1</span><span>₹50.00</span></div>
+              <div class="aps2-receipt__rule"></div>
+              <div class="aps2-receipt__line aps2-receipt__total"><span>Total</span><span>₹150.00</span></div>
+              <div class="aps2-receipt__rule"></div>
+              <div class="aps2-receipt__ftr" *ngIf="form.Print_Footer && form.Footer">{{ form.Footer }}</div>
+              <div class="aps2-receipt__ftr aps2-receipt__hdr--off" *ngIf="!form.Print_Footer">Footer not printed</div>
+            </div>
+            <div class="aps2-receipt__caption">Live preview — updates as you type</div>
+          </div>
+        </aside>
 
+        <!-- ===== Right: settings ===== -->
+        <div class="aps2-main" *ngIf="form">
           <div class="aps-note" *ngIf="!form.Has_Setting">
             Settings have not been saved for this branch yet, so the old bill numbering is still in use.
             Once you save, the new format will apply from the next bill.
           </div>
 
-          <!-- Preview -->
-          <div class="aps-preview">
-            <div class="aps-preview-label">Bill number preview</div>
-            <div class="aps-preview-value" aria-live="polite">{{ previewBillNo }}</div>
-            <div class="aps-preview-sub" *ngIf="serverNextBillNo">
-              Next bill from saved setting: <b>{{ serverNextBillNo }}</b>
+          <!-- Next bill number -->
+          <section class="aps2-card aps2-next">
+            <div class="aps2-next__top">
+              <div>
+                <div class="aps2-next__label">Next bill number on POS</div>
+                <div class="aps2-next__value">{{ nextBillPreview }}</div>
+              </div>
+              <div class="aps2-next__sub">
+                First bill of a new series: <b>{{ previewBillNo }}</b>
+                <div *ngIf="serverNextBillNo && isDirty">Saved setting gives <b>{{ serverNextBillNo }}</b></div>
+              </div>
             </div>
-          </div>
-
-          <!-- Bill number format -->
-          <div class="aps-section">
-            <div class="aps-section-head">
-              <h6 class="aps-section-title">Bill Number Format</h6>
-              <p class="aps-section-desc">Prefix · Number · Suffix · Financial Year (joined by the separator)</p>
+            <div class="aps-parts">
+              <ng-container *ngFor="let p of billParts; let last = last">
+                <div class="aps-part aps-part--{{ p.kind }}">
+                  <span class="aps-part-value">{{ p.value }}</span>
+                  <span class="aps-part-label">{{ p.label }}</span>
+                </div>
+                <span class="aps-part-sep" *ngIf="!last && effectiveSeparator">{{ effectiveSeparator }}</span>
+              </ng-container>
             </div>
+          </section>
 
-            <div class="row g-3">
-              <div class="col-12 col-sm-6 col-xl-4">
+          <!-- Step 1 -->
+          <section class="aps2-card">
+            <header class="aps2-card__head">
+              <span class="aps2-step">1</span>
+              <div>
+                <h6>How the bill number looks</h6>
+                <p>Type each part — the preview updates as you type.</p>
+              </div>
+            </header>
+
+            <div class="aps2-fields">
+              <div class="aps2-field">
                 <label class="aps-label" for="billPrefix">Prefix <span class="text-danger">*</span></label>
                 <input id="billPrefix" name="billPrefix" type="text" class="form-control aps-mono" maxlength="10"
                   placeholder="BIS" [(ngModel)]="form.Bill_Prefix" (input)="onPrefixInput()"
                   [class.is-invalid]="!!formErrors['prefix']" required />
-                <div class="aps-help">Must be unique for each branch.</div>
+                <div class="aps-help" *ngIf="!formErrors['prefix']">Start of the bill no. Unique for each branch.</div>
                 <div class="aps-error" *ngIf="formErrors['prefix']">{{ formErrors['prefix'] }}</div>
               </div>
 
-              <div class="col-12 col-sm-6 col-xl-4">
+              <div class="aps2-field">
                 <label class="aps-label" for="billSuffix">Suffix</label>
                 <input id="billSuffix" name="billSuffix" type="text" class="form-control aps-mono" maxlength="10"
                   placeholder="SE" [(ngModel)]="form.Bill_Suffix" (input)="onSuffixInput()" />
+                <div class="aps-help" *ngIf="!formErrors['suffix']">After the number (optional).</div>
                 <div class="aps-error" *ngIf="formErrors['suffix']">{{ formErrors['suffix'] }}</div>
               </div>
 
-              <div class="col-12 col-sm-6 col-xl-4">
+              <div class="aps2-field">
                 <label class="aps-label" for="billSeparator">Separator</label>
                 <input id="billSeparator" name="billSeparator" type="text" class="form-control aps-mono"
                   maxlength="3" placeholder="/" [(ngModel)]="separator" (input)="onSeparatorInput()"
                   [class.is-invalid]="!!formErrors['separator']" />
-                <div class="aps-help">Max 3 characters. Example: /  -  _  .  # (leave empty for no separator)</div>
+                <div class="aps-help" *ngIf="!formErrors['separator']">Max 3 chars: /  -  _  .  # (empty = none)</div>
                 <div class="aps-error" *ngIf="formErrors['separator']">{{ formErrors['separator'] }}</div>
               </div>
 
-              <div class="col-12 col-sm-6 col-xl-4">
-                <label class="aps-label" for="numberDigits">Number digits</label>
+              <div class="aps2-field">
+                <label class="aps-label" for="numberDigits">Number length</label>
                 <input id="numberDigits" name="numberDigits" type="number" min="1" max="10" step="1"
                   class="form-control aps-mono" [(ngModel)]="form.Number_Digits"
                   [class.is-invalid]="!!formErrors['digits']" (input)="formErrors['digits'] = ''" />
-                <div class="aps-help" *ngIf="!formErrors['digits']">
-                  1 to 10. Example: {{ digitSample(form.Number_Digits) }}
-                </div>
+                <div class="aps-help" *ngIf="!formErrors['digits']">1 to 10 digits. Example: {{ digitSample(form.Number_Digits) }}</div>
                 <div class="aps-error" *ngIf="formErrors['digits']">{{ formErrors['digits'] }}</div>
               </div>
 
-              <div class="col-12 col-sm-6 col-xl-4">
-                <label class="aps-label" for="startNumber">Start number</label>
+              <div class="aps2-field">
+                <label class="aps-label" for="startNumber">First bill number</label>
                 <input id="startNumber" name="startNumber" type="number" min="1" step="1" class="form-control aps-mono"
                   [(ngModel)]="form.Start_Number" />
-                <div class="aps-help">The new counter starts from this number. It will not go below numbers already issued.</div>
+                <div class="aps-help" *ngIf="!formErrors['start']">Never goes below numbers already issued.</div>
                 <div class="aps-error" *ngIf="formErrors['start']">{{ formErrors['start'] }}</div>
               </div>
             </div>
 
-            <!-- Financial year -->
-            <div class="aps-row mt-3">
-              <div class="aps-row-text">
+            <div class="aps2-toggle">
+              <div class="aps2-toggle__text">
                 <label class="aps-label" for="includeFy">Add financial year to the bill number</label>
-                <div class="aps-help" *ngIf="form.Include_FY">
-                  ON: The number restarts from 1 every April 1.
-                </div>
-                <div class="aps-help" *ngIf="!form.Include_FY">
-                  OFF: The financial year is not added; the number continues without restarting (to avoid duplicates).
+                <div class="aps-help">{{ form.Include_FY ? 'ON: The number restarts from 1 every April 1.' : 'OFF: No year is added; the number keeps counting (no duplicates).' }}</div>
+                <div class="aps-fy-formats" [class.disabled]="!form.Include_FY" role="radiogroup" aria-label="Financial year format">
+                  <button type="button" *ngFor="let o of fyFormatOptions" class="aps-chip" role="radio"
+                    [class.active]="form.FY_Format === o.value" [attr.aria-checked]="form.FY_Format === o.value"
+                    [disabled]="!form.Include_FY" (click)="setFyFormat(o.value)">
+                    {{ o.label }}
+                  </button>
                 </div>
               </div>
               <div class="form-check form-switch m-0">
@@ -244,27 +321,21 @@
               </div>
             </div>
 
-            <div class="aps-fy-formats" [class.disabled]="!form.Include_FY" role="radiogroup" aria-label="Financial year format">
-              <span class="aps-label me-2">FY format</span>
-              <button type="button" *ngFor="let o of fyFormatOptions" class="aps-chip" role="radio"
-                [class.active]="form.FY_Format === o.value" [attr.aria-checked]="form.FY_Format === o.value"
-                [disabled]="!form.Include_FY" (click)="setFyFormat(o.value)">
-                {{ o.label }}
-              </button>
-            </div>
-
             <div class="aps-error mt-2" *ngIf="formErrors['length']">{{ formErrors['length'] }}</div>
-          </div>
+          </section>
 
-          <!-- Print settings -->
-          <div class="aps-section">
-            <div class="aps-section-head">
-              <h6 class="aps-section-title">Print Settings</h6>
-              <p class="aps-section-desc">Choose whether the Header / Footer set in Branch Master is printed on the bill.</p>
-            </div>
+          <!-- Step 2 -->
+          <section class="aps2-card">
+            <header class="aps2-card__head">
+              <span class="aps2-step">2</span>
+              <div>
+                <h6>What prints on the bill</h6>
+                <p>Header / Footer text comes from Branch Master. Turn them on or off for this branch.</p>
+              </div>
+            </header>
 
-            <div class="aps-row">
-              <div class="aps-row-text">
+            <div class="aps2-toggle">
+              <div class="aps2-toggle__text">
                 <label class="aps-label" for="printHeader">Print Header</label>
                 <div class="aps-text-preview" *ngIf="form.Header">{{ form.Header }}</div>
                 <div class="aps-help" *ngIf="!form.Header">No Header text is set in Branch Master.</div>
@@ -275,8 +346,8 @@
               </div>
             </div>
 
-            <div class="aps-row">
-              <div class="aps-row-text">
+            <div class="aps2-toggle">
+              <div class="aps2-toggle__text">
                 <label class="aps-label" for="printFooter">Print Footer</label>
                 <div class="aps-text-preview" *ngIf="form.Footer">{{ form.Footer }}</div>
                 <div class="aps-help" *ngIf="!form.Footer">No Footer text is set in Branch Master.</div>
@@ -286,14 +357,17 @@
                   [(ngModel)]="form.Print_Footer" />
               </div>
             </div>
-          </div>
+          </section>
 
-          <div class="aps-actions">
+          <div class="aps2-bar">
+            <span class="aps2-pill" [class.aps2-pill--ok]="!isDirty" [class.aps2-pill--warn]="isDirty">
+              <i></i>{{ isDirty ? 'You have unsaved changes' : 'All changes saved' }}
+            </span>
             <button type="button" class="btn btn-outline-secondary aps-btn" [disabled]="branchSaving || !isDirty"
               (click)="resetBranchForm()">Reset</button>
-            <button type="button" class="btn btn-primary aps-btn" [disabled]="branchSaving" (click)="saveBranch()">
+            <button type="button" class="btn btn-primary aps-btn aps2-save" [disabled]="branchSaving" (click)="saveBranch()">
               <span class="spinner-border spinner-border-sm" *ngIf="branchSaving"></span>
-              {{ branchSaving ? 'Saving…' : 'Save' }}
+              {{ branchSaving ? 'Saving…' : 'Save Settings' }}
             </button>
           </div>
         </div>

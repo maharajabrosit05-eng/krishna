@@ -1,10 +1,16 @@
 <div class="pos-screen" [class.is-kiosk-mode]="isKioskMode">
 
   <!-- ===== TOP NAV BAR ===== -->
-  <header class="pos-topbar">
+  <!-- Bill edit mode banner -->
+  <div class="pos-edit-banner" *ngIf="pendingBillEdit && posViewMode !== 'classic'">
+    <span class="pos-edit-banner__dot"></span>
+    <span>Editing bill <b>{{ pendingBillEdit.billNo }}</b> — save to update the same bill number</span>
+    <button type="button" (click)="cancelBillEditMode()">Stop editing</button>
+  </div>
+  <header class="pos-topbar" [class.pos-topbar--menu-open]="isProfileMenuOpen">
     <div class="pos-topbar__brand">
-      <a class="pos-mobile-back-btn" routerLink="/dashboard" (click)="persistCurrentPosSession()"
-        title="Go to Dashboard" aria-label="Go to Dashboard">
+      <a class="pos-mobile-back-btn" routerLink="/home" (click)="persistCurrentPosSession()" title="Go to Dashboard"
+        aria-label="Go to Dashboard">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
           stroke-linecap="round" stroke-linejoin="round">
           <line x1="19" y1="12" x2="5" y2="12" />
@@ -24,8 +30,8 @@
     </div>
     <nav class="pos-topbar__nav">
       <!-- Back to Dashboard -->
-      <a class="pos-topbar__nav-btn pos-topbar__nav-btn--back" routerLink="/dashboard"
-        (click)="persistCurrentPosSession()" title="Back to Dashboard">
+      <a class="pos-topbar__nav-btn pos-topbar__nav-btn--back" routerLink="/home" (click)="persistCurrentPosSession()"
+        title="Back to Home">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
           stroke-linecap="round" stroke-linejoin="round">
           <line x1="19" y1="12" x2="5" y2="12" />
@@ -80,23 +86,76 @@
       </button>
       -->
 
-      <!-- ===== Top info badges: Bill No | Branch | Counter | Cash Reg | Cashier (ore style, thaniya colour) ===== -->
+      <!-- ===== Header v5: Branch (card illa) | Bill No | Counter Bill No | Counter | Cashier — Back-la irundhu Close Shift varaikkum ===== -->
+      <div class="pos-hbar">
+        <div class="pos-hbar__cells">
+          <!-- Branch (first, icon / card illa) -->
+          <div class="pos-hbar__cell pos-hbar__cell--branch" [title]="'Branch: ' + selectedBranchName">
+            <span class="pos-hbar__label">Branch</span>
+            <span class="pos-hbar__value">{{ selectedBranchName || '—' }}</span>
+          </div>
+
+          <!-- Bill No (branch running number) -->
+          <div class="pos-hbar__cell pos-hbar__cell--bill"
+            [title]="headerNextBillNo ? 'Next bill number (assigned when the bill is saved)' : ('Last bill: ' + (headerLastBillNo || '-'))">
+            <span class="pos-hbar__label">{{ headerNextBillNo ? 'Bill No' : 'Last Bill' }}</span>
+            <span class="pos-hbar__value pos-hbar__value--mono">{{ headerNextBillNo || headerLastBillNo || '—' }}</span>
+          </div>
+
+          <!-- Counter Bill No: indha shift-la indha counter-la ethanavathu bill -->
+          <div class="pos-hbar__cell pos-hbar__cell--serial"
+            [title]="isCounterReady ? ('Bill #' + headerCounterBillNo + ' of this shift on ' + (activeTillName || 'this counter')) : 'Open a shift to start'">
+            <span class="pos-hbar__label">Counter Bill No</span>
+            <span class="pos-hbar__value pos-hbar__value--mono">{{ isCounterReady ? ('' + headerCounterBillNo) : '—'
+              }}</span>
+          </div>
+
+          <!-- Counter (click panni maathalaam) -->
+          <div *ngIf="posQuickSettingsService.showHeaderCounterShift() && isCounterShiftEnabled"
+            class="pos-hbar__cell pos-hbar__cell--counter pos-hbar__cell--click"
+            [class.pos-hbar__cell--warn]="!isCounterReady" (click)="openCounterModalFromPos()"
+            title="Select / change cash counter">
+            <span class="pos-hbar__label">Counter</span>
+            <span class="pos-hbar__value">
+              <span class="pos-hbar__dot" [class.pos-hbar__dot--off]="!isCounterReady"></span>
+              {{ activeTillName || 'Select Counter' }}
+            </span>
+          </div>
+
+          <!-- Cashier (bill indha name-la save aagum) -->
+          <div class="pos-hbar__cell pos-hbar__cell--cashier"
+            [title]="'Cashier: ' + headerCashierName + ' (bills are saved in this name)'">
+            <span class="pos-hbar__label">Cashier</span>
+            <span class="pos-hbar__value">{{ headerCashierName }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pazhaya badges (v4) - commented
+      <!~~ ===== Top info badges: Bill No | Branch | Counter | Cash Reg | Cashier (ore style, thaniya colour) ===== ~~>
       <div class="pos-tbadges">
-        <!-- Bill No: adutha bill number -->
+        <!~~ Bill No: adutha bill number ~~>
         <div class="pos-tbadge pos-tbadge--bill"
           [title]="headerNextBillNo ? 'Next bill number (assigned when the bill is saved)' : ('Last bill: ' + (headerLastBillNo || '-'))">
           <span class="pos-tbadge__label">{{ headerNextBillNo ? 'Bill No' : 'Last Bill' }}</span>
           <span class="pos-tbadge__value pos-tbadge__value--mono">{{ headerNextBillNo || headerLastBillNo || '—' }}</span>
         </div>
 
-        <!-- Branch -->
+        <!~~ Bill: indha counter-la ithu ethanavathu bill (counter serial) ~~>
+        <div class="pos-tbadge pos-tbadge--serial" *ngIf="isCounterReady && headerNextCounterSerial > 0"
+          [title]="headerCounterSerialFromDb ? ('This will be bill #' + headerNextCounterSerial + ' on ' + (activeTillName || 'this counter') + ' (this financial year)') : ('Bill #' + headerNextCounterSerial + ' on ' + (activeTillName || 'this counter') + ' today')">
+          <span class="pos-tbadge__label">Bill</span>
+          <span class="pos-tbadge__value pos-tbadge__value--mono">#{{ headerNextCounterSerial }}</span>
+        </div>
+
+        <!~~ Branch ~~>
         <div class="pos-tbadge pos-tbadge--branch" [title]="'Branch: ' + selectedBranchName">
           <span class="pos-tbadge__label">Branch</span>
           <span class="pos-tbadge__value">{{ selectedBranchName || '—' }}</span>
         </div>
 
         <ng-container *ngIf="posQuickSettingsService.showHeaderCounterShift() && isCounterShiftEnabled">
-          <!-- Counter (click panni maathalaam) -->
+          <!~~ Counter (click panni maathalaam) ~~>
           <div class="pos-tbadge pos-tbadge--counter pos-tbadge--click" [class.pos-tbadge--warn]="!isCounterReady"
             (click)="openCounterModalFromPos()" title="Select / change cash counter">
             <span class="pos-tbadge__label">Counter</span>
@@ -106,19 +165,22 @@
             </span>
           </div>
 
-          <!-- Cash Reg (shift) -->
+          <!~~ Cash Reg (shift) - venaam, commented
           <div class="pos-tbadge pos-tbadge--reg" [title]="'Cash register / shift: ' + (headerCashRegNo || 'not open')">
             <span class="pos-tbadge__label">Cash Reg</span>
             <span class="pos-tbadge__value pos-tbadge__value--mono">{{ headerCashRegNo || 'Not open' }}</span>
           </div>
+          ~~>
         </ng-container>
 
-        <!-- Cashier (bill indha name-la save aagum) -->
+        <!~~ Cashier (bill indha name-la save aagum) ~~>
         <div class="pos-tbadge pos-tbadge--cashier" [title]="'Cashier: ' + headerCashierName + ' (bills are saved in this name)'">
           <span class="pos-tbadge__label">Cashier</span>
           <span class="pos-tbadge__value">{{ headerCashierName }}</span>
         </div>
       </div>
+
+      -->
 
     </nav>
 
@@ -238,12 +300,13 @@
 
       <!-- Staff / Cashier Shift & Profile Widget -->
       <div class="pos-staff-badge d-flex align-items-center gap-2">
-        <!-- Bills count (Branch / Counter / Cash Reg / Cashier ippo left side badges-la) -->
+        <!-- Bills count - venaam, commented
         <div class="pos-tbadge pos-tbadge--bills"
           [title]="'Today at this counter: ' + todayCounterBillCount + ' | This shift: ' + headerShiftBillCount + ' | Branch today: ' + headerBranchBillCount">
           <span class="pos-tbadge__label">Bills</span>
           <span class="pos-tbadge__value pos-tbadge__value--mono">{{ todayCounterBillCount }}</span>
         </div>
+        -->
 
         <!-- Pazhaya chips (Branch / Counter / Cashier / Salesman / Bills) - Cake Park style info-ku maathiyaachu
         <!~~ Current Branch (App Settings) ~~>
@@ -304,26 +367,24 @@
         -->
         <ng-container *ngIf="posQuickSettingsService.showHeaderCounterShift() && isCounterShiftEnabled">
           <!-- Open Shift Button (shift illaadha appo - shift close pannadhukku apparam thirumba open panna) -->
-          <button *ngIf="!activeShift" type="button"
-            class="btn btn-sm btn-primary d-flex align-items-center gap-1 font-weight-600 px-2 py-1"
-            (click)="openCounterModalFromPos()" title="Select counter and open a shift to start billing">
+          <button *ngIf="!activeShift" type="button" class="pos-hbtn pos-hbtn--open" (click)="openCounterModalFromPos()"
+            title="Select counter and open a shift to start billing">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
               stroke-linecap="round" stroke-linejoin="round">
               <polygon points="5 3 19 12 5 21 5 3"></polygon>
             </svg>
-            <span class="d-none d-sm-inline">Open Shift</span>
+            <span>Open Shift</span>
           </button>
 
           <!-- Close Shift Button (Active Shift only) -->
-          <button *ngIf="activeShift" type="button"
-            class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1 font-weight-600 px-2 py-1 pos-close-shift-btn"
-            (click)="openCloseShiftModal()" title="Close Shift & View Tender Breakdown">
+          <button *ngIf="activeShift" type="button" class="pos-hbtn pos-hbtn--close" (click)="openCashRegister()"
+            title="Close cash register (shift)">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
               stroke-linecap="round" stroke-linejoin="round">
               <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
               <line x1="12" y1="2" x2="12" y2="12"></line>
             </svg>
-            <span class="d-none d-sm-inline">Close Shift</span>
+            <span>Close Shift</span>
           </button>
         </ng-container>
 
@@ -338,6 +399,7 @@
         </div>
         -->
 
+        <!-- Logout icon button -> profile menu-kulla maathiyaachu
         <button type="button" class="btn pos-logout-btn" (click)="onPosLogout()" title="End Shift & Logout">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
             stroke-linecap="round" stroke-linejoin="round">
@@ -346,6 +408,49 @@
             <line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>
         </button>
+        -->
+
+        <!-- Profile: click panna menu, adhula Logout -->
+        <div class="pos-profile" (click)="$event.stopPropagation()">
+          <button type="button" class="pos-profile__btn" [class.is-open]="isProfileMenuOpen"
+            (click)="toggleProfileMenu($event)" title="Profile">
+            <span class="pos-profile__avatar">{{ (headerCashierName || authService.userName ||
+              'U').charAt(0).toUpperCase() }}</span>
+            <span class="pos-profile__text">
+              <span class="pos-profile__name">{{ headerCashierName || authService.userName || 'User' }}</span>
+              <span class="pos-profile__role">{{ authService.userRole || 'Staff' }}</span>
+            </span>
+            <svg class="pos-profile__chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+
+          <!-- position: fixed (header / panel overflow-la maraiyaama ellaa view-layum theriyum) -->
+          <div class="pos-profile__menu" *ngIf="isProfileMenuOpen" [style.top.px]="profileMenuTop"
+            [style.right.px]="profileMenuRight">
+            <div class="pos-profile__menu-head">
+              <span class="pos-profile__avatar pos-profile__avatar--lg">{{ (headerCashierName || authService.userName ||
+                'U').charAt(0).toUpperCase() }}</span>
+              <div class="pos-profile__menu-info">
+                <span class="pos-profile__name">{{ headerCashierName || authService.userName || 'User' }}</span>
+                <span class="pos-profile__role">{{ authService.userRole || 'Staff' }}</span>
+                <span class="pos-profile__meta">{{ selectedBranchName }}<span *ngIf="activeTillName"> · {{
+                    activeTillName }}</span></span>
+              </div>
+            </div>
+            <button type="button" class="pos-profile__item pos-profile__item--danger"
+              (click)="isProfileMenuOpen = false; onPosLogout()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              <span>Logout</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -942,7 +1047,20 @@
                                   (click)="increaseQty(item); $event.stopPropagation()" [disabled]="!!item.isExisting"
                                   title="Increase Qty">+</button>
                               </div>
-                              <span class="mobile-table-rate-text">× ₹{{ item.Selling_Price }}</span>
+                              <ng-container
+                                *ngIf="posQuickSettingsService.allowRateChange() && !item.isExisting; else mobileRateText">
+                                <span class="mobile-table-rate-text">×
+                                  <input type="number" min="0" step="any" class="cart-item__rate-input font-mono-data"
+                                    [value]="$any(item).priceDisplay !== undefined ? $any(item).priceDisplay : (item.Selling_Price || 0).toFixed(2)"
+                                    (input)="onClassicItemPriceChange(item, $event)"
+                                    (blur)="onClassicItemPriceBlur(item, $event)"
+                                    (keydown.enter)="$any($event.target).blur()" (focus)="$any($event.target).select()"
+                                    (keydown)="onRateInputKeydown($event)" (click)="$event.stopPropagation()" />
+                                </span>
+                              </ng-container>
+                              <ng-template #mobileRateText>
+                                <span class="mobile-table-rate-text">× ₹{{ item.Selling_Price }}</span>
+                              </ng-template>
                             </div>
                           </td>
                           <td class="col-total text-end mobile-table-item-total">₹{{ (item.Selling_Price *
@@ -1548,6 +1666,33 @@
                   </button>
                 </div>
 
+                <!-- Cart clear (confirm kekkum) -->
+                <button type="button" class="classic-clear-btn" [disabled]="cart.length === 0 && !pendingBillEdit"
+                  (click)="confirmClearCart(); $event.stopPropagation()" title="Clear all items in the cart">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  </svg>
+                  <span>Clear</span>
+                </button>
+
+                <!-- Bill edit banner: classic-la naduvula (Take Away / Last Bill mela varaadhu) -->
+                <div class="classic-edit-banner" *ngIf="pendingBillEdit">
+                  <span class="pos-edit-banner__dot"></span>
+                  <span class="classic-edit-banner__text">Editing <b>{{ pendingBillEdit.billNo }}</b><span
+                      class="classic-edit-banner__hint"> — save to update the same bill</span></span>
+                  <button type="button" (click)="cancelBillEditMode(); $event.stopPropagation()">Stop</button>
+                </div>
+
+                <!-- Last bill + amount (right side) -->
+                <!-- Eppovum right side-la: bill illana ₹ 0.00 -->
+                <div class="classic-last-bill"
+                  [title]="classicRecentTransactions.length ? ('Last bill: ' + classicRecentTransactions[0].Bill_No) : 'No bill yet'">
+                  <span class="classic-last-bill__label">Last Bill</span>
+                  <span class="classic-last-bill__amt">₹ {{ (classicRecentTransactions.length ?
+                    classicRecentTransactions[0].Grand_Total : 0) | number:'1.2-2' }}</span>
+                </div>
+
                 <!-- Single Compact Toggle Button for Right 3-Card Panel (Shown automatically on <= 1366px width or <= 768px height) -->
                 <div class="classic-compact-panel-triggers">
                   <button type="button" class="classic-panel-trigger-btn" [class.is-open]="isClassicRightDrawerOpen"
@@ -1746,9 +1891,10 @@
                       [class.border-warning]="isOpenPriceItem(fastSelectedItem)"
                       [class.bg-white]="isOpenPriceItem(fastSelectedItem)"
                       [placeholder]="isOpenPriceItem(fastSelectedItem) ? 'Enter Price' : '₹ 0.00'"
-                      [readonly]="!isOpenPriceItem(fastSelectedItem)"
-                      [tabIndex]="isOpenPriceItem(fastSelectedItem) ? 0 : -1" [(ngModel)]="fastEntryPrice"
-                      (keydown)="onFastPriceKeydown($event)" />
+                      [class.classic-price-editable]="posQuickSettingsService.allowRateChange()"
+                      [readonly]="!isOpenPriceItem(fastSelectedItem) && !posQuickSettingsService.allowRateChange()"
+                      [tabIndex]="(isOpenPriceItem(fastSelectedItem) || posQuickSettingsService.allowRateChange()) ? 0 : -1"
+                      [(ngModel)]="fastEntryPrice" (keydown)="onFastPriceKeydown($event)" />
                   </div>
 
                   <!-- 6. Discount -->
@@ -1763,7 +1909,7 @@
                   <!-- 7. Total -->
                   <div class="classic-entry-field classic-entry-field--box classic-entry-field--total">
                     <label class="classic-box-label">Total</label>
-                    <input #fastTotalInput type="text" readonly
+                    <input #fastTotalInput id="fastTotalInput" type="text" readonly
                       class="form-control classic-entry-input text-center font-monospace fw-bold text-success"
                       placeholder="₹ 0.00" [value]="fastEntryTotalText" (keydown)="onFastTotalKeydown($event)" />
                   </div>
@@ -1791,22 +1937,23 @@
                         <col *ngIf="posQuickSettingsService.showColSpecialNote()" class="col-classic-note"
                           style="width: 98px;">
                         <col class="col-classic-qty" style="width: 106px;">
-                        <col style="width: 72px;">
+                        <col style="width: 88px;">
                         <col *ngIf="posQuickSettingsService.showColGst()" style="width: 52px;">
                         <col *ngIf="posQuickSettingsService.showColDiscount()" style="width: 74px;">
-                        <col style="width: 80px;">
+                        <col style="width: 96px;">
                         <col style="width: 68px;">
                       </colgroup>
                       <thead class="classic-table-sticky-head">
                         <tr>
                           <th class="text-center classic-th-index">#</th>
                           <th class="classic-th-item">Item</th>
-                          <th *ngIf="posQuickSettingsService.showColSpecialNote()">Special Note</th>
-                          <th class="text-center">Qty</th>
+                          <th *ngIf="posQuickSettingsService.showColSpecialNote()" class="classic-th-note">Special Note
+                          </th>
+                          <th class="text-center classic-th-qty">Qty</th>
                           <th class="text-center">Price</th>
                           <th *ngIf="posQuickSettingsService.showColGst()" class="text-center">% GST</th>
                           <th *ngIf="posQuickSettingsService.showColDiscount()" class="text-center">Discount</th>
-                          <th class="text-center">Amount</th>
+                          <th class="text-end classic-th-amount">Amount</th>
                           <th class="text-center classic-th-action">Action</th>
                         </tr>
                       </thead>
@@ -1939,7 +2086,18 @@
 
                           <!-- Price -->
                           <td class="text-center classic-col-price">
-                            ₹ {{ item.Selling_Price | number:'1.2-2' }}
+                            <!-- Quick settings "Allow rate change" ON: indha bill-ku mattum rate maathalaam -->
+                            <div
+                              *ngIf="posQuickSettingsService.allowRateChange() && !item.isExisting; else classicPriceText"
+                              class="classic-discount-pill classic-price-pill" title="Change rate for this bill only">
+                              <span class="classic-discount-currency">₹</span>
+                              <input type="number" min="0" step="any" class="classic-discount-input font-mono-data"
+                                [value]="$any(item).priceDisplay !== undefined ? $any(item).priceDisplay : (item.Selling_Price || 0).toFixed(2)"
+                                (input)="onClassicItemPriceChange(item, $event)"
+                                (blur)="onClassicItemPriceBlur(item, $event)"
+                                (keydown.enter)="$any($event.target).blur()" (focus)="$any($event.target).select()" />
+                            </div>
+                            <ng-template #classicPriceText>₹ {{ item.Selling_Price | number:'1.2-2' }}</ng-template>
                           </td>
 
                           <!-- % GST -->
@@ -1963,7 +2121,7 @@
                           </td>
 
                           <!-- Amount -->
-                          <td class="text-center classic-col-amount">
+                          <td class="text-end classic-col-amount">
                             ₹ {{ ((item.qty * item.Selling_Price) - (item.discAmount || 0)) | number:'1.2-2' }}
                           </td>
 
@@ -2127,8 +2285,8 @@
                     class="classic-action-btn classic-action-btn--takeaway"
                     [disabled]="cart.length === 0 || savingKot || isCheckoutMode || !!currentKotId"
                     (click)="onKotPrintClick()" id="classicTakeawayBtn" title="Pay (Cash / UPI / Split)">
-                    <span class="action-btn-text text-truncate">Pay</span>
-                    <span class="action-shortcut">F2</span>
+                    <span class="kbtn-stack"><span class="action-btn-text kbtn-stack__label">Split Bill</span><span
+                        class="action-shortcut kbtn-stack__key">F2</span></span>
                   </button>
 
                   <!-- 3. Direct bill (F3) - Instant Cash Settlement -->
@@ -2137,8 +2295,8 @@
                     type="button" class="classic-action-btn classic-action-btn--direct"
                     [disabled]="cart.length === 0 || isCheckoutMode" (click)="onDirectBillClick()"
                     id="classicDirectBillBtn" title="Direct bill (Instant Cash)">
-                    <span class="action-btn-text text-truncate">Direct bill</span>
-                    <span class="action-shortcut">F3</span>
+                    <span class="kbtn-stack"><span class="action-btn-text kbtn-stack__label">Cash Bill</span><span
+                        class="action-shortcut kbtn-stack__key">F3</span></span>
                   </button>
 
                   <!-- 4. Pay / Settle Bill (F5) when settling Delivery / Checkout -->
@@ -2304,7 +2462,7 @@
                           </td>
                         </tr>
                         <tr *ngFor="let bill of classicRecentTransactions">
-                          <td class="fw-bold classic-recent-billno">{{ bill.Bill_No }}</td>
+                          <td class="fw-bold classic-recent-billno" [title]="bill.Bill_No">{{ bill.Bill_No }}</td>
                           <td class="classic-recent-time">{{ bill.Bill_Time | date:'hh:mm a' }}</td>
                           <td class="font-monospace fw-bold text-end classic-recent-amt">₹{{ bill.Grand_Total |
                             number:'1.2-2' }}</td>
@@ -2372,6 +2530,18 @@
               -->
 
               <!-- Header with Billed Amount & Close Button -->
+              <!-- Bill update: munnadi kattina amount + inga vaanga vendiya difference -->
+              <div class="pay-edit-note" *ngIf="pendingBillEdit">
+                <span>Updating <b>{{ pendingBillEdit.billNo }}</b></span>
+                <span>Paid before ₹{{ (pendingBillEdit.oldAmount || 0) | number:'1.2-2' }}</span>
+                <span [class.pay-edit-note__more]="grandTotal - (pendingBillEdit.oldAmount || 0) > 0"
+                  [class.pay-edit-note__less]="grandTotal - (pendingBillEdit.oldAmount || 0) < 0">
+                  {{ grandTotal - (pendingBillEdit.oldAmount || 0) >= 0 ? 'Collect extra' : 'Return' }}
+                  ₹{{ (grandTotal - (pendingBillEdit.oldAmount || 0) >= 0 ? grandTotal - (pendingBillEdit.oldAmount ||
+                  0) : (pendingBillEdit.oldAmount || 0) - grandTotal) | number:'1.2-2' }}
+                </span>
+                <small>Enter the full new bill amount in the payment modes below.</small>
+              </div>
               <div class="in-cart-pay-header">
                 <div class="in-cart-pay-header__title">
                   <span class="billed-label">Billed Amount : </span>
@@ -2400,7 +2570,7 @@
                   <div class="in-cart-pay-input-wrap" [class.in-cart-pay-input-wrap--active]="(tender.amount || 0) > 0">
                     <span class="currency-symbol">₹</span>
                     <input [id]="'modalTenderInput_' + idx" type="number" class="in-cart-pay-input font-mono-data"
-                      [(ngModel)]="tender.amount" (ngModelChange)="onDynamicPaymentAmountChange()"
+                      [(ngModel)]="tender.amount" (ngModelChange)="onTenderAmountTyped(tender)"
                       (click)="onPaymentFieldClick($event)" (focus)="onPaymentFieldFocus($event)"
                       (keydown)="onPaymentFieldKeyDown(idx, $event)"
                       (keydown.enter)="onDynamicPaymentFieldEnter(idx, $event)" min="0" step="any"
@@ -2417,8 +2587,13 @@
                   <div class="in-cart-pay-input-wrap in-cart-pay-input-wrap--readonly">
                     <span class="currency-symbol">₹</span>
                     <input type="text" class="in-cart-pay-input in-cart-pay-input--balance font-mono-data"
-                      [class.has-change]="paymentBalanceAmount > 0" [value]="paymentBalanceAmount.toFixed(2)"
-                      readonly />
+                      [class.has-change]="paymentShortAmount <= 0 && paymentBalanceAmount > 0"
+                      [class.has-short]="paymentShortAmount > 0"
+                      [style.color]="paymentShortAmount > 0 ? '#dc2626' : null"
+                      [style.font-weight]="paymentShortAmount > 0 ? '700' : null"
+                      [style.background]="paymentShortAmount > 0 ? '#fef2f2' : null"
+                      [style.border-color]="paymentShortAmount > 0 ? '#fca5a5' : null"
+                      [value]="paymentBalanceDisplay.toFixed(2)" readonly />
                   </div>
                 </div>
               </div>
@@ -2426,14 +2601,14 @@
               <!-- Action Buttons: Save Bill & Save & Print -->
               <div class="in-cart-pay-actions">
                 <button type="button" class="in-cart-btn in-cart-btn--save" (click)="executeInCartBill(false)"
-                  title="Save Bill (F4)">
-                  <span>Save Bill</span>
-                  <span class="btn-shortcut-badge">F4</span>
+                  title="Save Bill (F2)">
+                  <span class="kbtn-stack"><span class="kbtn-stack__label">Save Bill</span><span
+                      class="btn-shortcut-badge kbtn-stack__key">F2</span></span>
                 </button>
                 <button type="button" class="in-cart-btn in-cart-btn--save-print" (click)="executeInCartBill(true)"
-                  title="Save & Print (F5)">
-                  <span>Save & Print</span>
-                  <span class="btn-shortcut-badge">F5</span>
+                  title="Save & Print (Enter)">
+                  <span class="kbtn-stack"><span class="kbtn-stack__label">Save & Print</span><span
+                      class="btn-shortcut-badge kbtn-stack__key">Enter</span></span>
                 </button>
               </div>
             </div>
@@ -2469,9 +2644,16 @@
 
           <!-- Panel Header -->
           <div class="order-list-header">
-            <h3 class="order-list-header__title">Order List</h3>
-            <button class="tsp-close-btn" (click)="closeOrderListPanel()" title="Close">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            <div class="order-list-header__titles">
+              <h3 class="order-list-header__title">Order List</h3>
+              <span class="order-list-header__sub">
+                {{ authService.isAdmin() ? 'Today · all counters' : ('This shift · ' + (activeTillName || 'your
+                counter')) }}
+              </span>
+            </div>
+            <button class="ol-close-btn" (click)="closeOrderListPanel()" title="Close (Esc)"
+              aria-label="Close order list">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
                 stroke-linecap="round" stroke-linejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18" />
                 <line x1="6" y1="6" x2="18" y2="18" />
@@ -2495,6 +2677,12 @@
               (click)="setOrderListTypeFilter('Delivery')">
               Delivery
             </button>
+            <!-- Recent Bills tab: Take Away maari dhaan irundhuchu - comment panniyaachu
+            <button class="order-list-type-tab" [class.active]="orderListTypeFilter === 'Recent'"
+              (click)="setOrderListTypeFilter('Recent')">
+              Recent Bills
+            </button>
+            -->
           </div>
 
           <ng-container *ngIf="orderListTypeFilter !== 'Delivery'">
@@ -2519,7 +2707,8 @@
             <!-- Order Cards List (Scrollable) -->
             <div class="order-list-content">
 
-              <div class="ol-card" *ngFor="let order of placedOrders" [class.is-expanded]="order.isExpanded">
+              <div class="ol-card" *ngFor="let order of placedOrders" [class.is-expanded]="order.isExpanded"
+                [class.ol-card--cancelled]="isOrderBillCancelled(order)">
 
                 <!-- Card Body Container -->
                 <div class="ol-card__main">
@@ -2555,7 +2744,8 @@
                   <!-- Row 2: Status, Employee & Amount -->
                   <div class="ol-card__meta-row">
                     <div class="ol-card__meta-left" style="gap: 6px;">
-                      <span class="ol-card__badge">{{ order.Status || 'SELLING_PRICE' }}</span>
+                      <span class="ol-card__badge" [class.ol-card__badge--cancelled]="isOrderBillCancelled(order)">{{
+                        isOrderBillCancelled(order) ? 'CANCELLED' : (order.Status || 'SELLING_PRICE') }}</span>
 
                       <!-- Dine In Meta Details (Table, Customer, Guests) -->
                       <ng-container *ngIf="order.Order_Type === 'Dine In'; else defaultMeta">
@@ -2575,7 +2765,8 @@
                         <span class="ol-card__emp">{{ order.Employee_Info }}</span>
                       </ng-template>
                     </div>
-                    <div class="ol-card__amount">₹{{ order.Amount.toFixed(2) }}</div>
+                    <div class="ol-card__amount" [class.ol-card__amount--cancelled]="isOrderBillCancelled(order)">₹{{
+                      order.Amount.toFixed(2) }}</div>
                   </div>
 
                   <!-- Row 3: Actions (View Details, Re-Order, Pay Bill / Reopen based on selectedListTab) -->
@@ -2644,6 +2835,29 @@
                     </ng-container>
 
                     <ng-container *ngIf="selectedListTab === 'BILLED'">
+                      <!-- Edit: bill-ah cart-ku load panni update (puthu bill save aanadhum pazhaya bill auto cancel) -->
+                      <button *ngIf="$any(order).Bill_Id && !isOrderBillCancelled(order)" class="ol-btn ol-btn--edit"
+                        (click)="editBilledOrder(order)" title="Edit this bill (load into the cart)">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                        </svg>
+                        <span>Edit</span>
+                      </button>
+                      <!-- Cancel bill (reason kekkum) -->
+                      <span *ngIf="isOrderBillCancelled(order)" class="ol-cancel-note"
+                        [title]="$any(order).Cancel_Reason || ''">Bill cancelled</span>
+                      <button *ngIf="$any(order).Bill_Id && !isOrderBillCancelled(order)" class="ol-btn ol-btn--cancel"
+                        (click)="cancelBilledOrder(order)" title="Cancel this bill">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="10" />
+                          <line x1="15" y1="9" x2="9" y2="15" />
+                          <line x1="9" y1="9" x2="15" y2="15" />
+                        </svg>
+                        <span>Cancel</span>
+                      </button>
                       <!-- Receipt Button -->
                       <button *ngIf="authService.hasPermission('REPRINT')" class="ol-btn ol-btn--receipt"
                         (click)="openReceiptForOrder(order)" title="Print Receipt Popup">
@@ -3156,7 +3370,20 @@
 
                       <!-- Row 2: Rate, Qty Controls, Line Total -->
                       <div class="cart-item__controls-row">
-                        <span class="cart-item__rate">₹{{ item.Selling_Price }}</span>
+                        <!-- Allow rate change ON: indha bill-ku mattum rate maathalaam -->
+                        <div class="cart-item__rate-edit"
+                          *ngIf="posQuickSettingsService.allowRateChange() && !item.isExisting && !isCheckoutMode && !showInCartPaymentPanel; else modernRateText"
+                          title="Change rate for this bill only">
+                          <span class="cart-item__rate-sym">₹</span>
+                          <input type="number" min="0" step="any" class="cart-item__rate-input font-mono-data"
+                            [value]="$any(item).priceDisplay !== undefined ? $any(item).priceDisplay : (item.Selling_Price || 0).toFixed(2)"
+                            (input)="onClassicItemPriceChange(item, $event)"
+                            (blur)="onClassicItemPriceBlur(item, $event)" (keydown.enter)="$any($event.target).blur()"
+                            (keydown)="onRateInputKeydown($event)" (focus)="$any($event.target).select()" />
+                        </div>
+                        <ng-template #modernRateText>
+                          <span class="cart-item__rate">₹{{ item.Selling_Price }}</span>
+                        </ng-template>
 
                         <!-- Quantity controls: disabled if checkout mode or existing item -->
                         <div class="cart-item__qty-controls"
@@ -3396,14 +3623,17 @@
               <button *ngIf="orderType === 'Take Away'" class="quick-btn quick-btn--kot-print"
                 [disabled]="cart.length === 0 || savingKot || isCheckoutMode || !!currentKotId"
                 (click)="onKotPrintClick()" title="Pay (Cash / UPI / Split)">
-                Pay <span *ngIf="enableKeyboardShortcuts" class="pos-shortcut-key pos-shortcut-key--dark">F2</span>
+                <span class="kbtn-stack"><span class="quick-btn__label kbtn-stack__label">Pay</span><span
+                    *ngIf="enableKeyboardShortcuts"
+                    class="pos-shortcut-key pos-shortcut-key--dark kbtn-stack__key">F2</span></span>
               </button>
               <!-- Direct bill (F3) - Instant Cash Settlement -->
               <button *ngIf="authService.hasPermission('ACTION_DIRECT_SETTLE') && orderType === 'Take Away'"
                 class="quick-btn quick-btn--direct-bill" [disabled]="cart.length === 0 || isCheckoutMode"
                 (click)="onDirectBillClick()" title="Direct Bill (Instant Cash)">
-                Direct bill <span *ngIf="enableKeyboardShortcuts"
-                  class="pos-shortcut-key pos-shortcut-key--dark">F3</span>
+                <span class="kbtn-stack"><span class="quick-btn__label kbtn-stack__label">Direct bill</span><span
+                    *ngIf="enableKeyboardShortcuts"
+                    class="pos-shortcut-key pos-shortcut-key--dark kbtn-stack__key">F3</span></span>
               </button>
             </div>
           </div>
@@ -3412,6 +3642,18 @@
           <div class="in-cart-payment-panel" [class.in-cart-slide-in]="!isInCartPanelClosing"
             [class.in-cart-slide-out]="isInCartPanelClosing" *ngIf="showInCartPaymentPanel">
             <!-- Header with Billed Amount & Close/Back Button -->
+            <!-- Bill update: munnadi kattina amount + inga vaanga vendiya difference -->
+            <div class="pay-edit-note" *ngIf="pendingBillEdit">
+              <span>Updating <b>{{ pendingBillEdit.billNo }}</b></span>
+              <span>Paid before ₹{{ (pendingBillEdit.oldAmount || 0) | number:'1.2-2' }}</span>
+              <span [class.pay-edit-note__more]="grandTotal - (pendingBillEdit.oldAmount || 0) > 0"
+                [class.pay-edit-note__less]="grandTotal - (pendingBillEdit.oldAmount || 0) < 0">
+                {{ grandTotal - (pendingBillEdit.oldAmount || 0) >= 0 ? 'Collect extra' : 'Return' }}
+                ₹{{ (grandTotal - (pendingBillEdit.oldAmount || 0) >= 0 ? grandTotal - (pendingBillEdit.oldAmount || 0)
+                : (pendingBillEdit.oldAmount || 0) - grandTotal) | number:'1.2-2' }}
+              </span>
+              <small>Enter the full new bill amount in the payment modes below.</small>
+            </div>
             <div class="in-cart-pay-header">
               <div class="in-cart-pay-header__title">
                 <span class="billed-label">Billed Amount : </span>
@@ -3441,7 +3683,7 @@
                 <div class="in-cart-pay-input-wrap" [class.in-cart-pay-input-wrap--active]="(tender.amount || 0) > 0">
                   <span class="currency-symbol">₹</span>
                   <input [id]="'inCartTenderInput_' + idx" type="number" class="in-cart-pay-input"
-                    [(ngModel)]="tender.amount" (ngModelChange)="onDynamicPaymentAmountChange()"
+                    [(ngModel)]="tender.amount" (ngModelChange)="onTenderAmountTyped(tender)"
                     (click)="onPaymentFieldClick($event)" (focus)="onPaymentFieldFocus($event)"
                     (keydown)="onPaymentFieldKeyDown(idx, $event)"
                     (keydown.enter)="onDynamicPaymentFieldEnter(idx, $event)" min="0" step="any"
@@ -3458,7 +3700,8 @@
                 <div class="in-cart-pay-input-wrap in-cart-pay-input-wrap--readonly">
                   <span class="currency-symbol">₹</span>
                   <input type="text" class="in-cart-pay-input in-cart-pay-input--balance"
-                    [class.has-change]="paymentBalanceAmount > 0" [value]="paymentBalanceAmount.toFixed(2)" readonly />
+                    [class.has-change]="paymentShortAmount <= 0 && paymentBalanceAmount > 0"
+                    [class.has-short]="paymentShortAmount > 0" [value]="paymentBalanceDisplay.toFixed(2)" readonly />
                 </div>
               </div>
             </div>
@@ -3467,13 +3710,13 @@
             <div class="in-cart-pay-actions">
               <button class="in-cart-btn in-cart-btn--save" (click)="executeInCartBill(false)"
                 title="Save Bill without Receipt (F4)">
-                <span>Save Bill</span>
-                <span class="btn-shortcut-badge">F4</span>
+                <span class="kbtn-stack"><span class="kbtn-stack__label">Save Bill</span><span
+                    class="btn-shortcut-badge kbtn-stack__key">F4</span></span>
               </button>
               <button class="in-cart-btn in-cart-btn--save-print" (click)="executeInCartBill(true)"
                 title="Save Bill and Print Receipt (F5 or Enter on last field)">
-                <span>Save & Print</span>
-                <span class="btn-shortcut-badge">F5</span>
+                <span class="kbtn-stack"><span class="kbtn-stack__label">Save & Print</span><span
+                    class="btn-shortcut-badge kbtn-stack__key">F6</span></span>
               </button>
             </div>
           </div>
@@ -5258,7 +5501,97 @@
     </div>
   </div>
 
-  <!-- ================= OPEN SHIFT MODAL ================= -->
+  <!-- ================= OPEN SHIFT MODAL (v2: user friendly) ================= -->
+  <div class="osr-backdrop" *ngIf="isOpenShiftModalOpen">
+    <div class="osr-card" role="dialog" aria-modal="true" aria-labelledby="osrTitle">
+      <div class="osr-head">
+        <span class="osr-head__icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="6" width="20" height="14" rx="2"></rect>
+            <path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path>
+            <circle cx="12" cy="13" r="2.5"></circle>
+          </svg>
+        </span>
+        <div class="osr-head__text">
+          <h5 id="osrTitle">Start your shift</h5>
+          <p>{{ selectedBranchName || 'Main Branch' }}</p>
+        </div>
+        <button type="button" class="osr-close" (click)="closeStartShiftModal()" aria-label="Close"
+          title="Close (no shift will open)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+            stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="osr-body">
+        <!-- Counter + cashier + time -->
+        <div class="osr-facts">
+          <div class="osr-fact osr-fact--counter">
+            <span class="osr-fact__label">Counter</span>
+            <span class="osr-fact__value">{{ activeTillName || 'Counter' }}</span>
+          </div>
+          <div class="osr-fact">
+            <span class="osr-fact__label">Cashier</span>
+            <span class="osr-fact__value">{{ currentCashierName || authService.userName || 'Staff' }}</span>
+          </div>
+          <div class="osr-fact">
+            <span class="osr-fact__label">Start time</span>
+            <span class="osr-fact__value">{{ currentTime || 'Now' }}</span>
+          </div>
+        </div>
+
+        <!-- Opening cash (App Settings -> Opening Amount Entry ON-aa irundha mattum) -->
+        <div class="osr-cash" *ngIf="askOpeningAmountSetting">
+          <label class="osr-cash__label" for="osrOpeningInput">Cash in drawer now <small>(opening float)</small></label>
+          <div class="osr-cash__input">
+            <span>₹</span>
+            <input id="osrOpeningInput" #openingFloatInput type="number" [(ngModel)]="openingFloatAmount"
+              placeholder="0" min="0" step="10" autofocus (focus)="$any($event.target).select()"
+              (keydown.enter)="onOpeningFloatEnter($event)" />
+          </div>
+          <div class="osr-cash__presets">
+            <button type="button" (click)="setOpeningFloat(100)">+ ₹100</button>
+            <button type="button" (click)="setOpeningFloat(500)">+ ₹500</button>
+            <button type="button" (click)="setOpeningFloat(1000)">+ ₹1,000</button>
+            <button type="button" (click)="setOpeningFloat(2000)">+ ₹2,000</button>
+          </div>
+          <p class="osr-cash__hint">Count the notes and coins in the drawer and enter the total. Press Enter to start.
+          </p>
+        </div>
+
+        <div class="osr-note" *ngIf="!askOpeningAmountSetting">
+          The shift starts with ₹0 opening cash (set in App Settings).
+        </div>
+      </div>
+
+      <div class="osr-foot">
+        <button type="button" class="osr-btn osr-btn--ghost" (click)="changeCounterFromOpenShift()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          Change counter
+        </button>
+        <button type="button" class="osr-btn osr-btn--primary" (click)="submitOpenShift()"
+          [disabled]="isShiftActionLoading || (!selectedShiftCode && availableShifts.length > 0)">
+          <span *ngIf="isShiftActionLoading" class="spinner-border spinner-border-sm"></span>
+          <span>Start shift</span>
+          <svg *ngIf="!isShiftActionLoading" width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pazhaya Open Shift modal (commented)
+  <!~~ ================= OPEN SHIFT MODAL ================= ~~>
   <div class="modal fade show d-block open-shift-backdrop" *ngIf="isOpenShiftModalOpen">
     <div class="modal-dialog modal-dialog-centered open-shift-dialog">
       <div class="modal-content open-shift-modal-card">
@@ -5281,7 +5614,7 @@
         </div>
 
         <div class="open-shift-body">
-          <!-- Shift Session Banner -->
+          <!~~ Shift Session Banner ~~>
           <div class="open-shift-banner">
             <div class="open-shift-banner__info">
               <div class="open-shift-banner__title">Dynamic shift register</div>
@@ -5294,7 +5627,7 @@
             </span>
           </div>
 
-          <!-- Opening Float Input (App Settings -> Opening Amount Entry ON-aa irundha mattum) -->
+          <!~~ Opening Float Input (App Settings -> Opening Amount Entry ON-aa irundha mattum) ~~>
           <div class="open-shift-float-group" *ngIf="askOpeningAmountSetting">
             <label class="open-shift-float-label">Opening cash float (₹)</label>
             <div class="open-shift-amount-wrap">
@@ -5311,7 +5644,7 @@
             </div>
           </div>
 
-          <!-- Cashier / Shift Summary Card -->
+          <!~~ Cashier / Shift Summary Card ~~>
           <div class="open-shift-summary">
             <div class="open-shift-summary-row">
               <span class="summary-key">Cashier / staff</span>
@@ -5331,6 +5664,420 @@
             [disabled]="isShiftActionLoading || (!selectedShiftCode && availableShifts.length > 0)">
             <span *ngIf="isShiftActionLoading" class="spinner-border spinner-border-sm"></span>
             <span>Start shift</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  -->
+
+  <!-- ================= CASH REGISTER (v2 - summary + cash in/out + close) ================= -->
+  <div class="crx-backdrop" *ngIf="isCashRegisterOpen">
+    <div class="crx crx--neat" role="dialog" aria-modal="true" aria-labelledby="crxTitle">
+      <div class="crx-head">
+        <div class="crx-head__icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="10" rx="2" />
+            <path d="M7 11V5h10v6" />
+            <path d="M9 8h6" />
+            <path d="M7 15h2M11 15h2M15 15h2M7 18h10" />
+          </svg>
+        </div>
+        <div class="crx-head__text">
+          <h4 id="crxTitle">Cash Register</h4>
+          <!-- Counter / open time / opened by: thani info strip venaam, header-laye -->
+          <p class="crx-head__meta">
+            <span>{{ registerSummary?.header?.Counter_Name || activeTillName }}</span>
+            <span>Opened {{ (registerSummary?.header?.Opened_On || shiftXReportData?.Opening_Time) | date:'dd MMM, hh:mm
+              a' }}</span>
+            <span>by {{ registerSummary?.header?.Opened_By || headerCashierName }}</span>
+            <span *ngIf="showOpeningCashInShift">Opening ₹{{ (registerSummary?.header?.Opening_Amount ??
+              shiftXReportData?.Opening_Balance ?? 0) | number:'1.2-2' }}</span>
+          </p>
+        </div>
+        <div class="crx-head__actions">
+          <button type="button" class="crx-btn crx-btn--danger" (click)="openCloseRegisterForm()"
+            [disabled]="isRegisterLoading">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round">
+              <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+              <line x1="12" y1="2" x2="12" y2="12" />
+            </svg>
+            <span>Close Register</span>
+          </button>
+          <button type="button" class="crx-x" (click)="closeCashRegister()" aria-label="Close" title="Back to billing">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"
+              stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="crx-body">
+        <div *ngIf="isRegisterLoading" class="crx-loading"><span class="spinner-border spinner-border-sm"></span>
+          Loading register…</div>
+
+        <div *ngIf="!isRegisterLoading && registerSummaryError" class="crx-alert" role="alert">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <div><b>Register summary could not be loaded.</b><span>{{ registerSummaryError }} Totals below come from the
+              shift summary.</span></div>
+        </div>
+
+        <ng-container *ngIf="!isRegisterLoading">
+          <!-- KPI tiles (compact, sparkline illa) -->
+          <div class="crn-kpis">
+            <div class="crn-kpi crn-kpi--blue">
+              <span>Invoices</span>
+              <b>{{ registerSummary?.header?.Invoice_Count ?? shiftXReportData?.Bill_Count ?? 0 }}</b>
+            </div>
+            <div class="crn-kpi crn-kpi--green">
+              <span>Sales Amount</span>
+              <b>₹{{ (registerSummary?.header?.Sales_Amount ?? shiftXReportData?.Total_Net_Sales ?? 0) | number:'1.2-2'
+                }}</b>
+            </div>
+            <div class="crn-kpi crn-kpi--amber">
+              <span>Discount</span>
+              <b>₹{{ (registerSummary?.header?.Discount_Amount || 0) | number:'1.2-2' }}</b>
+            </div>
+            <div class="crn-kpi crn-kpi--red">
+              <span>Cancelled Bills</span>
+              <b>{{ registerSummary?.header?.Cancelled_Count || 0 }}</b>
+            </div>
+            <div class="crn-kpi crn-kpi--violet" *ngIf="registerSummary?.taxSummary?.length">
+              <span>Tax Collected</span>
+              <b>₹{{ sumBy(registerSummary?.taxSummary, 'Amount') | number:'1.2-2' }}</b>
+            </div>
+          </div>
+
+          <!-- Sales by type | Payment | Cash In / Out -->
+          <div class="crn-grid">
+            <section class="crn-card">
+              <header class="crn-card__head">Sales By Type</header>
+              <div class="crn-card__body">
+                <div class="crn-row" *ngFor="let t of registerSummary?.salesByType || []">
+                  <span class="crn-row__name">{{ t.Sale_Type }}</span>
+                  <span class="crn-row__muted">#{{ t.Bill_Count }}</span>
+                  <span class="crn-row__amt">₹{{ t.Amount | number:'1.2-2' }}</span>
+                </div>
+                <div class="crn-empty" *ngIf="!(registerSummary?.salesByType?.length)">No sales yet</div>
+              </div>
+              <footer class="crn-card__foot"><span>Total</span><span>#{{ sumBy(registerSummary?.salesByType,
+                  'Bill_Count') }}
+                  · ₹{{ sumBy(registerSummary?.salesByType, 'Amount') | number:'1.2-2' }}</span></footer>
+            </section>
+
+            <section class="crn-card">
+              <header class="crn-card__head">Payment Mode</header>
+              <div class="crn-card__body">
+                <div class="crn-row" *ngFor="let t of registerTenderRows" [class.crn-row--zero]="!t.amount">
+                  <span class="crn-dot" [ngClass]="'crn-dot--' + tenderIconKey(t.name)"></span>
+                  <span class="crn-row__name">{{ t.name }}</span>
+                  <span class="crn-row__amt">₹{{ t.amount | number:'1.2-2' }}</span>
+                </div>
+              </div>
+              <footer class="crn-card__foot crn-card__foot--navy"><span>Total</span><span>₹{{ registerTenderTotal |
+                  number:'1.2-2' }}</span></footer>
+            </section>
+
+            <section class="crn-card">
+              <header class="crn-card__head">Cash In / Out</header>
+              <div class="crn-card__body">
+                <div class="crn-cash crn-cash--in">
+                  <div class="crn-cash__top">
+                    <span>Cash In <small *ngIf="registerCashIn.length">({{ registerCashIn.length }})</small></span>
+                    <b>₹{{ sumBy(registerCashIn, 'Amount') | number:'1.2-2' }}</b>
+                    <button type="button" class="crn-add crn-add--in" (click)="openRegisterCashTxn('CASH_IN')"
+                      title="Add Cash In">+ Add</button>
+                  </div>
+                  <div class="crn-cash__list" *ngIf="registerCashIn.length">
+                    <div *ngFor="let c of registerCashIn">
+                      <span>{{ c.Remarks || '-' }} <small>{{ c.Created_On | date:'hh:mm a' }}</small></span>
+                      <span class="crn-pos">₹{{ c.Amount | number:'1.2-2' }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="crn-cash crn-cash--out">
+                  <div class="crn-cash__top">
+                    <span>Cash Out <small *ngIf="registerCashOut.length">({{ registerCashOut.length }})</small></span>
+                    <b>₹{{ sumBy(registerCashOut, 'Amount') | number:'1.2-2' }}</b>
+                    <button type="button" class="crn-add crn-add--out" (click)="openRegisterCashTxn('CASH_OUT')"
+                      title="Add Cash Out">+ Add</button>
+                  </div>
+                  <div class="crn-cash__list" *ngIf="registerCashOut.length">
+                    <div *ngFor="let c of registerCashOut">
+                      <span>{{ c.Remarks || '-' }} <small>{{ c.Created_On | date:'hh:mm a' }}</small></span>
+                      <span class="crn-neg">₹{{ c.Amount | number:'1.2-2' }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+          <!-- Pazhaya info strip, sparkline KPI, Tax Summary card, Cash In/Out tables, Product Summary: neat UI-ku eduthaachu -->
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- Add Cash In / Cash Out -->
+    <div class="crx-sub-backdrop" *ngIf="isRegisterCashTxnOpen" (click)="closeRegisterCashTxn()">
+      <div class="crx-txn" role="dialog" aria-modal="true" aria-labelledby="crxTxnTitle"
+        (click)="$event.stopPropagation()" [class.crx-txn--in]="registerCashTxnType === 'CASH_IN'">
+        <div class="crx-txn__head">
+          <i>
+            <svg *ngIf="registerCashTxnType === 'CASH_OUT'" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+            </svg>
+            <svg *ngIf="registerCashTxnType === 'CASH_IN'" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+            </svg>
+          </i>
+          <div>
+            <h5 id="crxTxnTitle">{{ registerCashTxnType === 'CASH_IN' ? 'Add Cash In' : 'Add Cash Out' }}</h5>
+            <p>{{ registerCashTxnType === 'CASH_IN' ? 'Cash put into the drawer' : 'Cash taken out of the drawer' }}</p>
+          </div>
+          <button type="button" class="crx-x crx-x--sm" (click)="closeRegisterCashTxn()" aria-label="Close">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"
+              stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+        <div class="crx-txn__body">
+          <label for="crxTxnAmount">Amount <i>*</i></label>
+          <div class="crx-money" [class.crx-invalid]="registerCashTxnTouched && !(registerCashTxnAmount! > 0)">
+            <span>₹</span>
+            <input id="crxTxnAmount" type="number" min="0" step="0.01" inputmode="decimal"
+              [(ngModel)]="registerCashTxnAmount" placeholder="0.00"
+              (keydown.enter)="focusRegisterField($event, 'crxTxnRemarks')" />
+          </div>
+          <small class="crx-hint" *ngIf="registerCashTxnType === 'CASH_OUT' && registerDrawerCash > 0">Cash in drawer
+            now: ₹{{ registerDrawerCash | number:'1.2-2' }}</small>
+
+          <label>Reason</label>
+          <div class="crx-chips">
+            <button type="button" *ngFor="let r of registerCashTxnReasons" [class.on]="registerCashTxnReason === r"
+              (click)="registerCashTxnReason = r">{{ r }}</button>
+          </div>
+
+          <label for="crxTxnRemarks">Remarks <i>*</i></label>
+          <textarea id="crxTxnRemarks" rows="2" maxlength="500" [(ngModel)]="registerCashTxnRemarks"
+            [class.crx-invalid]="registerCashTxnTouched && !(registerCashTxnRemarks || '').trim()"
+            [placeholder]="registerCashTxnType === 'CASH_IN' ? 'Eg: Change fund from manager' : 'Eg: Milk packets purchase'"></textarea>
+
+          <div class="crx-txn__by">Transaction by <b>{{ currentCashierName || headerCashierName }}</b></div>
+        </div>
+        <div class="crx-txn__foot">
+          <button type="button" class="crx-btn crx-btn--ghost" (click)="closeRegisterCashTxn()"
+            [disabled]="registerCashTxnSaving">Cancel</button>
+          <button type="button" class="crx-btn" [class.crx-btn--danger]="registerCashTxnType === 'CASH_OUT'"
+            [class.crx-btn--success]="registerCashTxnType === 'CASH_IN'" (click)="saveRegisterCashTxn()"
+            [disabled]="registerCashTxnSaving">
+            <span *ngIf="registerCashTxnSaving" class="spinner-border spinner-border-sm"></span>
+            Save {{ registerCashTxnType === 'CASH_IN' ? 'Cash In' : 'Cash Out' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 2: Close Cash Register form -->
+    <div class="crx-sub-backdrop" *ngIf="isCloseRegisterFormOpen">
+      <div class="crc" role="dialog" aria-modal="true" aria-labelledby="crcTitle">
+        <div class="crx-head crx-head--sm">
+          <div class="crx-head__icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9V3h12v6" />
+              <rect x="3" y="9" width="18" height="12" rx="2" />
+              <circle cx="12" cy="15" r="2" />
+            </svg>
+          </div>
+          <div class="crx-head__text">
+            <h4 id="crcTitle">Close Cash Register</h4>
+            <p>Verify cash, denomination and close the current shift</p>
+          </div>
+          <div class="crx-head__actions">
+            <button type="button" class="crx-x crx-x--red" (click)="isCloseRegisterFormOpen = false" aria-label="Close">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="crc-body">
+          <div class="crc-cols">
+            <div class="crc-left">
+              <!-- Payment mode summary -->
+              <section class="crx-card crc-pay">
+                <header class="crx-card__head">
+                  <svg viewBox="0 0 24 24">
+                    <ellipse cx="12" cy="5" rx="8" ry="3" />
+                    <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+                  </svg>
+                  <span>Payment Mode Summary</span>
+                </header>
+                <div class="crc-pay__list">
+                  <div class="crc-pay__row" *ngIf="registerOpeningCash > 0 || showOpeningCashInShift">
+                    <i class="crx-tic crx-tic--open"><svg viewBox="0 0 24 24">
+                        <path d="M20 12V8H6a2 2 0 0 1 0-4h12v4" />
+                        <path d="M4 6v12a2 2 0 0 0 2 2h14v-4" />
+                        <path d="M18 12a2 2 0 0 0 0 4h4v-4z" />
+                      </svg></i>
+                    <span>Opening Cash</span>
+                    <b>₹{{ registerOpeningCash | number:'1.2-2' }}</b>
+                  </div>
+                  <div class="crc-pay__row" *ngFor="let t of registerTenderRows" [class.zero]="!t.amount">
+                    <i class="crx-tic" [ngClass]="'crx-tic--' + tenderIconKey(t.name)"
+                      [ngSwitch]="tenderIconKey(t.name)">
+                      <svg *ngSwitchCase="'upi'" viewBox="0 0 24 24">
+                        <rect x="6" y="2" width="12" height="20" rx="2" />
+                        <path d="M11 18h2" />
+                      </svg>
+                      <svg *ngSwitchCase="'card'" viewBox="0 0 24 24">
+                        <rect x="2" y="5" width="20" height="14" rx="2" />
+                        <path d="M2 10h20" />
+                      </svg>
+                      <svg *ngSwitchCase="'due'" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 2" />
+                      </svg>
+                      <svg *ngSwitchDefault viewBox="0 0 24 24">
+                        <rect x="2" y="6" width="20" height="12" rx="2" />
+                        <circle cx="12" cy="12" r="2.5" />
+                      </svg>
+                    </i>
+                    <span>{{ t.name }}</span>
+                    <b>₹{{ t.amount | number:'1.2-2' }}</b>
+                  </div>
+                  <div class="crc-pay__row crc-pay__row--in" *ngIf="registerCashIn.length">
+                    <i class="crx-tic crx-tic--in"><svg viewBox="0 0 24 24">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg></i>
+                    <span>Cash In</span><b>+₹{{ sumBy(registerCashIn, 'Amount') | number:'1.2-2' }}</b>
+                  </div>
+                  <div class="crc-pay__row crc-pay__row--out" *ngIf="registerCashOut.length">
+                    <i class="crx-tic crx-tic--out"><svg viewBox="0 0 24 24">
+                        <path d="M5 12h14" />
+                      </svg></i>
+                    <span>Cash Out</span><b>−₹{{ sumBy(registerCashOut, 'Amount') | number:'1.2-2' }}</b>
+                  </div>
+                </div>
+                <div class="crc-total"><span>Total Sales</span><b>₹{{ registerTenderTotal | number:'1.2-2' }}</b></div>
+                <div class="crc-expected">
+                  <svg viewBox="0 0 24 24">
+                    <rect x="4" y="2" width="16" height="20" rx="2" />
+                    <path
+                      d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
+                  </svg>
+                  <span>Cash expected in drawer</span><b>₹{{ registerExpectedCash | number:'1.2-2' }}</b>
+                </div>
+              </section>
+
+              <!-- Closing fields -->
+              <section class="crx-card crc-form">
+                <div class="crc-form__row">
+                  <label for="crcComp">Complimentary Amount</label>
+                  <div class="crx-money"><span>₹</span><input id="crcComp" type="number" min="0"
+                      [(ngModel)]="registerComplementaryAmount" placeholder="0.00"
+                      (focus)="$any($event.target).select()" /></div>
+                </div>
+                <div class="crc-form__row">
+                  <label for="crfClosing">Closing Amount <small>(cash in drawer)</small></label>
+                  <div class="crc-closing">
+                    <div class="crx-money crx-money--strong"><span>₹</span><input id="crfClosing" type="number" min="0"
+                        [(ngModel)]="closingPhysicalCash" placeholder="0.00" (focus)="$any($event.target).select()" />
+                    </div>
+                    <button type="button" (click)="setClosingActualCash(registerExpectedCash)"
+                      title="Fill the expected cash">= ₹{{ registerExpectedCash | number:'1.2-2' }}</button>
+                  </div>
+                </div>
+                <div class="crc-form__row">
+                  <label>Shortage Amount</label>
+                  <div class="crc-readout crc-readout--bad" [class.on]="registerShortage > 0">₹{{ registerShortage |
+                    number:'1.2-2' }}</div>
+                </div>
+                <div class="crc-form__row">
+                  <label>Excess Amount</label>
+                  <div class="crc-readout crc-readout--good" [class.on]="registerExcess > 0">₹{{ registerExcess |
+                    number:'1.2-2' }}</div>
+                </div>
+                <div class="crc-form__row">
+                  <label for="crfRemarks">Remarks <small>(optional)</small></label>
+                  <input id="crfRemarks" class="crc-text" type="text" maxlength="300" [(ngModel)]="closingShiftRemarks"
+                    placeholder="Eg: Cash handed to manager" />
+                </div>
+              </section>
+            </div>
+
+            <!-- Denominations -->
+            <section class="crx-card crc-den">
+              <header class="crx-card__head">
+                <svg viewBox="0 0 24 24">
+                  <ellipse cx="12" cy="5" rx="8" ry="3" />
+                  <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+                </svg>
+                <span>Denomination</span><small>(Cash in Drawer)</small>
+                <button type="button" class="crc-clear" (click)="resetDenominations()">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  </svg> Clear All
+                </button>
+              </header>
+              <div class="crc-den__cols"><span>Denomination</span><span>Count</span><span>Total</span></div>
+              <div class="crc-den__list">
+                <div *ngIf="isLoadingDenominations" class="crx-loading">Loading…</div>
+                <div class="crx-denom" *ngFor="let d of activeDenominations; let di = index">
+                  <span class="crx-note" [ngClass]="'crx-note--' + denomChipClass(d)" aria-hidden="true"><i>₹</i></span>
+                  <b class="crx-denom__val">₹{{ d.Denomination_Value | number:'1.0-2' }}</b>
+                  <div class="crx-step">
+                    <button type="button" (click)="stepDenomination(d.Denomination_Value, -1)"
+                      [attr.aria-label]="'Less ' + d.Denomination_Value">−</button>
+                    <input type="number" min="0" inputmode="numeric"
+                      [value]="denominationCounts[d.Denomination_Value] || 0" (focus)="$any($event.target).select()"
+                      (input)="onDenominationCountChange(d.Denomination_Value, $any($event.target).value)"
+                      (keydown.enter)="onRegisterDenomEnter($event, di)"
+                      [attr.aria-label]="d.Denomination_Value + ' count'" />
+                    <button type="button" (click)="stepDenomination(d.Denomination_Value, 1)"
+                      [attr.aria-label]="'More ' + d.Denomination_Value">+</button>
+                  </div>
+                  <b class="crx-denom__amt">₹{{ ((denominationCounts[d.Denomination_Value] || 0) * d.Denomination_Value)
+                    | number:'1.2-2' }}</b>
+                </div>
+              </div>
+              <div class="crc-total crc-total--den"><span>Total Cash in Drawer</span><b>₹{{ registerDenomTotal |
+                  number:'1.2-2' }}</b></div>
+            </section>
+          </div>
+        </div>
+
+        <div class="crc-foot">
+          <button type="button" class="crx-btn crx-btn--outline" (click)="isCloseRegisterFormOpen = false">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="m15 9-6 6M9 9l6 6" />
+            </svg> Close
+          </button>
+          <button type="button" class="crx-btn crx-btn--danger crx-btn--lg" (click)="saveCloseRegister()"
+            [disabled]="isShiftActionLoading">
+            <span *ngIf="isShiftActionLoading" class="spinner-border spinner-border-sm"></span>
+            <svg *ngIf="!isShiftActionLoading" viewBox="0 0 24 24">
+              <path d="M6 9V2h12v7" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            Save &amp; Print
           </button>
         </div>
       </div>
@@ -5416,8 +6163,8 @@
               </svg>
             </div>
             <div>
-              <h5 class="pos-zr__title">Close Shift &amp; Register Summary</h5>
-              <span class="pos-zr__subtitle">Review shift totals and tender breakdown before closing</span>
+              <h5 class="pos-zr__title">Close Shift</h5>
+              <span class="pos-zr__subtitle">Check today's sales, count the cash, then close the shift</span>
             </div>
           </div>
           <button type="button" class="btn-close" (click)="closeCloseShiftModal()" aria-label="Close"></button>
@@ -5466,7 +6213,8 @@
             </div>
           </div>
 
-          <!-- Dynamic Tender Breakdown (Tender Master Based) -->
+          <!-- ===== Pazhaya Tender / Cash Drawer / Remarks / Footer markup - puthu design-ku maathiyaachu (commented) =====
+          <!~~ Dynamic Tender Breakdown (Tender Master Based) ~~>
           <div class="card border rounded-3 overflow-hidden mb-4 shadow-sm">
             <div class="card-header bg-light py-2 px-3 d-flex justify-content-between align-items-center">
               <span class="font-weight-700 text-dark small text-uppercase">Payment / Tender Breakdown</span>
@@ -5508,7 +6256,7 @@
             </div>
           </div>
 
-          <!-- Cash Drawer Reconciliation -->
+          <!~~ Cash Drawer Reconciliation ~~>
           <div class="card border rounded-3 p-3 bg-light mb-3 shadow-sm">
             <h6 class="font-weight-700 text-dark mb-3 d-flex align-items-center gap-2">
               <span>💵 Cash Drawer Reconciliation</span>
@@ -5537,7 +6285,7 @@
               </div>
             </div>
 
-            <!-- Currency Denominations (Dynamic Note Counter - Phase 1) -->
+            <!~~ Currency Denominations (Dynamic Note Counter - Phase 1) ~~>
             <div class="card border rounded-3 p-3 bg-white mb-3 shadow-sm">
               <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
                 <div class="d-flex align-items-center gap-2">
@@ -5562,7 +6310,7 @@
                 <span class="ms-2 small text-muted">Loading denomination list...</span>
               </div>
 
-              <!-- Denomination Table -->
+              <!~~ Denomination Table ~~>
               <div *ngIf="!isLoadingDenominations" class="table-responsive"
                 style="max-height: 250px; overflow-y: auto;">
                 <table class="table table-sm table-hover align-middle mb-0">
@@ -5614,7 +6362,7 @@
               </div>
             </div>
 
-            <!-- Expected vs Actual Cash Count -->
+            <!~~ Expected vs Actual Cash Count ~~>
             <div class="p-3 bg-white rounded-3 border">
               <div class="row align-items-center g-3">
                 <div class="col-md-6 col-12">
@@ -5639,7 +6387,7 @@
                 </div>
               </div>
 
-              <!-- Variance Alert -->
+              <!~~ Variance Alert ~~>
               <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
                 <span class="font-weight-600 text-secondary small">Cash Variance (Actual - Expected):</span>
                 <span *ngIf="shiftCashVariance === 0" class="badge bg-success px-2 py-1 font-mono-data">
@@ -5655,7 +6403,7 @@
             </div>
           </div>
 
-          <!-- Closing Remarks -->
+          <!~~ Closing Remarks ~~>
           <div class="mb-2">
             <label class="form-label font-weight-600 text-secondary small mb-1">Closing Remarks / Handover Notes
               (Optional):</label>
@@ -5665,7 +6413,7 @@
 
         </div>
 
-        <!-- Modal Footer -->
+        <!~~ Modal Footer ~~>
         <div class="pos-zr__footer">
           <button type="button" class="btn btn-outline-secondary pos-zr__btn" (click)="closeCloseShiftModal()">
             Cancel / Keep Open
@@ -5675,6 +6423,148 @@
             (click)="submitCloseShift()" [disabled]="isShiftActionLoading">
             <span *ngIf="isShiftActionLoading" class="spinner-border spinner-border-sm"></span>
             <span>Close Shift & Finalize</span>
+          </button>
+        </div>
+          ===== end old markup ===== -->
+
+          <!-- Tender breakdown + Cash summary (2 columns) -->
+          <div class="pos-zr__split">
+            <section class="pos-zr__panel">
+              <header class="pos-zr__panel-head">
+                <span class="pos-zr__panel-title"><span class="pos-zr__step">1</span>Sales by payment</span>
+                <span class="pos-zr__chip">{{ dynamicShiftTenders.length }} tenders</span>
+              </header>
+              <ul class="pos-zr__tender-list">
+                <li *ngFor="let tender of dynamicShiftTenders" class="pos-zr__tender"
+                  [class.pos-zr__tender--zero]="tender.amount === 0">
+                  <span class="pos-zr__tender-name">
+                    <span class="pos-zr__tender-icon">{{ tender.icon }}</span>{{ tender.name }}
+                  </span>
+                  <span class="pos-zr__amt">₹{{ tender.amount | number:'1.2-2' }}</span>
+                </li>
+              </ul>
+              <footer class="pos-zr__panel-foot">
+                <span>Total Tendered</span>
+                <span class="pos-zr__amt pos-zr__amt--lg">₹{{ (shiftXReportData?.Total_Net_Sales || 0) | number:'1.2-2'
+                  }}</span>
+              </footer>
+            </section>
+
+            <section class="pos-zr__panel">
+              <header class="pos-zr__panel-head">
+                <span class="pos-zr__panel-title"><span class="pos-zr__step">2</span>Cash that should be in
+                  drawer</span>
+              </header>
+              <ul class="pos-zr__cash-list">
+                <!-- Opening Float: App Settings-la Open Register + Opening Amount ON-aa irundha mattum -->
+                <li *ngIf="showOpeningCashInShift">
+                  <span>Opening Float</span>
+                  <span class="pos-zr__amt">₹{{ (shiftXReportData?.Opening_Balance || 0) | number:'1.2-2' }}</span>
+                </li>
+                <li>
+                  <span>Cash Sales</span>
+                  <span class="pos-zr__amt">₹{{ (shiftXReportData?.Cash_Sales || 0) | number:'1.2-2' }}</span>
+                </li>
+                <li>
+                  <span>Petty Cash In</span>
+                  <span class="pos-zr__amt pos-zr__amt--pos">+ ₹{{ (shiftXReportData?.Total_Cash_In || 0) |
+                    number:'1.2-2' }}</span>
+                </li>
+                <li>
+                  <span>Petty Cash Out</span>
+                  <span class="pos-zr__amt pos-zr__amt--neg">− ₹{{ (shiftXReportData?.Total_Cash_Out || 0) |
+                    number:'1.2-2' }}</span>
+                </li>
+              </ul>
+              <footer class="pos-zr__panel-foot pos-zr__panel-foot--accent">
+                <span>Expected Cash</span>
+                <span class="pos-zr__amt pos-zr__amt--lg">₹{{ (shiftXReportData?.Expected_Cash || 0) | number:'1.2-2'
+                  }}</span>
+              </footer>
+            </section>
+          </div>
+
+          <!-- Cash count: denominations + physical cash + variance -->
+          <section class="pos-zr__panel pos-zr__panel--count">
+            <header class="pos-zr__panel-head">
+              <span class="pos-zr__panel-title"><span class="pos-zr__step">3</span>Count the cash in drawer</span>
+              <button type="button" class="pos-zr__link-btn" (click)="resetDenominations()">Clear</button>
+            </header>
+
+            <div *ngIf="isLoadingDenominations" class="pos-zr__loading">
+              <span class="spinner-border spinner-border-sm text-primary"></span>
+              <span>Loading denominations…</span>
+            </div>
+
+            <div *ngIf="!isLoadingDenominations" class="pos-zr__denoms">
+              <div *ngFor="let denom of activeDenominations" class="pos-zr__denom"
+                [class.pos-zr__denom--on]="(denominationCounts[denom.Denomination_Value] || 0) > 0">
+                <!-- Label UI-laye build: DB label-la ₹ '?' aagi varudhu -->
+                <span class="pos-zr__denom-label"
+                  [class.pos-zr__denom-label--coin]="denom.Denomination_Type !== 'NOTE'">
+                  <b>₹{{ denom.Denomination_Value }}</b>
+                  <small>{{ denom.Denomination_Type === 'NOTE' ? 'Note' : 'Coin' }}</small>
+                </span>
+                <div class="pos-zr__stepper">
+                  <button type="button" (click)="addDenominationCount(denom.Denomination_Value, -1)"
+                    aria-label="Minus">−</button>
+                  <input type="number" min="0" [value]="denominationCounts[denom.Denomination_Value] || 0"
+                    (focus)="$any($event.target).select()"
+                    (input)="onDenominationCountChange(denom.Denomination_Value, $any($event.target).value)" />
+                  <button type="button" (click)="addDenominationCount(denom.Denomination_Value, 1)"
+                    aria-label="Plus">+</button>
+                </div>
+                <span class="pos-zr__amt pos-zr__denom-total">
+                  ₹{{ ((denominationCounts[denom.Denomination_Value] || 0) * denom.Denomination_Value) | number:'1.0-2'
+                  }}
+                </span>
+              </div>
+            </div>
+
+            <div class="pos-zr__count-foot">
+              <div class="pos-zr__actual">
+                <label class="pos-zr__field-label">Total cash counted <small>(auto from notes, or type)</small></label>
+                <div class="pos-zr__actual-input">
+                  <span>₹</span>
+                  <input type="number" [(ngModel)]="closingPhysicalCash" placeholder="0.00" min="0" step="10" />
+                  <button type="button" (click)="setClosingActualCash(shiftXReportData?.Expected_Cash || 0)"
+                    title="Set exact expected cash">Match</button>
+                </div>
+              </div>
+              <div class="pos-zr__variance" [class.pos-zr__variance--ok]="shiftCashVariance === 0"
+                [class.pos-zr__variance--excess]="shiftCashVariance > 0"
+                [class.pos-zr__variance--short]="shiftCashVariance < 0">
+                <span class="pos-zr__field-label">Counted vs expected</span>
+                <span class="pos-zr__variance-value">
+                  <ng-container *ngIf="shiftCashVariance === 0">✓ Matches · ₹0.00</ng-container>
+                  <ng-container *ngIf="shiftCashVariance > 0">₹{{ shiftCashVariance | number:'1.2-2' }}
+                    extra</ng-container>
+                  <ng-container *ngIf="shiftCashVariance < 0">₹{{ (-shiftCashVariance) | number:'1.2-2' }}
+                    short</ng-container>
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Remarks -->
+          <div class="pos-zr__remarks">
+            <label class="pos-zr__field-label">Closing remarks <small>(optional)</small></label>
+            <input type="text" class="form-control" [(ngModel)]="closingShiftRemarks"
+              placeholder="e.g. Handed over drawer to next shift cashier" />
+          </div>
+
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="pos-zr__footer">
+          <button type="button" class="btn pos-zr__btn pos-zr__btn--ghost" (click)="closeCloseShiftModal()">
+            Keep Shift Open
+          </button>
+
+          <button type="button" class="btn pos-zr__btn pos-zr__btn--danger" (click)="submitCloseShift()"
+            [disabled]="isShiftActionLoading">
+            <span *ngIf="isShiftActionLoading" class="spinner-border spinner-border-sm"></span>
+            <span>Close Shift</span>
           </button>
         </div>
 
@@ -6534,7 +7424,141 @@
     [branchCode]="selectedBranchCode" (closed)="closePosQuickSettings()" (saved)="onPosQuickSettingsSaved($event)">
   </app-pos-quick-settings-modal>
 
-  <!-- Delivery Customer Details Modal (Modern View) -->
+  <!-- Delivery Customer Details Modal (Modern View) - v2 design (pazhaya markup keela comment-la) -->
+  <div class="dlv2-backdrop" *ngIf="showDeliveryCustomerModal"></div>
+  <div class="dlv2-wrap dlv-customer-modal" role="dialog" aria-modal="true" *ngIf="showDeliveryCustomerModal">
+    <div class="dlv2-card" (click)="$event.stopPropagation()">
+
+      <!-- Header -->
+      <div class="dlv2-head" [class.dlv2-head--pickup]="deliveryFulfillmentMode === 'PICKUP'">
+        <div class="dlv2-head__icon">
+          <svg *ngIf="deliveryFulfillmentMode !== 'PICKUP'" width="22" height="22" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="1" y="3" width="15" height="13" rx="2"></rect>
+            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+            <circle cx="5.5" cy="18.5" r="2.5"></circle>
+            <circle cx="18.5" cy="18.5" r="2.5"></circle>
+          </svg>
+          <svg *ngIf="deliveryFulfillmentMode === 'PICKUP'" width="22" height="22" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+        </div>
+        <div class="dlv2-head__text">
+          <h5>{{ deliveryFulfillmentMode === 'PICKUP' ? 'Waiting Customer — Later Pickup' : 'Home Delivery Order' }}
+          </h5>
+          <p>Customer details are saved and the order goes to the <b>waiting queue</b></p>
+        </div>
+        <button type="button" class="dlv2-close" (click)="closeDeliveryCustomerModal()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+            stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="dlv2-body">
+        <!-- Mode selector -->
+        <div class="dlv2-modes">
+          <button type="button" class="dlv2-mode" [class.dlv2-mode--on]="deliveryFulfillmentMode === 'DELIVERY'"
+            (click)="deliveryFulfillmentMode = 'DELIVERY'">
+            <span class="dlv2-mode__emoji">🛵</span>
+            <span class="dlv2-mode__text"><b>Home Delivery</b><small>We deliver to the address</small></span>
+            <span class="dlv2-mode__tick" *ngIf="deliveryFulfillmentMode === 'DELIVERY'">✓</span>
+          </button>
+          <button type="button" class="dlv2-mode" [class.dlv2-mode--on]="deliveryFulfillmentMode === 'PICKUP'"
+            (click)="deliveryFulfillmentMode = 'PICKUP'">
+            <span class="dlv2-mode__emoji">📞</span>
+            <span class="dlv2-mode__text"><b>Call &amp; Later Pickup</b><small>Customer comes to collect</small></span>
+            <span class="dlv2-mode__tick" *ngIf="deliveryFulfillmentMode === 'PICKUP'">✓</span>
+          </button>
+        </div>
+
+        <!-- Mobile -->
+        <div class="dlv2-field position-relative">
+          <label for="dlvModalPhoneInput">Mobile Number <span class="dlv2-req">*</span></label>
+          <div class="dlv2-input" [class.dlv2-input--ok]="(deliveryCustomerPhone || '').length === 10">
+            <span class="dlv2-input__pre">+91</span>
+            <input id="dlvModalPhoneInput" type="tel" maxlength="10" inputmode="numeric"
+              placeholder="10-digit mobile number" [(ngModel)]="deliveryCustomerPhone"
+              (input)="onDeliveryModalPhoneInput()" (focus)="onDeliveryModalPhoneInput()"
+              (blur)="hideDeliveryPhoneSuggestions()" (keydown)="onDeliveryModalPhoneKeydown($event)"
+              autocomplete="off" />
+            <span class="dlv2-input__count">{{ (deliveryCustomerPhone || '').length }}/10</span>
+          </div>
+          <span class="dlv2-hint">Existing customers appear as you type — pick one to fill the details</span>
+
+          <div *ngIf="deliveryCustomerPhoneSuggestions.length > 0" class="dlv-phone-dropdown dlv2-dropdown">
+            <div role="button" tabindex="-1" class="dlv-phone-item"
+              *ngFor="let c of deliveryCustomerPhoneSuggestions; let i = index"
+              [class.active]="i === deliveryPhoneDropdownIndex" (mouseenter)="deliveryPhoneDropdownIndex = i"
+              (mousedown)="$event.preventDefault(); selectDeliveryModalCustomer(c)"
+              (click)="selectDeliveryModalCustomer(c)">
+              <div class="dlv-phone-item-top">
+                <span class="dlv-phone-num font-monospace">{{ c.Phone_No }}</span>
+                <span class="dlv-phone-name">{{ c.Customer_Name }}</span>
+              </div>
+              <div *ngIf="c.Delivery_Address || c.Address" class="dlv-phone-addr">
+                {{ c.Delivery_Address || c.Address }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Name -->
+        <div class="dlv2-field">
+          <label for="dlvModalNameInput">Customer Name <span class="dlv2-req">*</span></label>
+          <div class="dlv2-input">
+            <span class="dlv2-input__pre">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </span>
+            <input id="dlvModalNameInput" type="text" placeholder="Customer full name"
+              [(ngModel)]="deliveryCustomerName" (keydown.enter)="onDeliveryModalFieldEnter('name', $event)"
+              autocomplete="off" />
+          </div>
+        </div>
+
+        <!-- Address -->
+        <div class="dlv2-field">
+          <label for="dlvModalAddrInput">
+            {{ deliveryFulfillmentMode === 'PICKUP' ? 'Pickup Note' : 'Delivery Address' }}
+            <small>{{ deliveryFulfillmentMode === 'PICKUP' ? '(optional)' : '(door no, street, landmark)' }}</small>
+          </label>
+          <textarea id="dlvModalAddrInput" rows="3" class="dlv2-textarea"
+            [placeholder]="deliveryFulfillmentMode === 'PICKUP' ? 'Eg: Pickup at 6 PM, call before coming' : 'Door No, Street, Area, Landmark'"
+            [(ngModel)]="deliveryCustomerAddress"></textarea>
+        </div>
+
+        <!-- Order summary -->
+        <div class="dlv2-summary" *ngIf="cart.length > 0">
+          <span>{{ cart.length }} item{{ cart.length > 1 ? 's' : '' }} in cart</span>
+          <b>₹{{ (grandTotal || 0) | number:'1.2-2' }}</b>
+        </div>
+      </div>
+
+      <div class="dlv2-foot">
+        <button type="button" class="dlv2-btn dlv2-btn--ghost" (click)="closeDeliveryCustomerModal()">Cancel</button>
+        <button type="button" class="dlv2-btn dlv2-btn--primary" (click)="confirmDeliveryCustomerModal()">
+          {{ autoSaveDeliveryAfterCustomerModal ? 'Save & Place Waiting Order' : 'Done & Continue Billing' }}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pazhaya Delivery Customer modal markup (commented)
+  <!~~ Delivery Customer Details Modal (Modern View) ~~>
   <div class="modal-backdrop fade show" *ngIf="showDeliveryCustomerModal" style="z-index: 1060;"></div>
   <div class="modal fade show d-block dlv-customer-modal" tabindex="-1" role="dialog" *ngIf="showDeliveryCustomerModal"
     style="z-index: 1065;">
@@ -6553,7 +7577,7 @@
         </div>
 
         <div class="modal-body p-3">
-          <!-- Fulfillment Mode Pills -->
+          <!~~ Fulfillment Mode Pills ~~>
           <div class="btn-group w-100 mb-3" role="group">
             <button type="button" class="btn btn-sm fw-semibold"
               [class.btn-primary]="deliveryFulfillmentMode === 'DELIVERY'"
@@ -6570,7 +7594,7 @@
           </div>
 
           <div class="dlv-form-stack">
-            <!-- Mobile No -->
+            <!~~ Mobile No ~~>
             <div class="dlv-field-group position-relative">
               <label class="form-label small fw-semibold mb-1">Mobile No <span class="text-danger">*</span></label>
               <input id="dlvModalPhoneInput" type="tel" maxlength="10" inputmode="numeric"
@@ -6596,7 +7620,7 @@
               </div>
             </div>
 
-            <!-- Customer Name -->
+            <!~~ Customer Name ~~>
             <div class="dlv-field-group">
               <label class="form-label small fw-semibold mb-1">Customer Name <span class="text-danger">*</span></label>
               <input id="dlvModalNameInput" type="text" class="form-control form-control-sm"
@@ -6604,7 +7628,7 @@
                 (keydown.enter)="onDeliveryModalFieldEnter('name', $event)" autocomplete="off" />
             </div>
 
-            <!-- Delivery Address -->
+            <!~~ Delivery Address ~~>
             <div class="dlv-field-group">
               <label class="form-label small fw-semibold mb-1">
                 {{ deliveryFulfillmentMode === 'PICKUP' ? 'Pickup Note / Address (Optional)' : 'Delivery Address' }}
@@ -6625,5 +7649,6 @@
       </div>
     </div>
   </div>
+  -->
 
-</div>
+</div>

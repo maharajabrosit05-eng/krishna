@@ -1,0 +1,47 @@
+<div class="home-wrap">
+  <!-- Greeting + branch details -->
+  <section class="home-branch">
+    <div class="home-branch__text">
+      <p class="home-branch__greet">{{ greeting }},</p>
+      <h2 class="home-branch__user">{{ employeeName }} <span>👋</span></h2>
+      <h1 class="home-branch__name">{{ branchName || 'Branch' }}</h1>
+      <p class="home-branch__addr" *ngIf="branchAddress">📍 {{ branchAddress }}</p>
+    </div>
+    <div class="home-branch__meta">
+      <span class="chip chip--phone" *ngIf="branchPhone">📞 {{ branchPhone }}</span>
+      <!-- Counter chip venaam - commented
+      <span class="chip chip--counter" *ngIf="counterName">🖥️ {{ counterName }}</span>
+      -->
+      <span class="chip chip--date">📅 {{ now | date:'dd MMM yyyy' }}</span>
+      <span class="chip chip--time">🕒 {{ now | date:'hh:mm a' }}</span>
+    </div>
+  </section>
+
+  <!-- POS / Classic select -->
+  <section class="home-choose" *ngIf="canModern || canClassic; else noPos">
+    <h3 class="home-choose__title">Select billing screen</h3>
+    <div class="home-cards">
+      <button type="button" class="home-card home-card--pos" *ngIf="canModern" (click)="openPos('modern')">
+        <span class="home-card__icon">🛒</span>
+        <span class="home-card__body">
+          <span class="home-card__title">POS View <small class="home-card__tag">(Touch Screen)</small></span>
+          <span class="home-card__desc">Touch-friendly billing with product tiles</span>
+        </span>
+        <span class="home-card__go">Open →</span>
+      </button>
+      <button type="button" class="home-card home-card--classic" *ngIf="canClassic" (click)="openPos('classic')">
+        <span class="home-card__icon">⌨️</span>
+        <span class="home-card__body">
+          <span class="home-card__title">Classic View <small class="home-card__tag">(Normal Screen)</small></span>
+          <span class="home-card__desc">Fast keyboard billing with barcode / item entry</span>
+        </span>
+        <span class="home-card__go">Open →</span>
+      </button>
+    </div>
+  </section>
+  <ng-template #noPos>
+    <section class="home-choose">
+      <p class="home-empty">{{ isPastFy ? 'Billing is disabled for a closed financial year.' : 'No billing screen is enabled for your role. Please contact the admin.' }}</p>
+    </section>
+  </ng-template>
+</div>

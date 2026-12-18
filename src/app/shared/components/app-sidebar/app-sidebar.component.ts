@@ -7,6 +7,20 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { BranchSettingsService } from '../../../views/settings/branch-settings.service';
 import { isPastFinancialYearSelected } from '../../../core/financial-year/financial-year.context';
 
+/** Sidebar item id -> Control Panel "Sidebar Menu Access" field key */
+const SIDEBAR_MENU_KEYS: Record<string, string> = {
+  home: 'MENU_HOME',
+  dashboard: 'MENU_DASHBOARD',
+  pos: 'MENU_POS',
+  pos_classic: 'MENU_CLASSIC_VIEW',
+  masters: 'MENU_MASTERS',
+  accounting: 'MENU_ACCOUNTING',
+  reports: 'MENU_REPORTS',
+  print_studio: 'MENU_PRINT_DESIGN',
+  app_settings: 'MENU_APP_SETTINGS',
+  control_panel: 'MENU_CONTROL_PANEL'
+};
+
 interface NavLink { label: string; url: string; icon: SafeHtml; }
 interface NavItem {
   id: string;
@@ -64,6 +78,13 @@ export class AppSidebarComponent implements OnInit {
         return false;
       }
 
+      // Control Panel -> Sidebar Menu Access set pannirundhaa adhu thaan final
+      const menuKey = SIDEBAR_MENU_KEYS[item.id];
+      if (menuKey) {
+        const m = this.authService.menuAccess(menuKey);
+        if (m !== null) return m;
+      }
+
       // Control Panel & App Settings are EXCLUSIVELY visible to System Administrator
       if (item.id === 'control_panel' || item.id === 'app_settings') {
         return this.authService.isAdmin();
@@ -87,6 +108,14 @@ export class AppSidebarComponent implements OnInit {
       }
       if (item.id === 'reports') {
         return this.authService.canAccessCategory('REPORTS');
+      }
+      // Control Panel-la set pannadhu mattum: Accounting permission illana menu varaadhu
+      if (item.id === 'accounting') {
+        return this.authService.canAccessCategory('ACCOUNTING');
+      }
+      // Print & Design: Admin mattum (Control Panel-la idhukku permission illa)
+      if (item.id === 'print_studio') {
+        return false;
       }
       return true;
     });
@@ -114,6 +143,10 @@ export class AppSidebarComponent implements OnInit {
     this.bellIcon = ic(`<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>`);
 
     this.navItems = [
+      {
+        id: 'home', label: 'Home', url: '/home',
+        icon: ic(`<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>`)
+      },
       {
         id: 'dashboard', label: 'Dashboard', url: '/dashboard',
         icon: ic(`<rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/>`)

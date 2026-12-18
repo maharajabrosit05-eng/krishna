@@ -85,8 +85,11 @@ export class PrintStudioComponent implements OnInit, OnDestroy {
   isDirty: boolean = false;
   isSaving: boolean = false;
   isLoadingTemplate: boolean = true;
+  autoSaveState: 'idle' | 'saving' | 'saved' | 'error' = 'idle';
   searchFilter: string = '';
 
+  private autoSaveTimer: any = null;
+  private pendingAutoSaveFollowup = false;
   private subs: Subscription = new Subscription();
 
   constructor(
@@ -159,9 +162,11 @@ export class PrintStudioComponent implements OnInit, OnDestroy {
   onBranchChange(newBranchCode: string): void {
     const cleanCode = (newBranchCode || '').trim();
     if (!cleanCode || cleanCode === this.branchCode) return;
+    this.flushPendingAutoSave();
     this.branchCode = cleanCode;
     try { sessionStorage.setItem('PS_SELECTED_BRANCH_CODE', cleanCode); } catch {}
     this.selectedBranchData = this.branches.find((b: any) => b.Branch_Code === cleanCode) || null;
+    this.autoSaveState = 'idle';
     this.branchPrintRev++;
     this.loadSelectedBranchDetails(cleanCode);
     this.loadActiveTemplate();
@@ -199,6 +204,7 @@ export class PrintStudioComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.flushPendingAutoSave();
     this.subs.unsubscribe();
   }
 
@@ -219,8 +225,13 @@ export class PrintStudioComponent implements OnInit, OnDestroy {
           if (savedLayout && savedLayout.items) {
             this.layout = savedLayout;
             this.layout.branchCode = reqBranch;
+            const bnWrap = Array.isArray(this.layout.branchHeaderFields)
+              ? !!this.layout.branchHeaderFields.find((f: any) => f?.id === 'branchName')?.wrap
+              : false;
             this.layout.header = {
-              phoneLabel: this.layout.header?.phoneLabel || 'Ph'
+              ...(this.layout.header || {}),
+              phoneLabel: this.layout.header?.phoneLabel || 'Ph',
+              storeNameWrap: this.layout.header?.storeNameWrap !== undefined ? !!this.layout.header.storeNameWrap : bnWrap
             };
             if (!Array.isArray(this.layout.branchHeaderFields) || this.layout.branchHeaderFields.length === 0) {
               this.layout.branchHeaderFields = JSON.parse(JSON.stringify(DEFAULT_RECEIPT_LAYOUT.branchHeaderFields));
@@ -248,13 +259,36 @@ export class PrintStudioComponent implements OnInit, OnDestroy {
   }
 
   onDocTypeChange(docType: DocumentType): void {
+    this.flushPendingAutoSave();
     this.selectedDocType = docType;
+    this.autoSaveState = 'idle';
     this.loadActiveTemplate();
+  }
+
+  private scheduleAutoSave(): void {
+    if (this.isLoadingTemplate) return;
+    if (this.autoSaveTimer) clearTimeout(this.autoSaveTimer);
+    this.autoSaveTimer = setTimeout(() => {
+      this.autoSaveTimer = null;
+      if (this.isLoadingTemplate) return;
+      this.saveChanges(false);
+    }, 550);
+  }
+
+  private flushPendingAutoSave(): void {
+    if (this.autoSaveTimer) {
+      clearTimeout(this.autoSaveTimer);
+      this.autoSaveTimer = null;
+      if (this.isDirty && !this.isLoadingTemplate) {
+        this.saveChanges(false);
+      }
+    }
   }
 
   onLayoutChange(updatedLayout: ReceiptLayoutConfig): void {
     this.layout = updatedLayout;
     this.isDirty = true;
+    this.scheduleAutoSave();
     this.cdr.markForCheck();
   }
 
@@ -265,6 +299,7 @@ export class PrintStudioComponent implements OnInit, OnDestroy {
       paperSize: size
     };
     this.isDirty = true;
+    this.scheduleAutoSave();
     this.cdr.markForCheck();
   }
 
@@ -279,14 +314,24 @@ export class PrintStudioComponent implements OnInit, OnDestroy {
   }
 
   saveChanges(showFeedback = true): void {
+    if (this.autoSaveTimer) {
+      clearTimeout(this.autoSaveTimer);
+      this.autoSaveTimer = null;
+    }
+    if (this.isSaving && !showFeedback) {
+      this.pendingAutoSaveFollowup = true;
+      return;
+    }
+
     const reqBranch = this.branchCode;
     const reqDocType = this.selectedDocType;
     this.isSaving = true;
-    // Strip Branch Master text values; keep ONLY 1/0 toggle flags + order + design
+    this.autoSaveState = 'saving';
+    // Persist 1/0 flags, order, fontSize, wrap & template field values in Receipt_Templates ONLY (Branch_Master untouched)
     const layoutToSave = sanitizeLayoutForTemplateSave({
       ...this.layout,
       branchCode: reqBranch
-    });
+    }, this.selectedBranchData);
 
     const payload = {
       templateId: this.layout.templateId,
@@ -302,7 +347,6 @@ export class PrintStudioComponent implements OnInit, OnDestroy {
     this.printStudioService.saveTemplate(payload).subscribe({
       next: (res) => {
         this.isSaving = false;
-        this.isDirty = false;
         const resolvedTemplateId = res?.templateId || layoutToSave.templateId || this.layout.templateId;
         const syncedLayout: ReceiptLayoutConfig = {
           ...layoutToSave,
@@ -312,13 +356,31 @@ export class PrintStudioComponent implements OnInit, OnDestroy {
         if (this.layout?.logo?.dataUrl && syncedLayout.logo && !syncedLayout.logo.dataUrl) {
           syncedLayout.logo.dataUrl = this.layout.logo.dataUrl;
         }
-        this.layout = syncedLayout;
         this.printStudioService.syncActiveLayoutCache(reqBranch, syncedLayout, reqDocType);
+
+        if (reqBranch === this.branchCode && reqDocType === this.selectedDocType) {
+          if (resolvedTemplateId) {
+            this.layout.templateId = resolvedTemplateId;
+          }
+          if (showFeedback) {
+            this.layout = syncedLayout;
+          }
+          if (!this.pendingAutoSaveFollowup) {
+            this.isDirty = false;
+            this.autoSaveState = 'saved';
+          }
+        }
+
+        if (this.pendingAutoSaveFollowup) {
+          this.pendingAutoSaveFollowup = false;
+          this.saveChanges(false);
+        }
+
         if (showFeedback) {
           Swal.fire({
             icon: 'success',
             title: 'Design Saved!',
-            text: 'Receipt layout saved successfully and will be used on all billing counters.',
+            text: 'Receipt layout saved successfully to Receipt Templates.',
             timer: 2200,
             showConfirmButton: false
           });
@@ -327,12 +389,16 @@ export class PrintStudioComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isSaving = false;
+        this.pendingAutoSaveFollowup = false;
+        this.autoSaveState = 'error';
         console.error('Failed to save layout:', err);
-        Swal.fire({
-          icon: 'error',
-          title: 'Save Failed',
-          text: 'Could not connect to database. Please verify API service.'
-        });
+        if (showFeedback) {
+          Swal.fire({
+            icon: 'error',
+            title: 'Save Failed',
+            text: 'Could not connect to database. Please verify API service.'
+          });
+        }
         this.cdr.markForCheck();
       }
     });
@@ -352,7 +418,7 @@ export class PrintStudioComponent implements OnInit, OnDestroy {
         this.isSaving = true;
         const allTypes: DocumentType[] = ['Sale bill', 'Quotation', 'Estimate', 'Sale Order', 'Sales Return', 'Delivery Challan'];
         let completed = 0;
-        const cleanLayoutJson = JSON.stringify(sanitizeLayoutForTemplateSave(this.layout));
+        const cleanLayoutJson = JSON.stringify(sanitizeLayoutForTemplateSave(this.layout, this.selectedBranchData));
         allTypes.forEach(dt => {
           const payload = {
             branchCode: this.branchCode,

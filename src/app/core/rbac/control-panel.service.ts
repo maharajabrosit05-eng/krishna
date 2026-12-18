@@ -59,7 +59,7 @@ export class ControlPanelService {
    * Reconcile permissions for a role using the latest Code Feature Catalog
    */
   reconcileRolePermissions(roleName: string): Observable<TreePermissionCategory[]> {
-    const catalogPayload = JSON.stringify(getFlatCatalogForReconciliation());
+    const catalogPayload = JSON.stringify(getFlatCatalogForReconciliation(roleName));
     
     return this.http.post<any>(`${this.baseUrl}/rbac/reconcile`, {
       roleName: roleName.toUpperCase().trim(),

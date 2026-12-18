@@ -21,7 +21,9 @@ export const EXACT_ALLOWED_POS_SETTING_KEYS = new Set<string>([
   'CLASSIC_ENTER_FOCUS_DISCOUNT',
   'CLASSIC_SHOW_COL_SPECIAL_NOTE',
   'CLASSIC_SHOW_COL_GST',
-  'CLASSIC_SHOW_COL_DISCOUNT'
+  'CLASSIC_SHOW_COL_DISCOUNT',
+  'CLASSIC_ALLOW_RATE_CHANGE',
+  'CLASSIC_FOCUS_BARCODE_KEY'
 ]);
 
 @Injectable({
@@ -127,7 +129,7 @@ export class PosQuickSettingsService {
               try { localStorage.setItem(this.STORAGE_KEY_MODERN, JSON.stringify(merged)); } catch (e) {}
             }
 
-            return filtered.map(item => ({
+            const mapped = filtered.map(item => ({
               settingKey: item.Setting_Key || item.settingKey,
               settingValue: item.Setting_Value !== undefined ? String(item.Setting_Value) : (currentValues[item.Setting_Key] || ''),
               dataType: item.Data_Type || 'STRING',
@@ -141,6 +143,12 @@ export class PosQuickSettingsService {
               isTierAccessible: item.Is_Tier_Accessible !== undefined ? Boolean(item.Is_Tier_Accessible) : true,
               canModify: item.Can_Modify !== undefined ? Boolean(item.Can_Modify) : true
             })) as PosScreenSettingItem[];
+            // Server-la innum illadha pudhu settings (eg: rate change) default list-la irundhu serkkum
+            const merged = (mode === 'modern' ? this.modernSettings$.value : this.classicSettings$.value);
+            const missing = (Array.isArray(defaults) ? defaults : [])
+              .filter(d => !mapped.some(m => m.settingKey === d.settingKey))
+              .map(d => ({ ...d, settingValue: merged[d.settingKey] !== undefined ? merged[d.settingKey] : d.settingValue }));
+            return [...mapped, ...missing];
           }
         }
         return this.mergeWithCurrent(defaults, currentValues);
@@ -297,6 +305,11 @@ export class PosQuickSettingsService {
     return val === 'PRODUCT_NAME' ? 'PRODUCT_NAME' : 'BARCODE';
   }
 
+  /** Classic view: indha key press panna Barcode box-ku focus ('NONE' = off) */
+  focusBarcodeKey(): string {
+    return (this.getClassicSetting('CLASSIC_FOCUS_BARCODE_KEY', 'F10') || 'F10').toUpperCase().trim();
+  }
+
   // ── SCENARIO 3: Enter Key Sequential Focus Helpers ──
   enterFocusSpecialNote(): boolean {
     return this.getClassicSetting('CLASSIC_ENTER_FOCUS_SPECIAL_NOTE', 'false') === 'true';
@@ -325,6 +338,11 @@ export class PosQuickSettingsService {
 
   showColDiscount(): boolean {
     return this.getClassicSetting('CLASSIC_SHOW_COL_DISCOUNT', 'true') === 'true';
+  }
+
+  /** ON: bill table-la ovvoru item-oda rate-um maathalaam (indha bill-ku mattum, product master maaraadhu) */
+  allowRateChange(): boolean {
+    return this.getClassicSetting('CLASSIC_ALLOW_RATE_CHANGE', 'false') === 'true';
   }
 
   // ── Header Controls Helpers (Permanently active & visible in header) ──

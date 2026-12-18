@@ -175,7 +175,7 @@
             <!-- 2. Column 1 (when actionPosition === 'after-first') -->
             <td *ngIf="effectiveActionPosition === 'after-first' && columns.length > 0"
               [style.text-align]="getColumnAlignment(columns[0])" [style.width]="getColumnWidth(columns[0])"
-              [ngClass]="{'mono-num': columns[0].type === 'number' || columns[0].type === 'date'}">
+              [ngClass]="{'mono-num': columns[0].type === 'number' || columns[0].type === 'date', 'dt-date-cell': columns[0].type === 'date'}">
               <ng-container *ngIf="columns[0].type === 'badge'">
                 <span class="badge"
                   [ngClass]="[getBadgeClass(getVal(row, columns[0].key)), variantPilot ? 'badge-variant' : '']">
@@ -231,7 +231,7 @@
             <ng-container *ngFor="let col of columns; let colIndex = index">
               <td *ngIf="effectiveActionPosition !== 'after-first' || colIndex > 0"
                 [style.text-align]="getColumnAlignment(col)" [style.width]="getColumnWidth(col)"
-                [ngClass]="{'mono-num': col.type === 'number' || col.type === 'date'}">
+                [ngClass]="{'mono-num': col.type === 'number' || col.type === 'date', 'dt-date-cell': col.type === 'date'}">
                 <ng-container *ngIf="col.type === 'badge'">
                   <span class="badge"
                     [ngClass]="[getBadgeClass(getVal(row, col.key)), variantPilot ? 'badge-variant' : '']">

@@ -133,16 +133,21 @@ export class ReceiptPrinterConfigComponent implements OnInit, OnDestroy, OnChang
   ) {}
 
   ngOnInit(): void {
-    const savedBranch = localStorage.getItem('branchCode') || localStorage.getItem('Branch_Code');
-    if (savedBranch) {
-      this.branchCode = savedBranch;
-    }
+    // POS use pannura adhe branch (Login_Details.Branch_Code) dhaan modhalla edukkanum.
+    // Munnadi pazhaya 'branchCode' key (eg: B00001) eduthadhaala printer vera branch-ku save aagi,
+    // POS-la "Printer Not Configured" vandhuchu.
+    let loginBranch = '';
     const branchData = localStorage.getItem('Login_Details');
     if (branchData) {
       try {
         const parsed = JSON.parse(branchData);
+        if (parsed.Branch_Code) loginBranch = String(parsed.Branch_Code);
         if (parsed.Branch_Name) this.branchName = parsed.Branch_Name;
       } catch (e) {}
+    }
+    const savedBranch = loginBranch || localStorage.getItem('Branch_Code') || localStorage.getItem('branchCode');
+    if (savedBranch) {
+      this.branchCode = savedBranch;
     }
 
     const savedTill = localStorage.getItem('Till_Code');

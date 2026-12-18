@@ -14,6 +14,7 @@ import { CounterService } from '../../masters/counter/counter.service';
 import { ShiftService } from '../../masters/shift/shift.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DataTableComponent, TableColumn, TableFooterSummary } from '../../../shared/components/data-table/data-table.component';
+import { FlatpickrDirective } from '../../../shared/directives/flatpickr.directive';
 import { PrintAgentService } from '../../../shared/services/print-agent.service';
 import { ReceiptPrinterSettingService } from '../../settings/receipt-printer-setting/receipt-printer-setting.service';
 import { ToastService } from '../../../shared/services/toast.service';
@@ -27,7 +28,7 @@ import { SubcategoryConfig } from './models/report-category.model';
   selector: 'app-report-category',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [CommonModule, FormsModule, DataTableComponent],
+  imports: [CommonModule, FormsModule, DataTableComponent, FlatpickrDirective],
   templateUrl: './report-category.component.html',
   styleUrls: ['./report-category.component.scss']
 })
@@ -161,6 +162,8 @@ export class ReportCategoryComponent implements OnInit, OnDestroy, AfterViewInit
           const found = this.branches.find(x => x.Branch_Code === this.selectedBranchCode);
           if (found) {
             this.activeBranchName = found.Branch_Name;
+          } else if (this.selectedBranchCode === 'ALL') {
+            this.activeBranchName = 'All Branches';
           }
 
           this.loadCountersForBranch();
@@ -235,6 +238,7 @@ export class ReportCategoryComponent implements OnInit, OnDestroy, AfterViewInit
     this.reportsSvc.selectedBranchCode = this.selectedBranchCode;
     const b = this.branches.find(x => x.Branch_Code === this.selectedBranchCode);
     if (b) this.activeBranchName = b.Branch_Name;
+    else if (this.selectedBranchCode === 'ALL') this.activeBranchName = 'All Branches';
     if (this.isAdmin) {
       this.selectedTill = 'ALL';
       this.reportsSvc.selectedTillCode = 'ALL';
@@ -264,6 +268,21 @@ export class ReportCategoryComponent implements OnInit, OnDestroy, AfterViewInit
       if (s) this.activeShiftName = s.Shift_Name;
     }
     this.fetchReportData();
+  }
+
+  /** From / To date maathuna udane (From mattum maathinaalum) report reload */
+  onReportDateChange(which: 'from' | 'to'): void {
+    if (which === 'from' && this.fromDate && this.toDate && this.toDate < this.fromDate) {
+      this.toDate = this.fromDate;
+    }
+    if (which === 'to' && this.fromDate && this.toDate && this.toDate < this.fromDate) {
+      this.fromDate = this.toDate;
+    }
+    this.reportsSvc.fromDate = this.fromDate;
+    this.reportsSvc.toDate = this.toDate;
+    if (this.fromDate && this.toDate) {
+      this.fetchReportData();
+    }
   }
 
   onDateChange(): void {
@@ -2480,11 +2499,13 @@ export class ReportCategoryComponent implements OnInit, OnDestroy, AfterViewInit
           columns: [
             { key: 'bill_No', label: 'Bill No' },
             { key: 'kot_No', label: 'KOT No' },
-            { key: 'bill_Time', label: 'Created Time', type: 'date' },
-            { key: 'grand_Total', label: 'Grand Total', type: 'number', alignment: 'right', width: '240px' },
+            { key: 'cancel_Type', label: 'Type', alignment: 'center' },
+            { key: 'counter_Name', label: 'Counter' },
+            { key: 'bill_Time', label: 'Bill Time', type: 'date' },
+            { key: 'grand_Total', label: 'Bill Amount', type: 'number', alignment: 'right' },
             { key: 'cancelled_By', label: 'Cancelled By' },
             { key: 'cancelled_Time', label: 'Cancelled Time', type: 'date' },
-            { key: 'remarks', label: 'Remarks' }
+            { key: 'remarks', label: 'Reason' }
           ],
           fetchMethod: (b, f, t, till, shift) => s.getCancelledBills(b, f, t, till, shift)
         },

@@ -73,6 +73,7 @@ import { BranchSettingsService } from '../settings/branch-settings.service';
 import { PrintAgentService } from '../../shared/services/print-agent.service';
 import { DualPrintEngineService } from '../../core/printing/engines/dual-print-engine.service';
 import { resolveCounterDisplayName, formatKotLast6Digits } from '../../core/printing/builders/receipt-print.builder';
+import { buildCashRegisterReportHtml } from '../../core/printing/builders/cash-register-print.builder';
 import { ReceiptPrinterSettingService } from '../settings/receipt-printer-setting/receipt-printer-setting.service';
 import { PosSessionService } from './services/pos-session.service';
 import { AuthService, ShiftStats } from '../../core/auth/auth.service';
@@ -97,6 +98,9 @@ import { PosCounterService } from '../../core/services/pos-counter.service';
 export type { CartItem } from './models/cart-item.model';
 export type { RecentOrder, PlacedOrder, PlacedOrderItem } from './models/placed-order.model';
 export type { HeldOrder } from './models/held-order.model';
+
+/** POS master data memory cache (POS <-> Classic / page maarumbodhu udane kaata) */
+let POS_MASTER_CACHE: { branch: string; res: any } | null = null;
 
 @Component({
   selector: 'app-pos',
@@ -127,6 +131,22 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
   private posCounterService = inject(PosCounterService);
 
   /** App Settings -> Opening Amount Entry (Open Shift popup-la amount kekkanuma) */
+  /** Close Shift / header-la Opening cash kaatanumaa: App Settings -> Open Register ON + Opening Amount ON-aa irundha mattum */
+  get showOpeningCashInShift(): boolean {
+    const g: any = getCachedGeneralSetting();
+    return g.Enable_Open_Register !== false && g.Ask_Opening_Amount !== false;
+  }
+
+  /** Header "Counter Bill No": indha counter-la adutha bill serial (All Orders-la varra "COUNTER2 #35" maari, DB-la irundhu) */
+  get headerCounterBillNo(): number {
+    if (this.headerCounterSerialFromDb && this.headerNextCounterSerial > 0) return this.headerNextCounterSerial;
+    return (Number(this.headerShiftBillCount) || 0) + 1;
+  }
+
+  /** Header "Bill" badge: indha counter-la adutha bill ethanavathu (counter serial) */
+  headerNextCounterSerial: number = 0;
+  headerCounterSerialFromDb: boolean = false;
+
   get askOpeningAmountSetting(): boolean {
     return getCachedGeneralSetting().Ask_Opening_Amount !== false;
   }
@@ -201,7 +221,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
   takeAwaySavedKotNo = '';
   isPrintReceiptAfterSave = false;
   showPaymentOptions = false;
-  orderListTypeFilter: 'Dine In' | 'Take Away' | 'Delivery' = 'Take Away';
+  orderListTypeFilter: 'Dine In' | 'Take Away' | 'Delivery' | 'Recent' = 'Take Away';
   selectedListTab: 'KOT' | 'CHECKOUT' | 'BILLED' = 'BILLED';
   isReprintFlow = false;
   rawKotRecords: any[] = [];
@@ -292,6 +312,27 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
   payUpi: number = 0;
   payCredit: number = 0;
   paymentBalanceAmount: number = 0;
+
+  /** Payment popup-la ippo type panna total (ella tender-um) */
+  get paymentEnteredTotal(): number {
+    if (this.activeTenders && this.activeTenders.length > 0) {
+      return this.activeTenders.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+    }
+    return (Number(this.payCard) || 0) + (Number(this.payCash) || 0) +
+      (Number(this.payUpi) || 0) + (Number(this.payCredit) || 0);
+  }
+
+  /** Billed amount-ku innum evlo kammi (shortage). Kammi illana 0 */
+  get paymentShortAmount(): number {
+    const billed = parseFloat((this.grandTotal || 0).toFixed(2));
+    return Math.max(0, parseFloat((billed - this.paymentEnteredTotal).toFixed(2)));
+  }
+
+  /** Balance box-la kaatura value: kammiya irundha remaining, extra-va irundha change */
+  get paymentBalanceDisplay(): number {
+    return this.paymentShortAmount > 0 ? this.paymentShortAmount : (this.paymentBalanceAmount || 0);
+  }
+
 
   get cashChangeAmount(): number {
     return calcCashChange(this.cashGivenAmount, this.grandTotal);
@@ -1575,7 +1616,11 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
   onFastQtyInput(event: any): void {
     if (!this.isFastItemKg()) {
       const rawVal = event?.target?.value;
-      const numVal = Number(rawVal !== undefined && rawVal !== '' ? rawVal : this.fastEntryQty);
+      // Qty-a full-a delete pannaa kaaliyaave vidu (blur / Enter / Add-la 1 aagum)
+      if (rawVal === '' || rawVal === null || rawVal === undefined) {
+        return;
+      }
+      const numVal = Number(rawVal);
       if (rawVal === '0' || numVal === 0) {
         this.fastEntryQty = 1;
         if (event?.target) {
@@ -1607,7 +1652,16 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     }
   }
 
+  /** Qty box-la focus / click aana ulla irukkura value full-a select aagum: type panna replace aagum */
+  private selectFastQtyText(): void {
+    if (this.isFastItemKg()) return;
+    const el = document.getElementById('fastQtyInput') as HTMLInputElement | null;
+    if (!el) return;
+    setTimeout(() => { try { el.select(); } catch { } }, 0);
+  }
+
   onFastQtyClick(): void {
+    this.selectFastQtyText();
     if (this.fastSelectedItem && this.isKgUom(this.fastSelectedItem)) {
       this.openKgWeightModal(this.fastSelectedItem, undefined, true);
     }
@@ -1617,6 +1671,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
   private fastEntryKgPrompted: boolean = false;
 
   onFastQtyFocus(): void {
+    this.selectFastQtyText();
     if (this.suppressFastQtyModal) return;
     if (this.fastSelectedItem && this.isKgUom(this.fastSelectedItem) && !this.showKgWeightModal) {
       this.openKgWeightModal(this.fastSelectedItem, undefined, true);
@@ -2033,6 +2088,104 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     this.safeDetectChanges();
   }
 
+  /** Allow rate change ON: bill-la item rate maathuradhu (indha bill-ku mattum, product master maaraadhu) */
+  // onClassicItemPriceChange(item: CartItem, event: any): void {
+  //   if (!item || item.isExisting) return;
+  //   const rawVal = event?.target?.value ?? '';
+  //   (item as any).priceDisplay = rawVal;
+  //   const price = parseFloat(rawVal);
+  //   if (isNaN(price) || price < 0) return;
+  //   if ((item as any).Original_Price === undefined) (item as any).Original_Price = item.Selling_Price;
+  //   item.Selling_Price = Math.round(price * 100) / 100;
+  //   (item as any).Price_Edited = item.Selling_Price !== (item as any).Original_Price;
+  //   const itemSub = item.Selling_Price * item.qty;
+  //   if ((item.discAmount || 0) > itemSub) {
+  //     item.discAmount = itemSub;
+  //     item.discPercent = itemSub > 0 ? 100 : 0;
+  //   } else if (item.discAmount) {
+  //     item.discPercent = itemSub > 0 ? Math.round(((item.discAmount / itemSub) * 100) * 100) / 100 : 0;
+  //   }
+  //   this.discountAmount = this.cart.reduce((sum, c) => sum + (c.discAmount || 0), 0);
+  //   this.safeDetectChanges();
+  // }
+
+
+  onClassicItemPriceChange(item: CartItem, event: any): void {
+    if (!item || item.isExisting) return;
+    const rawVal = event?.target?.value ?? '';
+    (item as any).priceDisplay = rawVal;
+    const price = parseFloat(rawVal);
+    if (isNaN(price) || price < 0) return;
+
+    if ((item as any).Original_Price === undefined) {
+      (item as any).Original_Price = item.Selling_Price;
+    }
+    item.Selling_Price = Math.round(price * 100) / 100;
+
+    // Rate edit pannitta -> indha bill-ku lock (compare pannaama)
+    (item as any).Price_Edited = true;
+    (item as any).Rate_Locked = true;
+
+    const itemSub = item.Selling_Price * item.qty;
+    if ((item.discAmount || 0) > itemSub) {
+      item.discAmount = itemSub;
+      item.discPercent = itemSub > 0 ? 100 : 0;
+    } else if (item.discAmount) {
+      item.discPercent = itemSub > 0 ? Math.round(((item.discAmount / itemSub) * 100) * 100) / 100 : 0;
+    }
+    this.discountAmount = this.cart.reduce((sum, c) => sum + (c.discAmount || 0), 0);
+    this.safeDetectChanges();
+  }
+
+
+  // onClassicItemPriceBlur(item: CartItem, event: any): void {
+  //   if (!item) return;
+  //   delete (item as any).priceDisplay;
+  //   if (event?.target) event.target.value = (item.Selling_Price || 0).toFixed(2);
+  //     this.updateCartQtyMap();
+  //   this.safeDetectChanges();
+  // }
+
+  onClassicItemPriceBlur(item: CartItem, event: any): void {
+    if (!item) return;
+    delete (item as any).priceDisplay;
+    if ((item as any).Rate_Locked) {
+      item.MRP_Price = item.Selling_Price;   // receipt/print-la edited rate
+    }
+    if (event?.target) event.target.value = (item.Selling_Price || 0).toFixed(2);
+    this.updateCartQtyMap();
+    this.safeDetectChanges();
+  }
+
+  /** Rate box-la Up/Down arrow: value maathaama mela / keela item-oda rate box-ku focus poga */
+  onRateInputKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+
+    // number input-oda default up/down value change-a niruthu
+    event.preventDefault();
+    event.stopPropagation();
+
+    const current = event.target as HTMLInputElement;
+    const all = Array.from(document.querySelectorAll<HTMLInputElement>('.cart-item__rate-input'))
+      .filter(el => !el.disabled && el.getBoundingClientRect().width > 0);   // visible inputs mattum
+    if (all.length === 0) return;
+
+    const idx = all.indexOf(current);
+    if (idx === -1) return;
+
+    const nextIdx = event.key === 'ArrowDown'
+      ? Math.min(idx + 1, all.length - 1)   // keela irukkura item
+      : Math.max(idx - 1, 0);               // mela irukkura item
+
+    const target = all[nextIdx];
+    if (target && target !== current) {
+      target.focus();
+      target.select();
+      target.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+
   onClassicItemDiscountBlur(item: CartItem, event: any): void {
     if (!item) return;
     delete item.discAmountDisplay;
@@ -2254,7 +2407,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
               (kot as any).Sub_Bill_Group = (kot as any).Sub_Bill_Group || dataObj.main.Sub_Bill_Group || 'A';
               (kot as any).Guest_Count = (kot as any).Guest_Count || dataObj.main.Guest_Count || 1;
             }
-            const details = dataObj?.details || dataObj?.Details;
+            const details = this.dropEditReplaced(dataObj?.details || dataObj?.Details);
             if (details) {
               kot.Items = details.map((i: any) => ({
                 Product_Code: i.Product_Code,
@@ -2637,6 +2790,76 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       && !this.sessionConflictBlocked;
   }
 
+  /** Header profile menu (click panna Logout varum) */
+  isProfileMenuOpen: boolean = false;
+  profileMenuTop: number = 64;
+  profileMenuRight: number = 12;
+
+  /** Profile button keela menu: screen position calculate panni fixed-aa kaatum (Modern / Classic rendu view-layum) */
+  toggleProfileMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    if (this.isProfileMenuOpen) {
+      this.isProfileMenuOpen = false;
+      this.detachProfileOutsideListener();
+      this.safeDetectChanges();
+      return;
+    }
+    const btn = event.currentTarget as HTMLElement | null;
+    if (btn) {
+      const r = btn.getBoundingClientRect();
+      this.profileMenuTop = Math.round(r.bottom + 8);
+      this.profileMenuRight = Math.max(8, Math.round(window.innerWidth - r.right));
+    }
+    this.isProfileMenuOpen = true;
+    this.attachProfileOutsideListener();
+    this.safeDetectChanges();
+  }
+
+  /** Veliya enga click pannaalum (vera button stopPropagation pannaalum) profile menu close aaganum -> capture phase listener */
+  private profileOutsideHandler: ((e: Event) => void) | null = null;
+  private attachProfileOutsideListener(): void {
+    this.detachProfileOutsideListener();
+    this.profileOutsideHandler = (e: Event) => {
+      if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return;
+      const target = e.target as HTMLElement | null;
+      if (e.type !== 'keydown' && target && target.closest && target.closest('.pos-profile')) return; // profile button / menu ulla click
+      this.closeProfileMenuOnOutsideClick();
+    };
+    setTimeout(() => {
+      if (this.profileOutsideHandler) {
+        document.addEventListener('pointerdown', this.profileOutsideHandler, true);
+        document.addEventListener('keydown', this.profileOutsideHandler, true);
+      }
+    });
+  }
+  private detachProfileOutsideListener(): void {
+    if (this.profileOutsideHandler) {
+      document.removeEventListener('pointerdown', this.profileOutsideHandler, true);
+      document.removeEventListener('keydown', this.profileOutsideHandler, true);
+      this.profileOutsideHandler = null;
+    }
+  }
+
+  @HostListener('document:click')
+  closeProfileMenuOnOutsideClick(): void {
+    if (this.isProfileMenuOpen) {
+      this.isProfileMenuOpen = false;
+      this.detachProfileOutsideListener();
+      this.safeDetectChanges();
+    }
+  }
+
+  /** All Orders (Billed): indha counter-la pottha bill-aa */
+  private isBillOfActiveCounter(o: any): boolean {
+    const till = (this.activeTillCode || '').trim();
+    const tillName = (this.activeTillName || '').trim().toUpperCase();
+    const billTill = String(o?.Bill_Till_Code || o?.Till_Code || '').trim();
+    if (billTill) return billTill === till;
+    const billCounterName = String(o?.Bill_Counter_Name || '').trim().toUpperCase();
+    if (billCounterName) return !!tillName && billCounterName === tillName;
+    return false;
+  }
+
   /** Header "Cash Reg" = active shift code */
   get headerCashRegNo(): string {
     const s: any = this.activeShift;
@@ -2800,17 +3023,26 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
               this.safeDetectChanges();
 
               Swal.fire({
-                icon: 'info',
-                title,
-                text: body + ' Open a shift again to continue billing.',
+                icon: hbStatus === 'SHIFT_CLOSED' ? 'warning' : 'info',
+                iconHtml: hbStatus === 'SHIFT_CLOSED'
+                  ? '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+                  : '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+                title: title.replace('🔒 ', ''),
+                html: `<div class="pos-swal-text">${body}</div><div class="pos-swal-hint">Open a shift to continue billing, or close this and do it later.</div>`,
                 confirmButtonText: 'Open Shift',
-                confirmButtonColor: '#2563eb',
+                showCancelButton: true,
+                cancelButtonText: 'Close',
+                reverseButtons: true,
+                customClass: { popup: 'pos-swal', confirmButton: 'pos-swal-btn pos-swal-btn--primary', cancelButton: 'pos-swal-btn pos-swal-btn--ghost', icon: 'pos-swal-icon' },
+                buttonsStyling: false,
                 allowOutsideClick: false,
-                allowEscapeKey: false,
+                allowEscapeKey: true,
                 backdrop: true
-              }).then(() => {
+              }).then((r) => {
                 this.sessionConflictBlocked = false;
-                this.openCounterModalFromPos();
+                // Close panna: edhuvum open aagaadhu, products kaataadhu (counter select + shift open aana aprom thaan)
+                if (r.isConfirmed) this.openCounterModalFromPos();
+                this.safeDetectChanges();
               });
             }
           },
@@ -2842,6 +3074,11 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
         this.posCounterApiReady = res?.status === true;
         this.headerNextBillNo = d.Next_Bill_No || '';
         this.headerLastBillNo = d.Last_Bill_No || '';
+        // Counter serial (patch 13): indha counter-la adutha bill ethanavathu; illana today count + 1
+        this.headerCounterSerialFromDb = d.Next_Counter_Serial !== undefined && d.Next_Counter_Serial !== null;
+        this.headerNextCounterSerial = this.headerCounterSerialFromDb
+          ? (Number(d.Next_Counter_Serial) || 1)
+          : ((validTill ? (Number(d.Counter_Bill_Count) || 0) : 0) + 1);
         this.headerBranchBillCount = Number(d.Branch_Bill_Count) || 0;
         this.headerShiftBillCount = Number(d.Shift_Bill_Count) || 0;
         this.todayCounterBillCount = validTill ? (Number(d.Counter_Bill_Count) || 0) : this.headerBranchBillCount;
@@ -2890,6 +3127,30 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     return `${year}-${month}-${day}`;
   }
 
+  /** Bill save aana udane Last Bill / Recent list-la mela serkkum */
+  private pushClassicLastBill(billNo: string, amount: number, paymentMode: string): void {
+    const amt = Number(amount) || 0;
+    if (!billNo && !amt) return;
+    const row = {
+      Bill_No: billNo,
+      Bill_Time: new Date().toISOString(),
+      Table_Name: '',
+      Grand_Total: amt,
+      Payment_Mode: String(paymentMode || 'CASH').toUpperCase()
+    };
+    const rest = (this.classicRecentTransactions || []).filter((r: any) => !billNo || r.Bill_No !== billNo);
+    this.classicRecentTransactions = [row, ...rest].slice(0, 5);
+    this.safeDetectChanges();
+    this.refreshClassicLastBillSoon();
+  }
+
+  private classicLastBillRefreshTimer: any = null;
+  /** Server-la irundhu correct list (1 sec-la) */
+  private refreshClassicLastBillSoon(): void {
+    if (this.classicLastBillRefreshTimer) clearTimeout(this.classicLastBillRefreshTimer);
+    this.classicLastBillRefreshTimer = setTimeout(() => this.loadClassicRecentTransactions(false), 900);
+  }
+
   loadClassicRecentTransactions(showSpinner: boolean = false): void {
     if (this.posViewMode !== 'classic') return;
     const bCode = this.selectedBranchCode || localStorage.getItem('POS_Branch_Code') || DEFAULT_BRANCH_CODE;
@@ -2898,8 +3159,13 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       this.classicRecentTxnLoading = true;
     }
 
-    this.reportsService.getBillWise(bCode, today, today, 'ALL', 'ALL').subscribe({
+    // Select aana counter-oda bills mattum (Last Bill = indha counter-oda kadaisi bill)
+    const tCode = (this.activeTillCode || '').trim();
+    const tillFilter = tCode && tCode !== 'C0000' && tCode !== 'DEFAULT' ? tCode : 'ALL';
+    this.reportsService.getBillWise(bCode, today, today, tillFilter, 'ALL').subscribe({
       next: (res: any) => {
+        // Response varradhukkulla counter maarirundhaa ignore
+        if (tillFilter !== 'ALL' && (this.activeTillCode || '').trim() !== tillFilter) return;
         const rawList = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
         const sorted = [...rawList].sort((a: any, b: any) => {
           const ta = new Date(this.getVal(a, 'Bill_Time') || this.getVal(a, 'Created_On') || 0).getTime() || 0;
@@ -2936,6 +3202,12 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       localStorage.removeItem('Shift_Code');
     }
 
+    // User kadaisiya select panna counter-a call-ku MUNNADIYE edukkanum:
+    // checkActiveSession() server session counter-a Till_Code-la overwrite pannidum
+    // (adhanaala POS-la MAIN COUNTER select panna Classic-la pazhaya COUNTER2 vandhuchu)
+    const userLastTill = localStorage.getItem('POS_LAST_TILL_CODE') || localStorage.getItem('Till_Code') || '';
+    const userLastTillName = localStorage.getItem('POS_LAST_TILL_NAME') || localStorage.getItem('Till_Name') || '';
+
     // 1. Check Active Session with Concurrent Login Guard & Auto-Resume
     this.tillShiftService.checkActiveSession(bCode, cashierCode).subscribe({
       next: (res: any) => {
@@ -2963,7 +3235,8 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
         // if (status === 'AUTO_RESUME' && s && s.Shift_Id > 0 && s.Till_Code && s.Till_Code !== 'C0000' && s.Till_Code !== 'DEFAULT') {
 
         // Shared counter: indha system-la munnadi select panna counter-ku mattum auto-resume, puthu system-na counter selection
-        const lastTillOnThisSystem = localStorage.getItem('Till_Code');
+        // POS / Classic rendukkum ore counter: Till_Code (shift close-la clear aagum) illana kadaisiya counter
+        const lastTillOnThisSystem = userLastTill;
         if (status === 'AUTO_RESUME' && s && s.Shift_Id > 0 && s.Till_Code && s.Till_Code !== 'C0000' && s.Till_Code !== 'DEFAULT'
           && lastTillOnThisSystem === s.Till_Code) {
 
@@ -2975,12 +3248,22 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
           this.resolveActiveTillNameFromCounters(bCode, this.activeTillCode);
           localStorage.setItem('Till_Code', this.activeTillCode);
           localStorage.setItem('Till_Name', this.activeTillName);
+          this.rememberLastTill(this.activeTillCode, this.activeTillName);
+          this.loadClassicRecentTransactions();   // Last Bill: indha counter-oda
           if (s.Shift_Code) localStorage.setItem('Shift_Code', s.Shift_Code);
           this.isOpenShiftModalOpen = false;
           this.isCounterSelectionModalOpen = false;
           this.startHeartbeatTimer();
           this.loadTodayCounterBillCount();
           this.safeDetectChanges();
+          return;
+        }
+
+        // Case C1: Logout-ku munnadi indha system-la use panna counter irundhaa -> adhaiye lock panni
+        // open shift irundhaa resume, illaina Open Shift popup (counter select thirumba kekkaathu)
+        if (lastTillOnThisSystem && lastTillOnThisSystem !== 'C0000' && lastTillOnThisSystem !== 'DEFAULT') {
+          const lastTillName = userLastTillName;
+          this.onCounterModalSelected({ Counter_Code: lastTillOnThisSystem, Counter_Name: lastTillName } as any);
           return;
         }
 
@@ -3239,6 +3522,8 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
         this.activeTillName = name;
         localStorage.setItem('Till_Code', code);
         localStorage.setItem('Till_Name', name);
+        this.rememberLastTill(code, name);
+        this.loadClassicRecentTransactions();   // Last Bill: indha counter-oda
         this.tillShiftService.currentTillCode = code;
         this.cachedPrinterSettingMap.clear();
         this.isCounterSelectionModalOpen = false;
@@ -3252,6 +3537,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
                 this.activeShift = res.data[0];
                 this.isOpenShiftModalOpen = false;
                 this.startHeartbeatTimer();
+                this.loadTodayCounterBillCount();   // shift id-oda counter bill count
               } else {
                 this.activeShift = null;
                 this.presentOpenShift();
@@ -3281,6 +3567,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
                 this.activeShift = res.data[0];
                 this.isOpenShiftModalOpen = false;
                 this.startHeartbeatTimer();
+                this.loadTodayCounterBillCount();   // shift id-oda counter bill count
               } else {
                 this.activeShift = null;
                 this.presentOpenShift();
@@ -3296,6 +3583,15 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
         });
       }
     });
+  }
+
+  /** Kadaisiya counter (shift close aanaalum azhiyaadhu): POS & Classic rendukkum adhe counter */
+  private rememberLastTill(code: string, name: string): void {
+    if (!code || code === 'C0000' || code === 'DEFAULT') return;
+    try {
+      localStorage.setItem('POS_LAST_TILL_CODE', code);
+      if (name && name !== code) localStorage.setItem('POS_LAST_TILL_NAME', name);
+    } catch { }
   }
 
   openCounterModalFromPos(): void {
@@ -3670,6 +3966,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
         if (count > 0) {
           list.push({
             Denomination_Value: d.Denomination_Value,
+            Note_Count: count,          // SP_TILL_CLOSE_SHIFT '$.Note_Count' padikkum (munnadi 'Count' mattum pochu -> table-la save aagala)
             Count: count,
             Total_Amount: count * d.Denomination_Value,
             Currency_Code: d.Currency_Code || 'INR',
@@ -3679,6 +3976,298 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       });
     }
     return JSON.stringify(list);
+  }
+
+  // ═══════════════ CASH REGISTER (Cake Waves style close) ═══════════════
+  isCashRegisterOpen = false;          // Stage 1: summary screen
+  isCloseRegisterFormOpen = false;     // Stage 2: denomination + closing form
+  isRegisterLoading = false;
+  registerSummary: any = null;         // { header, salesByType, tenders, taxSummary, cashTransactions, products }
+  registerComplementaryAmount: number = 0;
+  registerRemarksTouched = false;
+  registerSummaryError = '';
+
+  get registerCashIn(): any[] { return (this.registerSummary?.cashTransactions || []).filter((t: any) => t.Direction === 'IN'); }
+  get registerCashOut(): any[] { return (this.registerSummary?.cashTransactions || []).filter((t: any) => t.Direction !== 'IN'); }
+  sumBy(list: any[], key: string): number { return (list || []).reduce((s: number, r: any) => s + (Number(r?.[key]) || 0), 0); }
+  get registerExpectedCash(): number { return Number(this.shiftXReportData?.Expected_Cash) || 0; }
+  get registerShortage(): number { return Math.max(0, parseFloat((this.registerExpectedCash - (Number(this.closingPhysicalCash) || 0)).toFixed(2))); }
+  get registerExcess(): number { return Math.max(0, parseFloat(((Number(this.closingPhysicalCash) || 0) - this.registerExpectedCash).toFixed(2))); }
+
+  /** Close Shift button: cart-la item irundhaa block. Illaina Cash Register summary screen. */
+  openCashRegister(): void {
+    if (!this.activeShift || !this.activeShift.Shift_Id) {
+      this.showToast('No active shift found to close', TOAST_DURATION_WARNING, 'warning');
+      return;
+    }
+    if (this.cart.length > 0) {
+      Swal.fire({
+        icon: 'warning',
+        iconHtml: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
+        title: 'Cart has items',
+        html: `<div class="pos-swal-text">There ${this.cart.length === 1 ? 'is <b>1 item</b>' : 'are <b>' + this.cart.length + ' items</b>'} in the cart.</div>
+               <div class="pos-swal-hint">Save the bill or clear the cart before closing the shift.</div>`,
+        confirmButtonText: 'OK, go back',
+        showCancelButton: false,
+        showDenyButton: false,
+        customClass: { popup: 'pos-swal', icon: 'pos-swal-icon', confirmButton: 'pos-swal-btn pos-swal-btn--primary' },
+        buttonsStyling: false
+      });
+      return;
+    }
+    const sid = this.activeShift.Shift_Id;
+    this.isCashRegisterOpen = true;
+    this.isCloseRegisterFormOpen = false;
+    this.isRegisterLoading = true;
+    this.registerSummary = null;
+    this.registerSummaryError = '';
+    this.registerComplementaryAmount = 0;
+    this.registerRemarksTouched = false;
+    this.closingShiftRemarks = '';
+    this.resetDenominations();
+    this.loadDenominations();
+    this.reloadRegisterData(sid, true);
+    this.safeDetectChanges();
+  }
+
+  /** Register summary + X-report rendum load pannum (cash in/out save aana apram refresh-kum idhu dhaan) */
+  private reloadRegisterData(sid: number, showLoader: boolean): void {
+    const bCode = this.selectedBranchCode || DEFAULT_BRANCH_CODE;
+    if (showLoader) this.isRegisterLoading = true;
+    let summaryError = '';
+    forkJoin({
+      summary: this.posCounterService.getRegisterSummary(sid).pipe(catchError((err: any) => {
+        summaryError = err?.status === 404
+          ? 'Register summary API not found - rebuild & restart the API (PosCounter_Controller).'
+          : (err?.error?.message || err?.message || 'Server error');
+        return of(null);
+      })),
+      xr: this.tillShiftService.getCurrentShiftSummary(sid, bCode, this.activeTillCode).pipe(catchError(() => of(null)))
+    }).subscribe(({ summary, xr }: any) => {
+      this.isRegisterLoading = false;
+      this.registerSummary = summary?.data || null;
+      this.registerSummaryError = '';
+      if (xr?.status && Array.isArray(xr.data) && xr.data.length > 0) this.shiftXReportData = xr.data[0];
+      if (!this.registerSummary) {
+        this.registerSummaryError = summaryError || 'No data returned';
+        this.showToast('Register summary not loaded: ' + this.registerSummaryError, 7000, 'warning');
+      }
+      this.safeDetectChanges();
+    });
+  }
+
+  // ─── Cash In / Cash Out (register screen-la irundhe) ───
+  isRegisterCashTxnOpen = false;
+  registerCashTxnType: 'CASH_IN' | 'CASH_OUT' = 'CASH_OUT';
+  registerCashTxnAmount: number | null = null;
+  registerCashTxnReason = '';
+  registerCashTxnRemarks = '';
+  registerCashTxnSaving = false;
+  registerCashTxnTouched = false;
+  readonly registerCashOutReasons = ['Expense', 'Petty Cash', 'Bank Deposit', 'Supplier Payment', 'Salary Advance', 'Other'];
+  readonly registerCashInReasons = ['Float Add', 'Change Fund', 'Owner Cash', 'Other'];
+
+  get registerCashTxnReasons(): string[] {
+    return this.registerCashTxnType === 'CASH_IN' ? this.registerCashInReasons : this.registerCashOutReasons;
+  }
+
+  /** Drawer-la ippo irukkura cash (cash out-ku max) */
+  get registerDrawerCash(): number { return this.registerExpectedCash; }
+
+  openRegisterCashTxn(type: 'CASH_IN' | 'CASH_OUT'): void {
+    if (!this.activeShift?.Shift_Id) {
+      this.showToast('No active shift found', TOAST_DURATION_WARNING, 'warning');
+      return;
+    }
+    this.registerCashTxnType = type;
+    this.registerCashTxnAmount = null;
+    this.registerCashTxnReason = type === 'CASH_IN' ? 'Float Add' : 'Expense';
+    this.registerCashTxnRemarks = '';
+    this.registerCashTxnTouched = false;
+    this.isRegisterCashTxnOpen = true;
+    this.safeDetectChanges();
+    setTimeout(() => (document.getElementById('crxTxnAmount') as HTMLInputElement | null)?.focus(), 60);
+  }
+
+  focusRegisterField(event: Event, id: string): void {
+    event.preventDefault();
+    (document.getElementById(id) as HTMLElement | null)?.focus();
+  }
+
+  closeRegisterCashTxn(): void {
+    if (this.registerCashTxnSaving) return;
+    this.isRegisterCashTxnOpen = false;
+    this.safeDetectChanges();
+  }
+
+  saveRegisterCashTxn(): void {
+    this.registerCashTxnTouched = true;
+    const amount = Number(this.registerCashTxnAmount) || 0;
+    const remarks = (this.registerCashTxnRemarks || '').trim();
+    const isOut = this.registerCashTxnType === 'CASH_OUT';
+    if (amount <= 0) { this.showToast('Enter an amount greater than zero', TOAST_DURATION_WARNING, 'warning'); return; }
+    if (!remarks) { this.showToast('Enter remarks (what is this cash for?)', TOAST_DURATION_WARNING, 'warning'); return; }
+    if (isOut && this.registerDrawerCash > 0 && amount > this.registerDrawerCash + 0.005) {
+      this.showToast(`Only ₹${this.registerDrawerCash.toFixed(2)} cash is in the drawer`, TOAST_DURATION_WARNING, 'warning');
+      return;
+    }
+    const sid = this.activeShift?.Shift_Id;
+    if (!sid) return;
+    this.registerCashTxnSaving = true;
+    this.tillShiftService.addCashTransaction({
+      Shift_Id: sid,
+      Txn_Type: this.registerCashTxnType,
+      Amount: amount,
+      Reason: this.registerCashTxnReason || (isOut ? 'Expense' : 'Float Add'),
+      Remarks: remarks,
+      Created_By: (this.currentCashierName || this.currentCashierCode || 'admin').substring(0, 50)
+    }).subscribe({
+      next: (res: any) => {
+        this.registerCashTxnSaving = false;
+        if (res?.status) {
+          this.isRegisterCashTxnOpen = false;
+          this.showToast(`₹${amount.toFixed(2)} ${isOut ? 'cash out' : 'cash in'} saved`, TOAST_DURATION_DEFAULT, 'success');
+          this.reloadRegisterData(sid, false);
+          this.fetchShiftSummary(false);
+        } else {
+          this.showToast(res?.message || 'Could not save the cash entry', TOAST_DURATION_WARNING, 'warning');
+        }
+        this.safeDetectChanges();
+      },
+      error: (err: any) => {
+        this.registerCashTxnSaving = false;
+        this.showToast('Cash entry failed: ' + (err?.error?.message || err?.message || 'Server error'), TOAST_DURATION_WARNING, 'warning');
+        this.safeDetectChanges();
+      }
+    });
+  }
+
+  /** Denomination +/- stepper */
+  stepDenomination(val: number, delta: number): void {
+    const cur = Number(this.denominationCounts[val]) || 0;
+    this.onDenominationCountChange(val, String(Math.max(0, cur + delta)));
+  }
+
+  /** Note colour chip (UI mattum) */
+  denomChipClass(d: any): string {
+    const v = Number(d?.Denomination_Value) || 0;
+    if (String(d?.Denomination_Type || '').toUpperCase() === 'COIN' || v <= 2) return 'coin';
+    return 'n' + v;
+  }
+
+  /** Tender icon key */
+  tenderIconKey(name: string): string {
+    const n = String(name || '').toUpperCase();
+    if (n.includes('UPI') || n.includes('GPAY') || n.includes('PHONEPE')) return 'upi';
+    if (n.includes('CARD')) return 'card';
+    if (n.includes('DUE') || n.includes('CREDIT')) return 'due';
+    return 'cash';
+  }
+
+  /** Close form-la kaatta tender list (registerSummary illana X-report) */
+  get registerTenderRows(): Array<{ name: string; amount: number }> {
+    const t = this.registerSummary?.tenders;
+    if (Array.isArray(t) && t.length) return t.map((x: any) => ({ name: x.Tender_Name, amount: Number(x.Amount) || 0 }));
+    return (this.dynamicShiftTenders || []).map((x: any) => ({ name: x.name, amount: Number(x.amount) || 0 }));
+  }
+
+  /** Opening cash (shift open panna podhu potta amount) */
+  get registerOpeningCash(): number {
+    return Number(this.shiftXReportData?.Opening_Balance ?? this.registerSummary?.header?.Opening_Amount ?? this.activeShift?.Opening_Balance ?? 0) || 0;
+  }
+
+  get registerDenomTotal(): number {
+    return (this.activeDenominations || []).reduce((s: number, d: any) => s + (Number(this.denominationCounts[d.Denomination_Value]) || 0) * (Number(d.Denomination_Value) || 0), 0);
+  }
+
+  get registerTenderTotal(): number { return this.registerTenderRows.reduce((s, r) => s + r.amount, 0); }
+
+  /** Denomination box-la Enter -> adutha box; kadaisi box-la Enter -> Closing Amount */
+  onRegisterDenomEnter(event: Event, index: number): void {
+    event.preventDefault();
+    const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('.crx-denom input'));
+    const next = inputs[index + 1] || document.getElementById('crfClosing') as HTMLInputElement | null;
+    next?.focus();
+    next?.select?.();
+  }
+
+  closeCashRegister(): void {
+    this.isCashRegisterOpen = false;
+    this.isCloseRegisterFormOpen = false;
+    this.safeDetectChanges();
+  }
+
+  openCloseRegisterForm(): void {
+    this.isCloseRegisterFormOpen = true;
+    this.safeDetectChanges();
+  }
+
+  /** Save: remarks venum -> close shift (denominations, actual cash) -> extras save -> print -> done */
+  saveCloseRegister(): void {
+    // Remarks optional (mandatory illa)
+    const sid = this.activeShift?.Shift_Id;
+    const summarySnap = this.registerSummary;
+    const extras = {
+      Shift_Id: sid,
+      Complementary_Amount: Number(this.registerComplementaryAmount) || 0,
+      Shortage_Amount: this.registerShortage,
+      Excess_Amount: this.registerExcess,
+      Closed_By: this.currentCashierCode || this.authService.userName || 'admin'
+    };
+    const denomSnap = (this.activeDenominations || []).map((d: any) => ({
+      value: Number(d.Denomination_Value) || 0,
+      count: this.denominationCounts[d.Denomination_Value] || 0
+    })).filter((d: any) => d.count > 0);
+    const closingCash = Number(this.closingPhysicalCash) || 0;
+    const expected = this.registerExpectedCash;
+    const remarks = this.closingShiftRemarks;
+    this.submitCloseShift(() => {
+      this.posCounterService.saveCloseExtras(extras as any).pipe(catchError(() => of(null))).subscribe();
+      this.isCashRegisterOpen = false;
+      this.isCloseRegisterFormOpen = false;
+      this.printCashRegisterReport(summarySnap, {
+        closingCash, expected, shortage: extras.Shortage_Amount, excess: extras.Excess_Amount,
+        complementary: extras.Complementary_Amount, remarks, denominations: denomSnap
+      });
+    });
+  }
+
+  /** Cash register close report - counter printer-ku (80mm). Printer illaina popup print. */
+
+  printCashRegisterReport(summary: any, close: any): void {
+    const html = buildCashRegisterReportHtml({
+      ...(summary || {}),
+      fallbackBranch: this.selectedBranchName,
+      fallbackCounter: this.activeTillName,
+      showOpening: this.showOpeningCashInShift || this.registerOpeningCash > 0,
+      xr: this.shiftXReportData
+    }, close);
+    const branchCode = this.selectedBranchCode || DEFAULT_BRANCH_CODE;
+    const tillCode = summary?.header?.Till_Code || this.activeTillCode || localStorage.getItem('Till_Code') || '';
+    this.resolvePrinterSetting(branchCode, tillCode).subscribe({
+      next: (printer: any) => {
+        if (printer && printer.isConfigured !== false) {
+          this.dualPrintEngineService.printHtml(html, printer).subscribe({
+            next: () => this.showToast('Cash register report printed.', 2500, 'success'),
+            error: () => this.openHtmlPrintWindow(html)
+          });
+        } else {
+          this.openHtmlPrintWindow(html);
+        }
+      },
+      error: () => this.openHtmlPrintWindow(html)
+    });
+  }
+
+  private openHtmlPrintWindow(html: string): void {
+    const w = window.open('', '_blank', 'width=420,height=700');
+    if (!w) {
+      this.showToast('Printer not reachable and popup blocked. Configure the counter printer in Print Studio.', 5000, 'warning');
+      return;
+    }
+    w.document.open();
+    w.document.write(html + '<script>window.onload=function(){setTimeout(function(){window.print();},250);}<\/script>');
+    w.document.close();
   }
 
   openCloseShiftModal(): void {
@@ -3735,7 +4324,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     return parseFloat((actual - expected).toFixed(2));
   }
 
-  submitCloseShift(): void {
+  submitCloseShift(onClosed?: () => void): void {
     if (!this.activeShift || !this.activeShift.Shift_Id) {
       this.showToast('No active shift to close', TOAST_DURATION_WARNING, 'warning');
       return;
@@ -3759,7 +4348,8 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
         if (res?.status) {
           const closedSummary = res.data?.[0] || {};
           this.showToast(`Shift #${shiftNo} closed successfully`, TOAST_DURATION_DEFAULT, 'success');
-          this.printShiftReceipt('Z-REPORT', closedSummary);
+          // Cash Register screen-la irundhu close panna adhu thaan print pannum; pazhaya modal-ku Z-report
+          if (onClosed) onClosed(); else this.printShiftReceipt('Z-REPORT', closedSummary);
 
           // Clear active shift and local session states
           // (Heartbeat stop - illana closed shift-ku heartbeat poi "SHIFT_CLOSED" -> logout aagidum)
@@ -3772,6 +4362,10 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
           localStorage.removeItem('Till_Code');
           localStorage.removeItem('Till_Name');
           sessionStorage.removeItem('pos_session_token');
+          // Close aana shift bills All Orders-la thirumba varakkoodaadhu
+          this.localBilledOrders = [];
+          this.openShiftIds = null;
+          this.filterPlacedOrdersByTab();
 
           // Logout illa: POS-laye irukkum, billing block. Header "Open Shift" button / bill poda try panna counter select varum.
           this.showToast('Shift closed. Billing is disabled until you open a shift again.', TOAST_DURATION_DEFAULT, 'info');
@@ -3925,10 +4519,10 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
 
   onPosLogout(): void {
     this.openSweetAlert({
-      title: 'End Shift & Logout?',
-      text: `Are you sure you want to end your shift (${this.authService.userName}) and logout?`,
-      icon: 'warning',
-      confirmText: 'Yes, End Shift',
+      title: 'Logout?',
+      text: `Logout ${this.authService.userName}? Your shift will stay open — use "Close Shift" to close it.`,
+      icon: 'question',
+      confirmText: 'Yes, Logout',
       cancelText: 'Cancel',
       onConfirm: () => {
         this.authService.logout().subscribe({
@@ -4059,11 +4653,14 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     const isModernBranch = this.branchSettingsService.isModernPosEnabled(this.selectedBranchCode);
     const isClassicBranch = this.branchSettingsService.isClassicPosEnabled(this.selectedBranchCode);
 
-    const hasModern = isModernBranch && (this.authService.isAdmin() || this.authService.hasPermission('POS_MODERN_VIEW') || this.authService.hasPermission('MODERN_POS'));
-    const hasClassic = isClassicBranch && (this.authService.isAdmin() || this.authService.hasPermission('POS_CLASSIC_VIEW') || this.authService.hasPermission('CLASSIC_POS'));
+    // Control Panel "Sidebar Menu Access" set pannirundhaa adhu; illana pazhaya POS permission
+    const mPos = this.authService.menuAccess('MENU_POS');
+    const mClassic = this.authService.menuAccess('MENU_CLASSIC_VIEW');
+    const hasModern = isModernBranch && (mPos !== null ? mPos : (this.authService.isAdmin() || this.authService.hasPermission('POS_MODERN_VIEW') || this.authService.hasPermission('MODERN_POS')));
+    const hasClassic = isClassicBranch && (mClassic !== null ? mClassic : (this.authService.isAdmin() || this.authService.hasPermission('POS_CLASSIC_VIEW') || this.authService.hasPermission('CLASSIC_POS')));
 
     if (!hasModern && !hasClassic) {
-      this.router.navigateByUrl('/dashboard');
+      this.router.navigateByUrl('/home');
       return;
     }
 
@@ -4273,6 +4870,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
   }
 
   ngOnDestroy() {
+    this.detachProfileOutsideListener();
     this.clearFastFocusTimeouts();
     this.clearBarcodeFocusTimeouts();
     clearInterval(this.clockInterval);
@@ -4405,48 +5003,50 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       } catch { }
     }
 
+    // ── FAST LOAD ──
+    // 1. Billing-ku venum (products, categories, branches, tenders, GST) mattum first -> screen udane ready.
+    // 2. Customers / tables / employees / kitchens / notes / order list -> background-la.
+    // 3. Munnadi load aana data (POS <-> Classic / Dashboard -> POS) memory cache-la irundhu udane kaatum, apram refresh.
+    const cached = POS_MASTER_CACHE && POS_MASTER_CACHE.branch === (bCode || '') ? POS_MASTER_CACHE : null;
+    if (cached) {
+      this.applyCriticalPosData(cached.res, false);
+      this.loading = false;
+      this.cdr.detectChanges();
+      this.focusBarcodeSearch();
+    }
+
     const sub = forkJoin({
       products: this.posService.getAvailableProducts(bCode),
       categories: this.posService.getCategories(),
-      customers: this.posService.getCustomers(),
-      tables: this.posService.getFloorTables(),
-      employees: this.posService.getEmployees(),
       branches: this.posService.getBranches(),
-      kotList: this.posService.getKOTList(),
-      kitchens: this.kitchenService.getKitchens(),
-      cookingNotes: this.cookingNotesService.getCookingNotes(),
       tenders: this.tenderService.getTenders(),
       gstList: this.hsnGstService.getHsnGstList()  // Full HSN+GST list — includes ALL entries new/old
     }).pipe(finalize(() => {
       this.loading = false;
       this.cdr.detectChanges();
-      this.focusBarcodeSearch();
+      if (!cached) this.focusBarcodeSearch();
     })).subscribe({
       next: (res: any) => {
-        this.gstMasterList = res.gstList?.data || res.gstList || [];
-        this.products = (res.products?.data || []).filter((p: any) => p.Is_Active !== 'D').map((p: any) => {
-          const gstRate = resolveItemGstRate(p, this.gstMasterList);
-          // gstRate meanings:
-          //  number > 0 : resolved from GST master ✅
-          //  0          : non-taxable item ✅
-          //  -1         : no GST_Code assigned in Product Master (yellow badge, uses defaultSlab)
-          //  null       : GST_Code exists but NOT in gstMasterList (RED badge, blocks checkout)
-          if (gstRate === null) {
-            console.warn(
-              `[GST HARD ERR] "${p.Product_Name}" (${p.Product_Code}) has GST_Code="${p.GST_Code || p.Gst_Code || '—'}" ` +
-              `but it was NOT found in gstMasterList (${this.gstMasterList.length} entries). Fix HSN-GST Master.`
-            );
-          }
-          return this.mapPosProductFields(p, gstRate);
-        });
-        // Prepend 'All Items' and 'Favorites' sentinels so they appear first and second in category chip list
-        const favCount = this.products.filter((p: any) => p.Is_Favorite === 'Y').length;
-        this.categories = [
-          { Category_Code: CATEGORY_ALL, Category_Name: 'All Items', Product_Count: this.products.length },
-          { Category_Code: CATEGORY_FAVORITE, Category_Name: 'Favorites', Product_Count: favCount },
-          ...(res.categories?.data || []).filter((c: any) => c.Is_Active === 'A')
-        ];
-        this.updateCategoryProductCounts();
+        POS_MASTER_CACHE = { branch: bCode || '', res };
+        this.applyCriticalPosData(res, !!cached);
+        this.safeDetectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to load POS data', err);
+      }
+    });
+    this.subscriptions.add(sub);
+
+    // Background: billing-ai block pannaadhu
+    const sub2 = forkJoin({
+      customers: this.posService.getCustomers().pipe(catchError(() => of({ data: [] }))),
+      tables: this.posService.getFloorTables().pipe(catchError(() => of({ data: [] }))),
+      employees: this.posService.getEmployees().pipe(catchError(() => of({ data: [] }))),
+      kotList: this.posService.getKOTList(bCode).pipe(catchError(() => of({ data: [] }))),
+      kitchens: this.kitchenService.getKitchens().pipe(catchError(() => of({ data: [] }))),
+      cookingNotes: this.cookingNotesService.getCookingNotes().pipe(catchError(() => of({ data: [] })))
+    }).subscribe({
+      next: (res: any) => {
         this.customers = (res.customers?.data || []).filter((c: any) => c.Is_Active === 'A');
         this.floorTables = (res.tables?.data || [])
           .filter((t: any) => t.Is_Active === 'A' && (!t.Branch_Code || t.Branch_Code === this.selectedBranchCode || t.Branch_Code === 'ALL'))
@@ -4473,54 +5073,83 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
         } else {
           this.cookingNotes = [];
         }
-        // Branches â€” pick first active branch as default if unset or inactive
-        this.branches = (res.branches?.data || []).filter((b: any) => b.Is_Active === 'A');
-        // Admin thavira matha users avanga branch mattum thaan (vera branch-ku switch aagakoodaadhu)
-        if (!this.authService.isAdmin()) {
-          const ownBranch = String(this.authService.branchCode || this.selectedBranchCode || '').trim().toUpperCase();
-          if (ownBranch) {
-            this.branches = this.branches.filter((b: any) => String(b.Branch_Code || '').trim().toUpperCase() === ownBranch);
-          }
-        }
-        const hasValidActiveBranch = !!this.selectedBranchCode &&
-          this.branches.some((b: any) => b.Branch_Code === this.selectedBranchCode);
-        if (this.branches.length > 0 && !hasValidActiveBranch) {
-          this.selectedBranchCode = this.branches[0].Branch_Code;
-          if (this.selectedBranchCode) {
-            this.branchSettingsService.getSettings(this.selectedBranchCode, 'BILLING').subscribe({
-              next: () => {
-                this.loadBranchSettings();
-                this.safeDetectChanges();
-              },
-              error: () => { }
-            });
-          }
-        }
-        try {
-          const activeB = (this.branches || []).find((b: any) => b.Branch_Code === this.selectedBranchCode) || (this.branches || [])[0];
-          if (activeB) localStorage.setItem('POS_ACTIVE_BRANCH', JSON.stringify(activeB));
-        } catch { }
-        if (this.posViewMode === 'classic') {
-          this.loadClassicRecentTransactions(false);
-        }
-
-        // Tenders from Tender Master
-        const tList = res.tenders?.data || res.tenders || [];
-        this.populateActiveTenders(tList);
 
         // Initialize occupied tables list and filter records
         this.rawKotRecords = res.kotList?.data || res.kotList || [];
         this.rebuildOccupiedTables();
         this.filterPlacedOrdersByTab();
-
-        // Restore in-flight active POS session (cart, payment mode, table, customer, etc.)
-        this.restoreActivePosSession();
+        this.safeDetectChanges();
       },
-      error: (err) => {
-        console.error('Failed to load POS data', err);
-      }
+      error: (err) => console.error('Failed to load POS background data', err)
     });
-    this.subscriptions.add(sub);
+    this.subscriptions.add(sub2);
+  }
+
+  /** Products / categories / branches / tenders / GST apply (cache + fresh rendu-kum). silent = refresh mattum */
+  private applyCriticalPosData(res: any, silent: boolean): void {
+    this.gstMasterList = res.gstList?.data || res.gstList || [];
+    this.products = (res.products?.data || []).filter((p: any) => p.Is_Active !== 'D').map((p: any) => {
+      const gstRate = resolveItemGstRate(p, this.gstMasterList);
+      // gstRate meanings:
+      //  number > 0 : resolved from GST master ✅
+      //  0          : non-taxable item ✅
+      //  -1         : no GST_Code assigned in Product Master (yellow badge, uses defaultSlab)
+      //  null       : GST_Code exists but NOT in gstMasterList (RED badge, blocks checkout)
+      if (gstRate === null) {
+        console.warn(
+          `[GST HARD ERR] "${p.Product_Name}" (${p.Product_Code}) has GST_Code="${p.GST_Code || p.Gst_Code || '—'}" ` +
+          `but it was NOT found in gstMasterList (${this.gstMasterList.length} entries). Fix HSN-GST Master.`
+        );
+      }
+      return this.mapPosProductFields(p, gstRate);
+    });
+    // Prepend 'All Items' and 'Favorites' sentinels so they appear first and second in category chip list
+    const favCount = this.products.filter((p: any) => p.Is_Favorite === 'Y').length;
+    this.categories = [
+      { Category_Code: CATEGORY_ALL, Category_Name: 'All Items', Product_Count: this.products.length },
+      { Category_Code: CATEGORY_FAVORITE, Category_Name: 'Favorites', Product_Count: favCount },
+      ...(res.categories?.data || []).filter((c: any) => c.Is_Active === 'A')
+    ];
+    this.updateCategoryProductCounts();
+    // Branches â€” pick first active branch as default if unset or inactive
+    this.branches = (res.branches?.data || []).filter((b: any) => b.Is_Active === 'A');
+    // Admin thavira matha users avanga branch mattum thaan (vera branch-ku switch aagakoodaadhu)
+    if (!this.authService.isAdmin()) {
+      const ownBranch = String(this.authService.branchCode || this.selectedBranchCode || '').trim().toUpperCase();
+      if (ownBranch) {
+        this.branches = this.branches.filter((b: any) => String(b.Branch_Code || '').trim().toUpperCase() === ownBranch);
+      }
+    }
+    const hasValidActiveBranch = !!this.selectedBranchCode &&
+      this.branches.some((b: any) => b.Branch_Code === this.selectedBranchCode);
+    if (this.branches.length > 0 && !hasValidActiveBranch) {
+      this.selectedBranchCode = this.branches[0].Branch_Code;
+      if (this.selectedBranchCode) {
+        this.branchSettingsService.getSettings(this.selectedBranchCode, 'BILLING').subscribe({
+          next: () => {
+            this.loadBranchSettings();
+            this.safeDetectChanges();
+          },
+          error: () => { }
+        });
+      }
+    }
+    try {
+      const activeB = (this.branches || []).find((b: any) => b.Branch_Code === this.selectedBranchCode) || (this.branches || [])[0];
+      if (activeB) localStorage.setItem('POS_ACTIVE_BRANCH', JSON.stringify(activeB));
+    } catch { }
+    if (this.posViewMode === 'classic') {
+      this.loadClassicRecentTransactions(false);
+    }
+
+    // Tenders from Tender Master
+    const tList = res.tenders?.data || res.tenders || [];
+    this.populateActiveTenders(tList);
+
+
+    // Restore in-flight active POS session (cart, payment mode, table, customer, etc.) - first time mattum
+    if (!silent) this.restoreActivePosSession();
+
   }
 
   /**
@@ -4783,9 +5412,19 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
 
     if (event.key === 'Enter') {
       event.preventDefault();
-      if (this.modernSearchDropdownOpen && this.modernSuggestionNavigated && this.modernSearchSuggestions[this.modernSelectedSuggestionIndex]) {
-        this.selectModernSuggestion(this.modernSearchSuggestions[this.modernSelectedSuggestionIndex]);
-        return;
+      const highlighted = this.modernSearchDropdownOpen ? this.modernSearchSuggestions[this.modernSelectedSuggestionIndex] : null;
+      if (highlighted) {
+        const q = (this.searchQuery || '').trim();
+        // Barcode / code exact match illa "7*4" maari qty format -> pazhaya submit logic
+        const isQtyFormat = /[\*xX]\s*\d+\s*$/.test(q);
+        const exact = !this.modernSuggestionNavigated && q
+          ? this.findExactCodeOrBarcode(this.products, q.toLowerCase())
+          : null;
+        if (!isQtyFormat && !exact) {
+          // Dropdown-la highlight aagi irukkura (first) item-a nera cart-ku
+          this.selectModernSuggestion(highlighted);
+          return;
+        }
       }
       this.onSearchSubmit();
     }
@@ -5401,11 +6040,38 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
    * based on the current orderType. Called whenever orderType changes.
    * NEVER touches isExisting items (already saved KOT lines).
    */
+  // private recalculateCartPricesForOrderType(): void {
+  //   if (!this.cart || this.cart.length === 0) return;
+  //   this.cart.forEach(item => {
+  //     if (item.isExisting) return; // locked - do not touch saved KOT lines
+  //     if (item.Is_Open_Price === 'Y') return; // NEVER overwrite manual/open price with channel base rate!
+  //     const product = (this.products || []).find((p: any) => p.Product_Code === item.Product_Code);
+  //     if (product) {
+  //       item.Selling_Price = this.getChannelSellingPrice(product);
+  //     }
+  //   });
+  // }
+
+
+  //   private recalculateCartPricesForOrderType(): void {
+  //   if (!this.cart || this.cart.length === 0) return;
+  //   this.cart.forEach(item => {
+  //     if (item.isExisting) return;                    // saved KOT lines
+  //     if (item.Is_Open_Price === 'Y') return;         // open price items
+  //     if ((item as any).Price_Edited) return;         // 👈 manually rate-changed items — keep user's rate
+  //     const product = (this.products || []).find((p: any) => p.Product_Code === item.Product_Code);
+  //     if (product) {
+  //       item.Selling_Price = this.getChannelSellingPrice(product);
+  //     }
+  //   });
+  // }
+
   private recalculateCartPricesForOrderType(): void {
     if (!this.cart || this.cart.length === 0) return;
     this.cart.forEach(item => {
-      if (item.isExisting) return; // locked - do not touch saved KOT lines
-      if (item.Is_Open_Price === 'Y') return; // NEVER overwrite manual/open price with channel base rate!
+      if (item.isExisting) return;
+      if (item.Is_Open_Price === 'Y') return;
+      if ((item as any).Rate_Locked || (item as any).Price_Edited) return;  // 👈 user rate
       const product = (this.products || []).find((p: any) => p.Product_Code === item.Product_Code);
       if (product) {
         item.Selling_Price = this.getChannelSellingPrice(product);
@@ -5672,6 +6338,71 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
   }
 
   // ── Cart Operations ────────────────────────────────────────────────────────
+  // addToCart(product: any, qty = 1, skipKgCheck = false) {
+  //   // Counter select + shift open aagaama (search / barcode moolama kooda) item add aagakoodaadhu
+  //   if (!this.isCounterReady) {
+  //     this.showToast('Please select your cash counter and open a shift first', TOAST_DURATION_WARNING, 'warning');
+  //     this.openCounterModalFromPos();
+  //     return;
+  //   }
+  //   if (this.isCheckoutMode) {
+  //     this.showToast('Cannot add items to cart during checkout', 1500, 'warning');
+  //     return;
+  //   }
+  //   // Real-time Out-of-Stock Prevention for Finished Stock Items (only when Low Stock Badge / Restriction is ON)
+  //   if (this.isLowStockBadgeEnabled && product.Is_Stock_Item === 'Y' && (product.Current_Stock || 0) <= 0) {
+  //     this.showToast(`"${product.Product_Name}" is Out of Stock!`, 2000, 'warning');
+  //     return;
+  //   }
+  //   if (!skipKgCheck && this.isKgUom(product)) {
+  //     this.openKgWeightModal(product);
+  //     return;
+  //   }
+  //   if (this.isOpenPriceItem(product)) {
+  //     this.openManualPriceModal(product, qty);
+  //     return;
+  //   }
+  //   const existing = this.cart.find(c => c.Product_Code === product.Product_Code && !c.isExisting &&  !(c as any).Price_Edited );
+  //   if (existing) {
+  //     existing.qty = parseFloat((Number(existing.qty) + qty).toFixed(3));
+  //   } else {
+  //     // null = unresolvable GST — stored as null to trigger ERR badge in UI, NOT silently replaced by default
+  //     const gstRate = resolveItemGstRate(product, this.gstMasterList);
+  //     const isTaxable = (gstRate !== null && gstRate > 0) ? 'Y' : ((product.Is_Taxable || (product as any).is_taxable || 'Y').toString().toUpperCase() !== 'N' ? 'Y' : 'N');
+  //     const isResolved = gstRate !== null && gstRate !== -1 && gstRate >= 0;
+  //     const finalGst = isResolved ? gstRate : (gstRate === -1 ? (this.defaultGstSlabSetting || 5) : null);
+  //     const finalGstName = isResolved ? `${gstRate}%` : (gstRate === -1 ? `${this.defaultGstSlabSetting || 5}%` : '!ERR');
+  //     this.cart.push({
+  //       Product_Code: product.Product_Code,
+  //       Product_Name: product.Product_Name,
+  //       Short_Name: product.Short_Name,
+  //       Category_Name: product.Category_Name,
+  //       Category_Code: product.Category_Code || '',   // KOT API field
+  //       Variant_Name: product.Variant_Name || '',
+  //       Variant_Code: product.Variant_Code || '',     // KOT API field
+  //       Kitchen_Code: product.Kitchen_Code || (product as any).kitchen_Code || (product as any).kitchenCode || (this.products?.find((p: any) => p.Product_Code === product.Product_Code)?.Kitchen_Code) || '',
+  //       UOM_Name: product.UOM_Name || '',
+  //       UOM_Code: product.UOM_Code || (product as any).uom_Code || '',
+  //       Decimal_Places: product.Decimal_Places !== undefined && product.Decimal_Places !== null ? Number(product.Decimal_Places) : undefined,
+  //       Selling_Price: this.getChannelSellingPrice(product),
+  //       MRP_Price: parseFloat(product.MRP_Price) || 0,
+  //       Is_Taxable: isTaxable,
+  //       Gst_Name: finalGstName,
+  //       GST_Percentage: finalGst,  // null = unresolved — UI shows red badge
+  //       GST_Code: product.GST_Code || (product as any).Gst_Code || '',
+  //       HSN_Code: product.HSN_Code || (product as any).Hsn_Code || '',
+  //       qty,
+  //       note: '',
+  //       showNoteInput: false,
+  //       Sub_KOT_No: this.nextNewSubKotNo,
+  //       Image_Url: product.Image_Url || (product as any).image_Url || (product as any).imageUrl || (product as any).Image || ''
+  //     });
+  //   }
+  //   this.updateCartQtyMap();
+  //   this.safeDetectChanges();
+  //   this.scrollCartToBottom();
+  // }
+
   addToCart(product: any, qty = 1, skipKgCheck = false) {
     // Counter select + shift open aagaama (search / barcode moolama kooda) item add aagakoodaadhu
     if (!this.isCounterReady) {
@@ -5696,28 +6427,41 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       this.openManualPriceModal(product, qty);
       return;
     }
-    const existing = this.cart.find(c => c.Product_Code === product.Product_Code && !c.isExisting);
+
+    // Rate maathina item-oda merge aagakoodaadhu (👈 Rate_Locked / Price_Edited check)
+    const existing = this.cart.find(c =>
+      c.Product_Code === product.Product_Code &&
+      !c.isExisting &&
+      !(c as any).Rate_Locked &&
+      !(c as any).Price_Edited
+    );
+
     if (existing) {
       existing.qty = parseFloat((Number(existing.qty) + qty).toFixed(3));
     } else {
       // null = unresolvable GST — stored as null to trigger ERR badge in UI, NOT silently replaced by default
       const gstRate = resolveItemGstRate(product, this.gstMasterList);
-      const isTaxable = (gstRate !== null && gstRate > 0) ? 'Y' : ((product.Is_Taxable || (product as any).is_taxable || 'Y').toString().toUpperCase() !== 'N' ? 'Y' : 'N');
+      const isTaxable = (gstRate !== null && gstRate > 0)
+        ? 'Y'
+        : ((product.Is_Taxable || (product as any).is_taxable || 'Y').toString().toUpperCase() !== 'N' ? 'Y' : 'N');
       const isResolved = gstRate !== null && gstRate !== -1 && gstRate >= 0;
       const finalGst = isResolved ? gstRate : (gstRate === -1 ? (this.defaultGstSlabSetting || 5) : null);
       const finalGstName = isResolved ? `${gstRate}%` : (gstRate === -1 ? `${this.defaultGstSlabSetting || 5}%` : '!ERR');
+
       this.cart.push({
         Product_Code: product.Product_Code,
         Product_Name: product.Product_Name,
         Short_Name: product.Short_Name,
         Category_Name: product.Category_Name,
-        Category_Code: product.Category_Code || '',   // KOT API field
+        Category_Code: product.Category_Code || '',
         Variant_Name: product.Variant_Name || '',
-        Variant_Code: product.Variant_Code || '',     // KOT API field
-        Kitchen_Code: product.Kitchen_Code || (product as any).kitchen_Code || (product as any).kitchenCode || (this.products?.find((p: any) => p.Product_Code === product.Product_Code)?.Kitchen_Code) || '',
+        Variant_Code: product.Variant_Code || '',
+        Kitchen_Code: product.Kitchen_Code || (product as any).kitchen_Code || (product as any).kitchenCode ||
+          (this.products?.find((p: any) => p.Product_Code === product.Product_Code)?.Kitchen_Code) || '',
         UOM_Name: product.UOM_Name || '',
         UOM_Code: product.UOM_Code || (product as any).uom_Code || '',
-        Decimal_Places: product.Decimal_Places !== undefined && product.Decimal_Places !== null ? Number(product.Decimal_Places) : undefined,
+        Decimal_Places: product.Decimal_Places !== undefined && product.Decimal_Places !== null
+          ? Number(product.Decimal_Places) : undefined,
         Selling_Price: this.getChannelSellingPrice(product),
         MRP_Price: parseFloat(product.MRP_Price) || 0,
         Is_Taxable: isTaxable,
@@ -5736,6 +6480,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     this.safeDetectChanges();
     this.scrollCartToBottom();
   }
+
 
   scrollCartToBottom() {
     const doScroll = () => {
@@ -5838,7 +6583,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
   }
 
   get cartGroups(): { KOT_Id?: number, KOT_No?: string, Sub_KOT_No: number, items: CartItem[] }[] {
-    const cartHash = this.cart.map(i => `${i.Product_Code}:${i.qty}:${i.Sub_KOT_No}`).join('|');
+    const cartHash = this.cart.map(i => `${i.Product_Code}:${i.qty}:${i.Selling_Price}:${i.Sub_KOT_No}`).join('|');
     if (this.cart === this._lastCartRef && cartHash === this._lastCartHash && this.currentKotId === this._lastKotId) {
       return this._cartGroupsCache;
     }
@@ -6080,6 +6825,45 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     return 'Place Order';
   }
 
+  /**
+ * Cart-la rate 0 irukkura item irundha bill block pannum.
+ * Item number = cart-la therira serial number (1, 2, 3...)
+ * true = block pannitom (bill poga koodadhu)
+ */
+  private blockIfZeroRateItems(): boolean {
+    const zeroItems = (this.cart || [])
+      .map((item, idx) => ({ item, no: idx + 1 }))
+      .filter(x => !(Number(x.item.Selling_Price) > 0));
+
+    if (zeroItems.length === 0) return false;
+
+    const nos = zeroItems.map(x => x.no).join(', ');
+    const msg = zeroItems.length === 1
+      ? `Item No ${nos} (${zeroItems[0].item.Product_Name}) rate is 0. Please enter the rate.`
+      : `Items No ${nos} have rate 0. Please enter the rate.`;
+    this.showToast(msg, 5000, 'warning');
+
+    // Payment panel open-la irundha moodidu, rate edit pannalam
+    if (this.showInCartPaymentPanel) {
+      this.showInCartPaymentPanel = false;
+      this.isInCartPanelClosing = false;
+    }
+
+    // Modern view: first 0-rate item-oda rate box-ku focus
+    setTimeout(() => {
+      const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('.cart-item__rate-input'))
+        .filter(el => el.getBoundingClientRect().width > 0);
+      const target = inputs[zeroItems[0].no - 1];
+      if (target) {
+        target.focus();
+        target.select();
+      }
+    }, 50);
+
+    this.safeDetectChanges();
+    return true;
+  }
+
   onPayClick(): void {
     if (!this.ensureActiveShiftOrBlock()) return;
     if (this.cart.length === 0) {
@@ -6092,6 +6876,9 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       this.showToast(`⚠️ GST not found for: ${errNames}. Fix GST Master and reload.`, 5000, 'warning');
       return;
     }
+
+    // ── ZERO RATE GUARD ─
+    if (this.blockIfZeroRateItems()) return;
 
     // Dine In Guard: In Restaurant mode or Bakery with Tables enabled, Dine In orders must select a table first!
     if (this.isDineInWithTables && !this.selectedTableCode) {
@@ -6307,6 +7094,26 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     this.syncLegacyPaymentVariables();
   }
 
+  /**
+   * Payment popup: CASH default-aa full amount. Vera tender (UPI / CARD / DUE ...) la amount type panna,
+   * adhu CASH-la irundhu automatic-aa minus aagum. Eg: Bill 52, UPI 22 -> CASH 30.
+   * CASH-la type panna (change kudukka extra) adhai maathaadhu - Balance Amount-la change varum.
+   */
+  onTenderAmountTyped(tender: any): void {
+    const cashTender = this.activeTenders?.find(t => (t.name || '').toUpperCase().trim() === 'CASH');
+    if (cashTender && tender && tender !== cashTender) {
+      // Walk-in customer-ku DUE allowed illa -> adhu onDynamicPaymentAmountChange-la handle aagum, cash maathaadhe
+      const blockedDue = this.isDueTender(tender) && (Number(tender.amount) || 0) > 0 && this.isWalkInOrNoCustomer();
+      if (!blockedDue) {
+        const total = parseFloat((this.grandTotal || 0).toFixed(2));
+        const others = this.activeTenders.reduce((sum, t) => t === cashTender ? sum : sum + (Number(t.amount) || 0), 0);
+        cashTender.amount = parseFloat(Math.max(0, total - others).toFixed(2));
+      }
+    }
+    this.onDynamicPaymentAmountChange();
+    this.safeDetectChanges();
+  }
+
   onPaymentAmountChange(skipResetAutoShift = false): void {
     this.onDynamicPaymentAmountChange(skipResetAutoShift);
   }
@@ -6400,16 +7207,20 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
 
   onPaymentFieldKeyDown(currentIndex: number, event: KeyboardEvent): void {
     // F4 / F5 / F6 Shortcuts inside Payment Inputs
-    if (event.key === 'F4') {
+    if (event.key === 'F2') {
       event.preventDefault();
       event.stopPropagation();
       this.executeInCartBill(false);
       return;
     }
-    if (event.key === 'F5' || event.key === 'F6') {
-      event.preventDefault();
-      event.stopPropagation();
-      this.executeInCartBill(true);
+    if (event.key === 'Enter') {
+      const t = event.target as HTMLElement;
+      const tag = (t?.tagName || '').toUpperCase();
+      // input / button-la irundha avanga handler paarthukkum (double fire aagaadhu)
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'BUTTON' && tag !== 'SELECT') {
+        event.preventDefault(); event.stopPropagation();
+        this.executeInCartBill(true);
+      }
       return;
     }
     if (event.key === 'Escape') {
@@ -6525,6 +7336,9 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       this.showToast('Please add items to cart to bill', TOAST_DURATION_DEFAULT, 'warning');
       return;
     }
+    
+    if (this.blockIfZeroRateItems()) return;
+
     if (!this.validateClassicCustomerPanelBeforeTransaction()) {
       return;
     }
@@ -6586,15 +7400,36 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
   }
 
   /**
+   * Report-ku sariyaana amount: customer extra kudutha (change / balance) adhu CASH-la irundhu kazhichu save.
+   * Eg: Bill 52 -> UPI 22 + CASH 50 -> change 20 -> save CASH 30, UPI 22 (total = bill amount).
+   */
+  private getNetTenderAmounts(grandTotal?: number): { name: string; amount: number }[] {
+    const total = parseFloat(((grandTotal !== undefined ? grandTotal : this.grandTotal) || 0).toFixed(2));
+    const list = (this.activeTenders || [])
+      .filter(t => (Number(t.amount) || 0) > 0)
+      .map(t => ({ name: (t.name || '').toUpperCase().trim(), amount: Number(t.amount) || 0 }));
+    let excess = parseFloat((list.reduce((sum, t) => sum + t.amount, 0) - total).toFixed(2));
+    if (excess > 0) {
+      const cash = list.find(t => t.name === 'CASH');
+      if (cash) {
+        const cut = Math.min(cash.amount, excess);
+        cash.amount = parseFloat((cash.amount - cut).toFixed(2));
+        excess = parseFloat((excess - cut).toFixed(2));
+      }
+    }
+    return list.filter(t => t.amount > 0);
+  }
+
+  /**
    * Dynamically constructs the Payment_Reference string for Split payments.
    * Pulls from all active tender modes (Tender Master) and includes ONLY tenders with amount > 0.
    * Example: "CASH:100|AMAZON PAY:27|SWIGGY:50"
    */
   buildSplitPaymentReference(): string {
     if (this.activeTenders && this.activeTenders.length > 0) {
-      const activeWithAmount = this.activeTenders
-        .filter(t => (Number(t.amount) || 0) > 0)
-        .map(t => `${t.name.toUpperCase().trim()}:${Number(t.amount) || 0}`);
+      // Change (balance) CASH-la irundhu kazhichu
+      const activeWithAmount = this.getNetTenderAmounts()
+        .map(t => `${t.name}:${t.amount}`);
 
       if (activeWithAmount.length > 0) {
         return activeWithAmount.join('|');
@@ -6621,11 +7456,11 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     const totalToUse = grandTotal !== undefined ? grandTotal : (this.grandTotal || 0);
     if (paymentMode?.toUpperCase() === 'SPLIT') {
       if (this.activeTenders && this.activeTenders.length > 0) {
-        const active = this.activeTenders
-          .filter(t => (Number(t.amount) || 0) > 0)
+        // Change (balance) CASH-la irundhu kazhichu save -> reports / shift close cash sariyaa varum
+        const active = this.getNetTenderAmounts(totalToUse)
           .map(t => ({
-            Payment_Mode: t.name.toUpperCase().trim(),
-            Amount: Number(t.amount) || 0,
+            Payment_Mode: t.name,
+            Amount: t.amount,
             Reference_No: ''
           }));
         if (active.length > 0) return active;
@@ -7839,6 +8674,66 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     });
   }
 
+  // onKotPrintClick() {
+  //   if (this.cart.length === 0) {
+  //     this.showToast('Please add items to cart first', 2000, 'warning');
+  //     return;
+  //   }
+  //   if (this.currentKotId) {
+  //     this.showToast('Takeaway button is not available for reorders or reopened orders', 2000, 'warning');
+  //     return;
+  //   }
+  //   // ── GST ERROR GUARD — Permanent block if any taxable item has unresolvable GST ─
+  //   if (this.gstHasError) {
+  //     const errNames = this.gstErrorItems.map(i => i.Product_Name).join(', ');
+  //     this.showToast(`⚠️ GST not found for: ${errNames}. Fix GST Master and reload.`, 5000, 'warning');
+  //     return;
+  //   }
+
+  //   // Automatically set order type to Take Away
+  //   this.orderType = 'Take Away';
+  //   // Recalculate cart prices for Takeaway channel
+  //   this.recalculateCartPricesForOrderType();
+
+  //   // Switch directly to Checkout / In-Cart Payment Mode with items enabled!
+  //   this.isTakeAwayPayFirstFlow = true;
+  //   this.isCheckoutMode = false;
+  //   this.isPrintReceiptAfterSave = true;
+  //   this.showPaymentOptions = false;
+  //   this.onPayClick();
+  // }
+
+
+  // onKotPrintClick() {
+  //   if (this.cart.length === 0) {
+  //     this.showToast('Please add items to cart first', 2000, 'warning');
+  //     return;
+  //   }
+  //   if (this.currentKotId) {
+  //     this.showToast('Takeaway button is not available for reorders or reopened orders', 2000, 'warning');
+  //     return;
+  //   }
+  //   // ── GST ERROR GUARD — Permanent block if any taxable item has unresolvable GST ─
+  //   if (this.gstHasError) {
+  //     const errNames = this.gstErrorItems.map(i => i.Product_Name).join(', ');
+  //     this.showToast(`⚠️ GST not found for: ${errNames}. Fix GST Master and reload.`, 5000, 'warning');
+  //     return;
+  //   }
+
+  //   // Order type maaritha mattum price recalc (rate edit pannina item-a touch panna koodaadhu)
+  //   if (this.orderType !== 'Take Away') {
+  //     this.orderType = 'Take Away';
+  //     this.recalculateCartPricesForOrderType();
+  //   }
+
+  //   // Switch directly to Checkout / In-Cart Payment Mode with items enabled!
+  //   this.isTakeAwayPayFirstFlow = true;
+  //   this.isCheckoutMode = false;
+  //   this.isPrintReceiptAfterSave = true;
+  //   this.showPaymentOptions = false;
+  //   this.onPayClick();
+  // }
+
   onKotPrintClick() {
     if (this.cart.length === 0) {
       this.showToast('Please add items to cart first', 2000, 'warning');
@@ -7848,19 +8743,20 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       this.showToast('Takeaway button is not available for reorders or reopened orders', 2000, 'warning');
       return;
     }
-    // ── GST ERROR GUARD — Permanent block if any taxable item has unresolvable GST ─
+    // ── GST ERROR GUARD ─
     if (this.gstHasError) {
       const errNames = this.gstErrorItems.map(i => i.Product_Name).join(', ');
       this.showToast(`⚠️ GST not found for: ${errNames}. Fix GST Master and reload.`, 5000, 'warning');
       return;
     }
+    // ── ZERO RATE GUARD ─
+    if (this.blockIfZeroRateItems()) return;
 
-    // Automatically set order type to Take Away
-    this.orderType = 'Take Away';
-    // Recalculate cart prices for Takeaway channel
-    this.recalculateCartPricesForOrderType();
+    if (this.orderType !== 'Take Away') {
+      this.orderType = 'Take Away';
+      this.recalculateCartPricesForOrderType();
+    }
 
-    // Switch directly to Checkout / In-Cart Payment Mode with items enabled!
     this.isTakeAwayPayFirstFlow = true;
     this.isCheckoutMode = false;
     this.isPrintReceiptAfterSave = true;
@@ -7868,39 +8764,93 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     this.onPayClick();
   }
 
+  /** X / Close: popup mattum moodum. Shift open aagaadhu, products kaataadhu (header Counter click panni thirumba start pannalaam) */
   closeStartShiftModal(): void {
-    if (!this.activeShift) {
-      this.isOpenShiftModalOpen = false;
-      this.isCounterSelectionModalOpen = true;
-    } else {
-      this.isOpenShiftModalOpen = false;
-    }
+    this.isOpenShiftModalOpen = false;
     this.safeDetectChanges();
   }
+
+  /** Open Shift popup-la "Change counter" -> counter picker */
+  changeCounterFromOpenShift(): void {
+    this.isOpenShiftModalOpen = false;
+    this.isCounterSelectionModalOpen = true;
+    this.safeDetectChanges();
+  }
+
+  // onDirectBillClick() {
+  //   if (!this.ensureActiveShiftOrBlock()) return;
+  //   if (this.cart.length === 0) return;
+  //   // ── GST ERROR GUARD — Permanent block if any taxable item has unresolvable GST ─
+  //   if (this.gstHasError) {
+  //     const errNames = this.gstErrorItems.map(i => i.Product_Name).join(', ');
+  //     this.showToast(`⚠️ GST not found for: ${errNames}. Fix GST Master and reload.`, 5000, 'warning');
+  //     return;
+  //   }
+
+  //   // Automatically set order type to Take Away (as KOT is not needed for dine-in tables)
+  //   this.orderType = 'Take Away';
+  //   // Recalculate cart prices for Takeaway channel
+  //   this.recalculateCartPricesForOrderType();
+
+  //   // Mark that we are doing a Direct Bill (no kitchen printing)
+  //   this.isDirectBillFlow = true;
+  //   this.autoPrintForDirectBill = true;
+  //   this.isPrintReceiptAfterSave = true;
+
+  //   // Instant direct billing (Zero UI lag, immediate receipt + token printing via DualPrintEngine)
+  //   this.processDirectBillInstantFlow('Cash');
+  // }
+
+
+  // onDirectBillClick() {
+  //   if (!this.ensureActiveShiftOrBlock()) return;
+  //   if (this.cart.length === 0) return;
+  //   // ── GST ERROR GUARD — Permanent block if any taxable item has unresolvable GST ─
+  //   if (this.gstHasError) {
+  //     const errNames = this.gstErrorItems.map(i => i.Product_Name).join(', ');
+  //     this.showToast(`⚠️ GST not found for: ${errNames}. Fix GST Master and reload.`, 5000, 'warning');
+  //     return;
+  //   }
+
+  //   // Order type maaritha mattum price recalc
+  //   if (this.orderType !== 'Take Away') {
+  //     this.orderType = 'Take Away';
+  //     this.recalculateCartPricesForOrderType();
+  //   }
+
+  //   // Mark that we are doing a Direct Bill (no kitchen printing)
+  //   this.isDirectBillFlow = true;
+  //   this.autoPrintForDirectBill = true;
+  //   this.isPrintReceiptAfterSave = true;
+
+  //   // Instant direct billing (Zero UI lag, immediate receipt + token printing via DualPrintEngine)
+  //   this.processDirectBillInstantFlow('Cash');
+  // }
 
   onDirectBillClick() {
     if (!this.ensureActiveShiftOrBlock()) return;
     if (this.cart.length === 0) return;
-    // ── GST ERROR GUARD — Permanent block if any taxable item has unresolvable GST ─
+    // ── GST ERROR GUARD ─
     if (this.gstHasError) {
       const errNames = this.gstErrorItems.map(i => i.Product_Name).join(', ');
       this.showToast(`⚠️ GST not found for: ${errNames}. Fix GST Master and reload.`, 5000, 'warning');
       return;
     }
+    // ── ZERO RATE GUARD ─
+    if (this.blockIfZeroRateItems()) return;
 
-    // Automatically set order type to Take Away (as KOT is not needed for dine-in tables)
-    this.orderType = 'Take Away';
-    // Recalculate cart prices for Takeaway channel
-    this.recalculateCartPricesForOrderType();
+    if (this.orderType !== 'Take Away') {
+      this.orderType = 'Take Away';
+      this.recalculateCartPricesForOrderType();
+    }
 
-    // Mark that we are doing a Direct Bill (no kitchen printing)
     this.isDirectBillFlow = true;
     this.autoPrintForDirectBill = true;
     this.isPrintReceiptAfterSave = true;
 
-    // Instant direct billing (Zero UI lag, immediate receipt + token printing via DualPrintEngine)
     this.processDirectBillInstantFlow('Cash');
   }
+
 
   saveKOTSilentlyForDirectBill(onSuccess?: () => void) {
     if (this.cart.length === 0) return;
@@ -8152,7 +9102,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
   loadKOTList() {
     this.loadingKotList = true;
     this.safeDetectChanges();
-    this.posService.getKOTList().subscribe({
+    this.posService.getKOTList(this.selectedBranchCode || undefined).subscribe({
       next: (res: any) => {
         this.loadingKotList = false;
         this.rawKotRecords = res?.data || res || [];
@@ -8202,6 +9152,36 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
    * CHECKOUT  â†’ Orders with Order_Status === 'CHECKOUT'.
    * BILLED    â†’ Completed/billed orders. Merges backend records with localBilledOrders cache.
    */
+  /** Admin All Orders: indha branch-la open-aa irukkura shift id-kal (GetLockStatus). null = innum load aagala */
+  openShiftIds: Set<number> | null = null;
+  private openShiftIdsLoadedAt = 0;
+  private openShiftIdsLoading = false;
+
+  private refreshOpenShiftIds(force = false): void {
+    if (!this.authService.isAdmin() || this.openShiftIdsLoading) return;
+    if (!force && this.openShiftIds && Date.now() - this.openShiftIdsLoadedAt < 20000) return;
+    const bCode = this.selectedBranchCode || DEFAULT_BRANCH_CODE;
+    this.openShiftIdsLoading = true;
+    this.tillShiftService.getBranchCountersWithStatus(bCode, '').subscribe({
+      next: (res: any) => {
+        this.openShiftIdsLoading = false;
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        const ids = new Set<number>();
+        rows.forEach((r: any) => { const id = Number(r?.Shift_Id) || 0; if (id > 0) ids.add(id); });
+        const cur = Number(this.activeShift?.Shift_Id) || 0;
+        if (cur > 0) ids.add(cur);
+        const changed = !this.openShiftIds || this.openShiftIds.size !== ids.size || [...ids].some(i => !this.openShiftIds!.has(i));
+        this.openShiftIds = ids;
+        this.openShiftIdsLoadedAt = Date.now();
+        if (changed && this.selectedListTab === 'BILLED') {
+          this.filterPlacedOrdersByTab();
+          this.safeDetectChanges();
+        }
+      },
+      error: () => { this.openShiftIdsLoading = false; }
+    });
+  }
+
   filterPlacedOrdersByTab() {
     let filteredList = this.rawKotRecords;
 
@@ -8216,11 +9196,14 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       filteredList = this.rawKotRecords.filter(k =>
         k.Order_Status === ORDER_STATUS.BILLED ||
         k.Order_Status === ORDER_STATUS.COMPLETED ||
-        k.Is_Active === KOT_STATUS_DONE
+        k.Is_Active === KOT_STATUS_DONE ||
+        // cancel aana bill-um list-la "CANCELLED" badge-oda theriyanum
+        (k.Bill_Id && String(k.Bill_Status || k.Order_Status || '').toUpperCase() === 'CANCELLED')
       );
 
-      // Filter by active orderType tab dynamically
-      filteredList = filteredList.filter(k => this.fromKotOrderType(k.Order_Type) === this.orderListTypeFilter);
+      // Filter by active orderType tab dynamically ('Recent' tab = ella type-um)
+      const isRecentTab = (this.orderListTypeFilter as string) === 'Recent';
+      filteredList = filteredList.filter(k => isRecentTab || this.fromKotOrderType(k.Order_Type) === this.orderListTypeFilter);
 
       const backendBilled = filteredList.map((k: any) => {
         const waiter = k.Waiter_Name || k.Created_By || 'admin';
@@ -8230,6 +9213,13 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
           Order_No: k.KOT_No || ('KOT-' + k.KOT_Id),
           // Order list-la kaatura number: branch bill serial (App Settings format) + counter serial
           Display_No: k.Bill_No || '',
+          Bill_Id: k.Bill_Id || null,
+          Bill_Shift_Id: k.Bill_Shift_Id || null,
+          Branch_Code: k.Branch_Code || '',
+          Bill_Status: k.Bill_Status || '',
+          Bill_Date: k.Bill_Date || k.KOT_Date || k.Created_On || '',
+          Bill_Till_Code: k.Bill_Till_Code || '',
+          Bill_Counter_Name: k.Bill_Counter_Name || '',
           Counter_Info: k.Bill_Counter_Name
             ? `${k.Bill_Counter_Name}${k.Bill_Counter_Serial_No ? ' #' + k.Bill_Counter_Serial_No : ''}`
             : '',
@@ -8262,14 +9252,56 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       });
 
       // Filter local billed cache records by current order type
-      const localFiltered = this.localBilledOrders.filter(o => o.Order_Type === this.orderListTypeFilter);
+      // Server list-la already irukkura bill-ah local cache-la irundhu thirumba kaata vendaam
+      const backendNos = new Set(backendBilled.map((b: any) => String(b.Display_No || '')).filter(x => !!x));
+      const localFiltered = this.localBilledOrders.filter(o =>
+        (isRecentTab || o.Order_Type === this.orderListTypeFilter) && !backendNos.has(String(o.Order_No || '')));
 
-      const combined = [...localFiltered];
-      backendBilled.forEach(b => {
-        if (!combined.some(c => c.Order_No === b.Order_No)) {
-          combined.push(b);
+      let combined = [...backendBilled];
+      localFiltered.forEach(l => {
+        if (!combined.some(c => c.Order_No === l.Order_No)) {
+          combined.unshift(l as any);
         }
       });
+
+      // Indha branch bills mattum (KOT list ella branch-um anuppum)
+      const branchKey = String(this.selectedBranchCode || '').trim().toUpperCase();
+      if (branchKey) {
+        combined = combined.filter((o: any) => !o.Branch_Code || String(o.Branch_Code).trim().toUpperCase() === branchKey);
+      }
+
+      // OPEN shift bills mattum. Shift close aana, andha shift bills adutha shift-la varaadhu.
+      //  Cashier / matravanga -> avanga current shift bills mattum (shift illana list kaali)
+      //  Admin -> indha branch-la ippo open-aa irukkura ella counter shift bills
+      const curShiftId = Number(this.activeShift?.Shift_Id) || 0;
+      if (this.authService.isAdmin()) {
+        this.refreshOpenShiftIds();
+        const open = this.openShiftIds;
+        if (open) {
+          combined = combined.filter((o: any) => {
+            const sid = Number(o.Bill_Shift_Id) || 0;
+            return sid > 0 ? open.has(sid) : (curShiftId > 0 && sid === 0 && this.localBilledOrders.includes(o));
+          });
+        } else {
+          // Open shift list innum load aagala: current shift bills mattum (illana indha naal bills)
+          const todayKey = new Date().toDateString();
+          combined = combined.filter((o: any) => {
+            const sid = Number(o.Bill_Shift_Id) || 0;
+            if (curShiftId > 0) return sid === curShiftId;
+            const d = o.Bill_Date ? new Date(o.Bill_Date) : null;
+            return !!d && !isNaN(d.getTime()) && d.toDateString() === todayKey;
+          });
+        }
+      } else {
+        combined = curShiftId > 0
+          ? combined.filter((o: any) => Number(o.Bill_Shift_Id) === curShiftId)
+          : [];
+      }
+      // Admin -> ella counter bills-um; matravanga -> avanga counter-la aana bills mattum
+      const activeTill = (this.activeTillCode || '').trim();
+      if (!this.authService.isAdmin() && activeTill && activeTill !== 'DEFAULT' && activeTill !== 'C0000') {
+        combined = combined.filter(o => this.isBillOfActiveCounter(o));
+      }
       this.placedOrders = combined;
       return;
     }
@@ -8380,7 +9412,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       this.posService.getKOTById(kotId).subscribe({
         next: (res: any) => {
           const dataObj = res?.data || res;
-          const details = dataObj?.details || dataObj?.Details;
+          const details = this.dropEditReplaced(dataObj?.details || dataObj?.Details);
           if (details) {
             const mappedItems = details.map((i: any) => ({
               Product_Code: i.Product_Code,
@@ -8448,9 +9480,9 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     this.safeDetectChanges();
   }
 
-  setOrderListTypeFilter(type: 'Dine In' | 'Take Away' | 'Delivery') {
+  setOrderListTypeFilter(type: 'Dine In' | 'Take Away' | 'Delivery' | 'Recent') {
     this.orderListTypeFilter = type;
-    if (type === 'Take Away') {
+    if (type === 'Take Away' || type === 'Recent') {
       this.selectedListTab = 'BILLED';
     } else if (type === 'Delivery') {
       this.deliveryQueueRefreshTick++;
@@ -10119,6 +11151,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
           this.playSuccessSound(true);
         }
         this.todayCounterBillCount++;
+        this.refreshClassicLastBillSoon();
         this.loadTodayCounterBillCount();
 
         // Build receipt print snapshot for THIS split bill from Branch_Master
@@ -10838,6 +11871,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
           this.playSuccessSound(true);
         }
         this.todayCounterBillCount++;
+        this.refreshClassicLastBillSoon();
         this.loadTodayCounterBillCount();
 
         const branchProfile = this.buildBranchProfile(cachedBranchCode);
@@ -11935,7 +12969,9 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     this.clearPanelClosingTimeout();
     this.isClosingPanel = false;
     this.panelMode = 'orders';
-    this.orderListTypeFilter = this.orderType === 'Delivery' ? 'Delivery' : 'Take Away';
+    // All Orders open panna eppovume Take Away tab first (Delivery illa)
+    // this.orderListTypeFilter = this.orderType === 'Delivery' ? 'Delivery' : 'Take Away';
+    this.orderListTypeFilter = 'Take Away';
     if (this.orderListTypeFilter === 'Take Away') {
       this.selectedListTab = 'BILLED';
     } else if (this.orderListTypeFilter === 'Delivery') {
@@ -12295,6 +13331,18 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     }
   }
 
+  /** KOT details list-la irundhu bill edit-la replace aana rows-a edukkum */
+  dropEditReplaced(list: any): any {
+    return Array.isArray(list) ? list.filter((i: any) => !this.isReplacedByBillEdit(i)) : list;
+  }
+
+  /** Bill edit-la replace aana KOT row: Is_Active 'D' aana item cancel illa */
+  isReplacedByBillEdit(i: any): boolean {
+    const active = String(i?.Is_Active || 'A').toUpperCase();
+    const st = String(i?.Item_Status || i?.Status || '').toUpperCase();
+    return active === 'D' && st !== 'CANCELLED' && st !== 'CANCEL';
+  }
+
   toggleOrderDetails(order: PlacedOrder) {
     if (!order.isExpanded && (!order.Items || order.Items.length === 0)) {
       const kotId = (order as any).KOT_Id;
@@ -12307,7 +13355,12 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
               (order as any).Sub_Bill_Group = (order as any).Sub_Bill_Group || dataObj.main.Sub_Bill_Group || 'A';
               (order as any).Guest_Count = (order as any).Guest_Count || dataObj.main.Guest_Count || 1;
             }
-            const details = dataObj?.details || dataObj?.Details;
+            const rawDetails = dataObj?.details || dataObj?.Details;
+            // Bill update panna podhu replace aana pazhaya rows (Is_Active 'D', item cancel illa) kaatta vendaam -
+            // illana "CANCELLED" + pudhu rows rendum theriyum. Unmaiyaa cancel aana item mattum kaattum.
+            const details = Array.isArray(rawDetails)
+              ? rawDetails.filter((i: any) => !this.isReplacedByBillEdit(i))
+              : rawDetails;
             if (details) {
               order.Items = details.map((i: any) => ({
                 Product_Code: i.Product_Code,
@@ -12409,7 +13462,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
           (order as any).Sub_Bill_Group = (order as any).Sub_Bill_Group || dataObj.main.Sub_Bill_Group || 'A';
           (order as any).Guest_Count = (order as any).Guest_Count || dataObj.main.Guest_Count || 1;
         }
-        const details = dataObj?.details || dataObj?.Details || dataObj?.Items;
+        const details = this.dropEditReplaced(dataObj?.details || dataObj?.Details || dataObj?.Items);
         if (details && Array.isArray(details)) {
           const mappedItems = details.map((i: any) => {
             const qty = parseFloat(i.Qty) || 0;
@@ -12532,7 +13585,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
               (order as any).Sub_Bill_Group = (order as any).Sub_Bill_Group || dataObj.main.Sub_Bill_Group || 'A';
               (order as any).Guest_Count = (order as any).Guest_Count || dataObj.main.Guest_Count || 1;
             }
-            const details = dataObj?.details || dataObj?.Details;
+            const details = this.dropEditReplaced(dataObj?.details || dataObj?.Details);
             if (details) {
               const mappedItems = details.map((i: any) => ({
                 Product_Code: i.Product_Code,
@@ -12674,7 +13727,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       };
 
       const cachedDeliveryOrderId = this.activeDeliveryOrderId;
-      this.posService.saveDirectBill(directPayload).subscribe({
+      this.saveDirectOrUpdate(directPayload, this.pendingBillEdit).subscribe({
         next: (res: any) => {
           if (!res || res.status === false) {
             console.error('SaveDirectBill API returned failure:', res);
@@ -12771,6 +13824,11 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
   }
 
   private handleBillSaveSuccess(res: any, paymentMode: string, backendRow: any) {
+    {
+      const billEditSnap = this.pendingBillEdit;
+      this.pendingBillEdit = null;
+      this.finalizeBillEdit(billEditSnap, backendRow?.Bill_No || backendRow?.bill_no || '');
+    }
     // Capture state synchronously before clearing (Rule 4.1)
     const cachedCartForPrint = this.getEffectiveDiscountCart().map((i: any) => ({ ...i }));
     const billId = backendRow?.Bill_Id || backendRow?.bill_id || null;
@@ -12805,13 +13863,19 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     // Dynamically read exact backend Net_Amount from saved row response
     const backendNetAmt = parseFloat(backendRow.Net_Amount || backendRow.NetAmt || backendRow.net_amount || backendRow.netamt);
     const cachedGrandTotalForPrint = !isNaN(backendNetAmt) ? backendNetAmt : this.receiptGrandTotal;
+    // Last Bill: bill save aanadhum udane update (server reload-ku wait panna vendaam)
+    this.pushClassicLastBill(String(realBillNo || ''), cachedGrandTotalForPrint, paymentMode);
 
     // If it was Takeaway Flow, trigger kitchen printing now that payment is complete!
     if ((this.isTakeAwayPayFirstFlow || (this.orderType || '').toUpperCase().includes('TAKE')) && !this.isDirectBillFlow) {
       const kotForPrint = this.resolveKotNoFromResponse(res, this.takeAwaySavedKotNo)
         || backendRow?.KOT_No || backendRow?.kot_no || this.takeAwaySavedKotNo || (this.currentKotId ? ('#' + this.currentKotId) : '');
-      console.log('Takeaway billing success. Triggering kitchen KOT printing for KOT:', kotForPrint);
-      this.printKitchenKOTReceipts(kotForPrint, false, cachedCartForPrint);
+      // Bill receipt mudhalla print aaganum (KOT print-ku wait panna kudaadhu).
+      // Bakery mode-la kitchen KOT print venaam -> skip (POS screen bill print slow-a irundhadhu idhanaala)
+      if (!this.branchSettingsService.isBakeryMode(this.selectedBranchCode || undefined)) {
+        const kotCart = cachedCartForPrint;
+        setTimeout(() => this.printKitchenKOTReceipts(kotForPrint, false, kotCart), 700);
+      }
       this.isTakeAwayPayFirstFlow = false;
       this.takeAwaySavedKotNo = '';
     }
@@ -12828,6 +13892,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     this.deliveryQueueRefreshTick++;
     this.reloadProductsSilently(); // Instantly update stock badges without page reload
     this.todayCounterBillCount++;
+    this.refreshClassicLastBillSoon();
     this.loadTodayCounterBillCount();
 
     // Play success chime sound if payment sound alert is enabled
@@ -13073,7 +14138,11 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
                 this.newOrder();
                 this.safeDetectChanges();
               } else {
+                // Preview mode: receipt preview (currentPrintData snapshot) kaatum, cart udane empty aagum
                 this.openPrintReceiptModal();
+                this.isReceiptFromUpiSuccess = false;
+                this.newOrder();
+                this.safeDetectChanges();
               }
             } else if (wasDirectBill && this.individualTokenSetting) {
               const directToken = this.extractTokenNumberFromSource(backendRow) || this.extractTokenNumberFromSource(res);
@@ -13111,6 +14180,9 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
 
   processDirectBillInstantFlow(paymentMode: string) {
     if (this.cart.length === 0) return;
+    // Bill edit (All Orders -> Edit) nadandhaa: puthu bill save aanadhum pazhaya bill cancel aagum
+    const billEditSnap = this.pendingBillEdit;
+    this.pendingBillEdit = null;
 
     // ✅ FIX: Sound and voice removed from Direct Bill flow entirely — lag source eliminated
     // (Sound/voice still works in other places like QR payment completion)
@@ -13347,10 +14419,11 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
       })
     };
 
-    this.posService.saveDirectBill(directPayload).subscribe({
+    this.saveDirectOrUpdate(directPayload, billEditSnap).subscribe({
       next: (res: any) => {
         if (!res || res.status === false) {
           console.error('[Background] SaveDirectBill returned failure:', res);
+          if (billEditSnap) this.pendingBillEdit = billEditSnap;
           this.showToast(res?.message || 'Unable to save direct bill. Please try again.', 5000, 'warning');
           this.safeDetectChanges();
           return;
@@ -13379,6 +14452,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
 
         // Print receipt and token with the EXACT real Bill_No from the database
         handlePrintFlowAfterSave(kotId, finalGrandTotal);
+        this.finalizeBillEdit(billEditSnap, realBillNo);
 
         if (orderNo) {
           const localOrder = this.placedOrders.find(o => o.Order_No === orderNo);
@@ -13393,10 +14467,12 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
         this.rebuildOccupiedTables();
         this.reloadProductsSilently(); // Instantly update stock badges on screen without page reload
         this.todayCounterBillCount++;
+        this.refreshClassicLastBillSoon();
         this.loadTodayCounterBillCount();
       },
       error: (err: any) => {
         console.error('[Background] SaveDirectBill failed in background:', err);
+        if (billEditSnap) this.pendingBillEdit = billEditSnap;
         this.showToast('Billing failed in background: check server console.', TOAST_DURATION_WARNING, 'warning');
         handlePrintFlowAfterSave(existingKotId || 0, cachedGrandTotal);
       }
@@ -15406,6 +16482,10 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     this.recentOrders.unshift(newOrder);
     this.placedOrders.unshift(placedRecord);
     if (this.isCheckoutMode) {
+      // All Orders counter filter-ku: indha bill endha counter-la
+      (placedRecord as any).Till_Code = this.activeTillCode || '';
+      (placedRecord as any).Bill_Shift_Id = this.activeShift?.Shift_Id || null;
+      (placedRecord as any).Bill_Date = new Date().toISOString();
       this.localBilledOrders.unshift(placedRecord);
     }
     if (showSuccessModal) {
@@ -15595,6 +16675,34 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
    * Called when user clicks "New Order" button and a cart is already active.
    * Shows a confirmation dialog before clearing the cart (to prevent accidental data loss).
    */
+  /** Classic "Clear" button: confirm kettu cart-a clear pannum */
+  confirmClearCart(): void {
+    if (!this.cart.length) {
+      // Cart kaali, aana bill edit mode-la irundhaa: edit-a mattum niruthum
+      if (this.pendingBillEdit) { this.cancelBillEditMode(); return; }
+      this.showToast('Cart is already empty', TOAST_DURATION_DEFAULT, 'info');
+      return;
+    }
+    const n = this.cart.length;
+    this.openSweetAlert({
+      title: 'Clear the cart?',
+      text: this.pendingBillEdit
+        ? `All ${n} item${n === 1 ? '' : 's'} will be removed and editing of bill ${this.pendingBillEdit.billNo} will stop (the bill stays as it is). Continue?`
+        : `All ${n} item${n === 1 ? '' : 's'} in the cart will be removed. Do you want to continue?`,
+      icon: 'warning',
+      confirmText: 'Yes, Clear',
+      cancelText: 'No, Keep',
+      onConfirm: () => {
+        const wasEditing = !!this.pendingBillEdit;
+        this.pendingBillEdit = null;   // "Editing bill ..." banner-um pogum
+        this.newOrder();
+        this.showToast(wasEditing ? 'Cart cleared. Bill edit stopped - the original bill is unchanged.' : 'Cart cleared',
+          TOAST_DURATION_DEFAULT, 'info');
+        this.safeDetectChanges();
+      }
+    });
+  }
+
   confirmNewOrder() {
     this.openSweetAlert({
       title: 'Start New Order?',
@@ -15702,7 +16810,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
    * Does NOT set loadingKotList = true (non-blocking).
    */
   reloadKotList() {
-    this.posService.getKOTList().subscribe({
+    this.posService.getKOTList(this.selectedBranchCode || undefined).subscribe({
       next: (res: any) => {
         const list = res?.data || res || [];
         this.rawKotRecords = Array.isArray(list) ? list : [];
@@ -15743,9 +16851,25 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     return '#INV' + (this.lastOrderId ? this.lastOrderId.replace('#', '') : String(this.tokenCounter));
   }
 
-  private showPrinterNotReachedToast(type: 'Bill printer' | 'Kitchen Printer', printerNameOrIp?: string) {
+  private showPrinterNotReachedToast(type: 'Bill printer' | 'Kitchen Printer', printerNameOrIp?: string, detail?: string) {
     const target = (printerNameOrIp && String(printerNameOrIp).trim()) ? ` [${String(printerNameOrIp).trim()}]` : '';
     const msg = `Not reached [${type}]${target} check setting or connection`;
+    // Correct reason (printer name Windows-la illai / PRINT_ERROR / offline) popup-la kaatum - toast mattum pothaadhu
+    if (detail && String(detail).trim()) {
+      if (Swal.isVisible()) {
+        this.showToast(String(detail), 9000, 'warning');
+      } else {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Bill not printed',
+          html: `<div class="pos-swal-text">${String(detail).replace(/</g, '&lt;')}</div><div class="pos-swal-hint">The bill is saved. Fix the printer and use Receipt in All Orders to print again.</div>`,
+          confirmButtonText: 'OK',
+          customClass: { popup: 'pos-swal', confirmButton: 'pos-swal-btn pos-swal-btn--primary' },
+          buttonsStyling: false
+        });
+      }
+      return;
+    }
     this.showToast(msg, 6000, 'warning');
   }
 
@@ -15753,6 +16877,151 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     if (!this.selectedCustomerCode) return '';
     const cust = this.customers.find(c => c.Customer_Code === this.selectedCustomerCode);
     return cust?.Phone_No || '';
+  }
+
+  // ═══════════════ All Orders: Edit (update) / Cancel bill ═══════════════
+  /** Edit-la irukkura bill: puthu bill save aanadhum idhu cancel aagum (reason-oda) */
+  pendingBillEdit: { billId: number; billNo: string; oldAmount?: number } | null = null;
+
+  /** Bill-ah cart-ku load pannum. Product add / qty maathi save pannaa puthu bill varum, pazhaya bill auto cancel. */
+  editBilledOrder(order: any): void {
+    const billId = Number(order?.Bill_Id) || 0;
+    const kotId = Number(order?.KOT_Id) || 0;
+    const billNo = order?.Display_No || order?.Order_No || '';
+    if (!billId || !kotId) {
+      this.showToast('This bill cannot be edited (bill not synced yet). Refresh and try again.', 3000, 'warning');
+      return;
+    }
+    if (!this.isCounterReady) {
+      this.showToast('Select a counter and open the shift first.', 3000, 'warning');
+      return;
+    }
+    const proceed = () => {
+      this.posService.getKOTById(kotId).subscribe({
+        next: (res: any) => {
+          const details = this.dropEditReplaced(res?.data?.details || []);
+          // KOT ref ellaam neekkurom: ore group-aa varum, puthu item eppovume keezha (bottom) serum
+          const items = this.mapKotItemsToCart(details, false)
+            .filter((i: any) => String(i.Status || i.Item_Status || '').toUpperCase() !== 'CANCELLED')
+            .map((i: any) => ({ ...i, KOT_Id: undefined, KOT_No: undefined, KOT_Detail_Id: undefined, Sub_KOT_No: 1, isExisting: false }));
+          if (items.length === 0) {
+            this.showToast('No items found for this bill.', 3000, 'warning');
+            return;
+          }
+          this.newOrder();
+          this.cart = items;
+          this.updateCartQtyMap();
+          this.invalidateCartGroupsCache();
+          const main = res?.data?.main || {};
+          this.selectedCustomerCode = main.Customer_Code || '';
+          this.selectedCustomerName = main.Customer_Name || order.Customer_Name || '';
+          this.pendingBillEdit = { billId, billNo, oldAmount: Number(order?.Amount) || 0 };
+          this.closeOrderListPanel();
+          this.showToast(`Editing ${billNo} — add / change items and save. The same bill number will be updated.`, 4500, 'info');
+          this.safeDetectChanges();
+        },
+        error: () => this.showToast('Unable to load bill items.', 3000, 'warning')
+      });
+    };
+    if (this.cart.length > 0 && !this.pendingBillEdit) {
+      Swal.fire({
+        icon: 'question',
+        title: 'Replace current cart?',
+        text: 'The items in the cart will be removed and the bill will be loaded for editing.',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, load bill',
+        cancelButtonText: 'Keep cart',
+        confirmButtonColor: '#2563eb',
+        reverseButtons: true
+      }).then(r => { if (r.isConfirmed) proceed(); });
+      return;
+    }
+    proceed();
+  }
+
+  /** Edit mode-ah vittu veliya varum (pazhaya bill appadiye irukkum) */
+  cancelBillEditMode(): void {
+    if (!this.pendingBillEdit) return;
+    this.pendingBillEdit = null;
+    this.newOrder();
+    this.showToast('Edit cancelled. The original bill is unchanged.', 2500, 'info');
+    this.safeDetectChanges();
+  }
+
+  /** Bill update mudinjadhum message (pazhaya bill cancel aagaadhu - adhe bill number update aagum) */
+  private finalizeBillEdit(snap: { billId: number; billNo: string } | null, newBillNo: string): void {
+    if (!snap) return;
+    this.showToast(`Bill ${snap.billNo} updated.`, 3000, 'success');
+    this.reloadKotList();
+    this.loadTodayCounterBillCount();
+  }
+
+  /** Edit mode-la irundhaa: puthu bill illa, adhe bill update (usp_PosBill_Update). Illaina normal direct bill save. */
+  private saveDirectOrUpdate(payload: any, editSnap: { billId: number; billNo: string } | null): Observable<any> {
+    if (!editSnap) return this.posService.saveDirectBill(payload);
+    return this.posCounterService.updateBill({
+      ...payload,
+      Bill_Id: editSnap.billId,
+      Edit_Reason: 'Updated from POS'
+    }).pipe(catchError((err: any) => of({
+      status: false,
+      message: err?.status === 404
+        ? 'Bill update API not found - run DB patch 15 and rebuild / restart the API.'
+        : ('Bill update failed: ' + (err?.error?.message || err?.message || 'server error'))
+    })));
+  }
+
+  /** All Orders -> Cancel: reason kettu bill cancel (delete illa, stock / accounts reverse) */
+  /** Bill cancel aagirundhaa true (Bill_Main.Bill_Status / KOT Order_Status) */
+  isOrderBillCancelled(order: any): boolean {
+    return String(order?.Bill_Status || '').toUpperCase() === 'CANCELLED'
+      || (!!order?.Bill_Id && String(order?.Status || '').toUpperCase() === 'CANCELLED');
+  }
+
+  cancelBilledOrder(order: any): void {
+    const billId = Number(order?.Bill_Id) || 0;
+    const billNo = order?.Display_No || order?.Order_No || '';
+    if (!billId) {
+      this.showToast('This bill cannot be cancelled (bill not synced yet). Refresh and try again.', 3000, 'warning');
+      return;
+    }
+    Swal.fire({
+      icon: 'warning',
+      iconColor: '#dc2626',
+      title: `Cancel bill ${billNo}?`,
+      html: `<div style="font-size:14px;color:#475569">Amount <b>₹${Number(order?.Amount || 0).toFixed(2)}</b> will be removed from sales.<br>Stock will be added back. This cannot be undone.</div>`,
+      input: 'text',
+      inputLabel: 'Reason for cancelling',
+      inputPlaceholder: 'Eg: Wrong item billed, customer returned',
+      inputValidator: (v: string) => (!v || !v.trim()) ? 'Please enter a reason' : null,
+      showCancelButton: true,
+      confirmButtonText: 'Cancel Bill',
+      cancelButtonText: 'Keep Bill',
+      confirmButtonColor: '#dc2626',
+      reverseButtons: true,
+      showLoaderOnConfirm: true,
+      preConfirm: (reason: string) => new Promise(resolve => {
+        this.posCounterService.cancelBill(billId, reason.trim(), this.currentCashierCode || this.authService.userName || 'admin')
+          .subscribe({
+            next: (r: any) => resolve(r),
+            error: (err: any) => {
+              Swal.showValidationMessage(err?.error?.message || 'Unable to cancel the bill.');
+              resolve(false);
+            }
+          });
+      }),
+      allowOutsideClick: () => !Swal.isLoading()
+    }).then(result => {
+      if (!result.isConfirmed || !result.value) return;
+      // list-la irundhu edukkaama CANCELLED nu mark pannum (reload-la server status varum)
+      order.Bill_Status = 'CANCELLED';
+      order.Status = 'CANCELLED';
+      this.localBilledOrders.forEach((o: any) => { if (o.Order_No === billNo || o.Display_No === billNo) { o.Bill_Status = 'CANCELLED'; o.Status = 'CANCELLED'; } });
+      this.showToast(`Bill ${billNo} cancelled.`, 2500, 'success');
+      this.reloadKotList();
+      this.loadTodayCounterBillCount();
+      this.safeDetectChanges();
+    });
   }
 
   openReceiptForOrder(order: PlacedOrder) {
@@ -15835,7 +17104,16 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
         }
 
         const billNo = this.getVal(billData, 'Bill_No', null) || this.getVal(billData, 'Bill_Id', '') || String(kotId);
-        const cashierNameVal = this.getVal(billData, 'Created_By', null) || this.getVal(main, 'Created_By', null) || this.currentCashierName || 'Admin';
+        // POS-la bill pottappo varra maadhiriye: cashier peyar (code illa), andha bill-oda counter, ore date format
+        const cashierNameVal = this.getVal(billData, 'Cashier_Name', null) || this.getVal(main, 'Cashier_Name', null)
+          || this.getVal(billData, 'Created_By', null) || this.getVal(main, 'Created_By', null) || this.currentCashierName || 'Admin';
+        const billCounterName = this.getVal(billData, 'Counter_Name', null) || (order as any).Bill_Counter_Name || '';
+        const billTillCode = this.getVal(billData, 'Till_Code', null) || (order as any).Bill_Till_Code || tillCode;
+        const rawBillDate = this.getVal(billData, 'Created_On', null) || this.getVal(billData, 'Bill_Date', null);
+        const billDateObj = rawBillDate ? new Date(rawBillDate) : null;
+        const reprintDateStr = billDateObj && !isNaN(billDateObj.getTime())
+          ? billDateObj.toLocaleDateString('en-GB') + ' ' + billDateObj.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+          : String(rawBillDate || '');
         const waiterNameVal = this.selectedWaiterName || this.getVal(billData, 'Waiter_Name', null) || this.getVal(main, 'Waiter_Name', '') || cashierNameVal;
 
         const printParams: PrintReceiptParams = {
@@ -15856,20 +17134,21 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
           customerPhone: this.getVal(billData, 'Mobile_No', null) || this.getVal(main, 'Mobile_No', ''),
           discountAmount: discount,
           tokenNumber: parseFloat(this.getVal(billData, 'Token_No', null) || this.getVal(main, 'Token_No', 0)) || 0,
-          tillCode: resolveCounterDisplayName(this.activeTillName || tillCode),
-          tillName: resolveCounterDisplayName(this.activeTillName || 'VEG COUNTER'),
+          tillCode: resolveCounterDisplayName(billCounterName || this.activeTillName || billTillCode),
+          tillName: resolveCounterDisplayName(billCounterName || this.activeTillName || billTillCode),
           paymentMode: this.getVal(billData, 'Payment_Mode', 'CASH'),
-          dateStr: this.getVal(billData, 'Bill_Date', null) || this.getVal(billData, 'Created_On', ''),
+          dateStr: reprintDateStr,
           branchProfile: branchProfile,
           tillCodeActual: tillCode || 'C00001',
-          isReprint: true
+          // Original bill maadhiriye print (DUPLICATE mark illa)
+          isReprint: false
         };
 
         this.currentPrintData = printParams;
         this.safeDetectChanges();
 
         const activeLayout = (template as any)?.layoutConfig;
-        const receiptHtml = buildReceiptHtml(printParams, template, activeLayout);
+        const receiptHtml = this.safeBuildReceipt(printParams, () => buildReceiptHtml(printParams, template, activeLayout));
         console.log('[REPRINT] Dispatching reprint via DualPrintEngine to printer:', printer?.Printer_Name);
         const mergedPrinterSetting = {
           ...printer,
@@ -15887,7 +17166,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
             const target = mergedPrinterSetting?.Printer_Interface === 'Ethernet'
               ? (mergedPrinterSetting?.IP_Address || '')
               : (mergedPrinterSetting?.Printer_Name || mergedPrinterSetting?.Printer_Device || '');
-            this.showPrinterNotReachedToast('Bill printer', target);
+            this.showPrinterNotReachedToast('Bill printer', target, err?.message);
           }
         });
       },
@@ -16115,7 +17394,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
             isConfigured: false,
             counterCode: targetTill,
             counterName: counterLabel,
-            errorMsg: `Printer is not configured for counter "${counterLabel}". Please configure it in Print Studio -> Printers & Paper.`
+            errorMsg: `Printer is not configured for counter "${counterLabel}" in branch ${bCode}. Open Print Studio -> Printers & Paper, select branch ${bCode} and this counter, then save.`
           };
         }
 
@@ -16154,7 +17433,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
             isConfigured: false,
             counterCode: targetTill,
             counterName: counterLabel,
-            errorMsg: `Printer is not configured for counter "${counterLabel}". Please assign a printer driver or IP in Print Studio.`
+            errorMsg: `Printer is not configured for counter "${counterLabel}" in branch ${bCode}. In Print Studio select branch ${bCode} and this counter, choose the printer driver or IP, then save.`
           };
         }
 
@@ -16432,7 +17711,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
         };
 
         const activeLayout = (template as any)?.layoutConfig;
-        const receiptHtml = buildReceiptHtml(printParams, template, activeLayout);
+        const receiptHtml = this.safeBuildReceipt(printParams, () => buildReceiptHtml(printParams, template, activeLayout));
         console.log('[DIRECT-PRINT] Dispatching receipt via DualPrintEngine to printer:', printer?.Printer_Name);
         const mergedPrinterSetting = {
           ...printer,
@@ -16450,7 +17729,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
             const target = mergedPrinterSetting?.Printer_Interface === 'Ethernet'
               ? (mergedPrinterSetting?.IP_Address || '')
               : (mergedPrinterSetting?.Printer_Name || mergedPrinterSetting?.Printer_Device || '');
-            this.showPrinterNotReachedToast('Bill printer', target);
+            this.showPrinterNotReachedToast('Bill printer', target, err?.message);
             if (data.onPrintDone) data.onPrintDone();
           }
         });
@@ -16461,6 +17740,50 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
         if (data.onPrintDone) data.onPrintDone();
       }
     });
+  }
+
+  /**
+   * Print data-va safe-aa maathum: string amount -> number, dateStr illaina ippo date, cart item price / qty number.
+   * (Classic cart / All Orders reprint-la string value vandhaa `.toFixed` crash aagi print silent-aa nikkum - adhu fix)
+   */
+  private sanitizePrintParams(p: any): void {
+    if (!p) return;
+    const num = (v: any) => { const n = parseFloat(String(v ?? 0)); return isNaN(n) ? 0 : n; };
+    ['subTotal', 'gstAmount', 'receiptServiceCharge', 'receiptGrandTotal', 'grandTotal', 'receiptCashPaid',
+      'receiptChangeDue', 'discountAmount', 'deliveryCharge', 'additionalCharge', 'roundOff', 'advancePaid', 'balanceDue']
+      .forEach(k => { if (k in p) p[k] = num(p[k]); });
+    if (!p.dateStr) {
+      const d = new Date();
+      p.dateStr = d.toLocaleDateString('en-GB') + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    }
+    p.orderNo = String(p.orderNo ?? p.billNo ?? '');
+    if (Array.isArray(p.cart)) {
+      p.cart = p.cart.map((i: any) => ({
+        ...i,
+        Product_Name: i.Product_Name || i.Item_Name || i.name || '',
+        Selling_Price: num(i.Selling_Price ?? i.Rate ?? i.price),
+        qty: num(i.qty ?? i.Qty ?? i.Quantity ?? 1),
+        MRP_Price: i.MRP_Price !== undefined && i.MRP_Price !== null ? num(i.MRP_Price) : undefined,
+        discountAmount: num(i.discountAmount)
+      }));
+    }
+  }
+
+  /** Receipt HTML build: sanitize + error vandhaa screen-la kaatum (silent-aa nikkaadhu) */
+  private safeBuildReceipt(params: any, builder: () => string): string {
+    this.sanitizePrintParams(params);
+    try {
+      return builder();
+    } catch (e: any) {
+      console.error('[PRINT] Receipt build failed:', e, params);
+      Swal.fire({
+        icon: 'error',
+        title: 'Bill print failed',
+        text: 'The bill was saved, but the receipt could not be prepared: ' + (e?.message || e) + '. Reprint it from All Orders.',
+        confirmButtonColor: '#2563eb'
+      });
+      throw e;
+    }
   }
 
   triggerTokenPrint(callback?: () => void, cachedCart?: any[], cachedGrandTotal?: number) {
@@ -16500,7 +17823,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
               const target = printerSetting?.Printer_Interface === 'Ethernet'
                 ? (printerSetting?.IP_Address || '')
                 : (printerSetting?.Printer_Name || printerSetting?.Printer_Device || '');
-              this.showPrinterNotReachedToast('Bill printer', target);
+              this.showPrinterNotReachedToast('Bill printer', target, err?.message);
               if (callback) callback();
             }
           });
@@ -16576,7 +17899,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
           }
 
           const activeLayout = (template as any)?.layoutConfig;
-          const receiptHtml = isInvoice ? buildInvoiceHtml(printDataSnapshot as any, template) : buildReceiptHtml(printDataSnapshot, template, activeLayout);
+          const receiptHtml = this.safeBuildReceipt(printDataSnapshot, () => isInvoice ? buildInvoiceHtml(printDataSnapshot as any, template) : buildReceiptHtml(printDataSnapshot, template, activeLayout));
           console.log('[PRINT] Dispatching receipt via DualPrintEngine to printer:', printer?.Printer_Name || printer?.IP_Address);
           const mergedPrinterSetting = {
             ...printer,
@@ -16595,7 +17918,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
               const target = mergedPrinterSetting?.Printer_Interface === 'Ethernet'
                 ? (mergedPrinterSetting?.IP_Address || '')
                 : (mergedPrinterSetting?.Printer_Name || mergedPrinterSetting?.Printer_Device || '');
-              this.showPrinterNotReachedToast('Bill printer', target);
+              this.showPrinterNotReachedToast('Bill printer', target, err?.message);
               if (callback) callback(false);
             }
           });
@@ -16709,7 +18032,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
         this.currentPrintData = printParams;
 
         const activeLayout = (receiptSettings as any)?.layoutConfig;
-        const receiptHtml = isInvoice ? buildInvoiceHtml(printParams as any, receiptSettings) : buildReceiptHtml(printParams, receiptSettings, activeLayout);
+        const receiptHtml = this.safeBuildReceipt(printParams, () => isInvoice ? buildInvoiceHtml(printParams as any, receiptSettings) : buildReceiptHtml(printParams, receiptSettings, activeLayout));
 
         // ── 5. Get printer settings and send to local print agent ────────────────────────────
         const printerSetting = res.printer || {};
@@ -16733,7 +18056,7 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
             const target = mergedPrinterSetting?.Printer_Interface === 'Ethernet'
               ? (mergedPrinterSetting?.IP_Address || '')
               : (mergedPrinterSetting?.Printer_Name || mergedPrinterSetting?.Printer_Device || '');
-            this.showPrinterNotReachedToast('Bill printer', target);
+            this.showPrinterNotReachedToast('Bill printer', target, err?.message);
             if (callback) callback(false);
           }
         });
@@ -17678,6 +19001,43 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     }
   }
 
+  /** Quick Settings "Shortcut key to focus barcode" (F10 / Insert / Alt+B ...) */
+  private handleFocusBarcodeShortcut(event: KeyboardEvent): boolean {
+    // Classic -> Barcode box; POS (modern) -> mela irukkura search box
+    const combo = this.posQuickSettingsService.focusBarcodeKey();
+    if (!combo || combo === 'NONE') return false;
+    const key = String(event.key || '').toUpperCase();
+    let match = false;
+    if (combo.startsWith('ALT+')) {
+      match = event.altKey && !event.ctrlKey && key === combo.slice(4);
+    } else if (combo.startsWith('CTRL+')) {
+      match = (event.ctrlKey || event.metaKey) && !event.altKey && key === combo.slice(5);
+    } else if (combo === 'TAB') {
+      // Tab: endha field-um select / focus aagaama irukkumbodhu mattum barcode-ku pogum
+      const ae = document.activeElement as HTMLElement | null;
+      const nothingFocused = !ae || ae === document.body || ae === document.documentElement
+        || !ae.matches('input, textarea, select, button, a[href], [contenteditable="true"], [tabindex]:not([tabindex="-1"])');
+      match = key === 'TAB' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && nothingFocused;
+    } else {
+      match = !event.ctrlKey && !event.altKey && !event.metaKey && key === combo;
+    }
+    if (!match) return false;
+    if (this.isAnyModalOpen() || this.showInCartPaymentPanel || this.showPaymentOptions || this.panelMode) return false;
+    const el = this.posViewMode === 'classic'
+      ? (this.fastBarcodeInput?.nativeElement || (document.getElementById('fastBarcodeInput') as HTMLInputElement | null))
+      : (document.getElementById('posMenuSearch') as HTMLInputElement | null);
+    if (!el) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    if (this.posViewMode === 'classic') {
+      this.clearFastFocusTimeouts();
+      this.fastSearchDropdownOpen = false;
+    }
+    el.focus();
+    try { el.select(); } catch { }
+    return true;
+  }
+
   @HostListener('window:keydown', ['$event'])
   handleKeyboardShortcuts(event: KeyboardEvent) {
     if (this.showManualPriceModal) {
@@ -17689,6 +19049,11 @@ export class PosComponent implements OnInit, OnDestroy, AfterViewInit, DoCheck {
     }
     // Priority: Shared KG / Grams Weight Modal handles its own window:keydown
     if (this.showKgWeightModal) {
+      return;
+    }
+
+    // Classic: Quick Settings-la set panna key -> Barcode box focus
+    if (this.handleFocusBarcodeShortcut(event)) {
       return;
     }
 

@@ -248,8 +248,7 @@
             <!-- Financial Year Selection Dropdown (Custom Elegant Dropdown) -->
             <div class="premium-form-group">
               <div class="custom-dropdown-container">
-                <div class="input-container-3d"
-                  [class.custom-select-trigger]="showFinancialYearDropdown"
+                <div class="input-container-3d" [class.custom-select-trigger]="showFinancialYearDropdown"
                   [class.focused]="financialYearFocused || isFinancialYearDropdownOpen"
                   [class.error-border]="financialYearError" (click)="toggleFinancialYearDropdown($event)"
                   [title]="showFinancialYearDropdown ? 'Select Financial Year' : 'Financial Year'">
@@ -265,7 +264,8 @@
                   <span class="custom-select-value" [class.placeholder]="!selectedFinancialYear">
                     {{ selectedFinancialYearDisplayName }}
                   </span>
-                  <span *ngIf="showFinancialYearDropdown" class="dropdown-chevron-custom" [class.rotated]="isFinancialYearDropdownOpen">
+                  <span *ngIf="showFinancialYearDropdown" class="dropdown-chevron-custom"
+                    [class.rotated]="isFinancialYearDropdownOpen">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
                       stroke-linecap="round" stroke-linejoin="round">
                       <polyline points="6 9 12 15 18 9"></polyline>
@@ -274,8 +274,8 @@
                 </div>
 
                 <!-- Custom Floating Dropdown Menu -->
-                <div class="custom-dropdown-panel animate-dropdown" *ngIf="showFinancialYearDropdown && isFinancialYearDropdownOpen"
-                  (click)="$event.stopPropagation()">
+                <div class="custom-dropdown-panel animate-dropdown"
+                  *ngIf="showFinancialYearDropdown && isFinancialYearDropdownOpen" (click)="$event.stopPropagation()">
                   <div class="dropdown-options-list">
                     <div *ngFor="let fy of financialYears" class="custom-dropdown-option"
                       [class.selected]="(fy.FinancialYear || fy.financialYear) === selectedFinancialYear"

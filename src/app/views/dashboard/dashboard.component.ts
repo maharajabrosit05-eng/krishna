@@ -1,5 +1,7 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, inject } from '@angular/core';
-import { fyDefaultDate } from '../../core/financial-year/financial-year.context';
+import { Component, OnInit, OnDestroy, AfterViewInit, ChangeDetectorRef, HostListener, inject, ViewChild, ElementRef } from '@angular/core';
+import flatpickr from 'flatpickr';
+import type { Instance as FlatpickrInstance } from 'flatpickr/dist/types/instance';
+import { fyDefaultDate, getSelectedFinancialYear } from '../../core/financial-year/financial-year.context';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -37,7 +39,72 @@ interface KpiData {
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss']
 })
-export class DashboardComponent implements OnInit, OnDestroy {
+export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
+  // ===== From / To Date: thani thani flatpickr =====
+  @ViewChild('fromDateInput') fromDateInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('toDateInput') toDateInput?: ElementRef<HTMLInputElement>;
+  private fromPicker: FlatpickrInstance | null = null;
+  private toPicker: FlatpickrInstance | null = null;
+
+  ngAfterViewInit(): void {
+    this.initDatePickers();
+  }
+
+  private initDatePickers(): void {
+    const fy = getSelectedFinancialYear();
+    const common: any = {
+      dateFormat: 'Y-m-d',
+      altInput: true,
+      altFormat: 'd M Y',
+      allowInput: false,
+      disableMobile: true,
+      minDate: fy.start,
+      maxDate: fy.end
+    };
+    if (this.fromDateInput?.nativeElement) {
+      this.fromPicker = flatpickr(this.fromDateInput.nativeElement, {
+        ...common,
+        defaultDate: this.fromDate || undefined,
+        onChange: (_sel: Date[], str: string) => this.onFromDatePicked(str)
+      }) as FlatpickrInstance;
+    }
+    if (this.toDateInput?.nativeElement) {
+      this.toPicker = flatpickr(this.toDateInput.nativeElement, {
+        ...common,
+        defaultDate: this.toDate || undefined,
+        minDate: this.fromDate || fy.start,
+        onChange: (_sel: Date[], str: string) => this.onToDatePicked(str)
+      }) as FlatpickrInstance;
+    }
+  }
+
+  onFromDatePicked(value: string): void {
+    if (!value || value === this.fromDate) return;
+    this.fromDate = value;
+    // To date From-ku munnaadi irundhaa, To = From
+    if (this.toDate && this.toDate < value) {
+      this.toDate = value;
+      this.toPicker?.setDate(value, false);
+    }
+    this.toPicker?.set('minDate', value);
+    this.activePreset = 'custom';
+    this.loadAllDashboardData(true);
+  }
+
+  onToDatePicked(value: string): void {
+    if (!value || value === this.toDate) return;
+    this.toDate = value;
+    this.activePreset = 'custom';
+    this.loadAllDashboardData(true);
+  }
+
+  /** Presets / matha idathula date maarinaa pickers-um sync */
+  private syncDatePickers(): void {
+    this.fromPicker?.setDate(this.fromDate, false);
+    this.toPicker?.set('minDate', this.fromDate);
+    this.toPicker?.setDate(this.toDate, false);
+  }
+
   // ===== DASHBOARD METADATA =====
   currentTime: string = '';
   currentDate: string = '';
@@ -80,7 +147,20 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.calendarViewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   }
 
+  /** Admin-ku "All Branches" option: branchCode = 'ALL' */
+  readonly ALL_BRANCHES = 'ALL';
+
+  get isAllBranches(): boolean {
+    return this.branchCode === this.ALL_BRANCHES;
+  }
+
+  /** Branch settings check-ku: ALL-na login branch settings use aagum */
+  private get settingsBranchCode(): string | undefined {
+    return this.isAllBranches ? undefined : (this.branchCode || undefined);
+  }
+
   get selectedBranchDisplayName(): string {
+    if (this.isAllBranches) return 'All Branches';
     const b = this.branches.find(x => x.Branch_Code === this.branchCode);
     return b ? b.Branch_Name : (this.branchName || 'Select Branch');
   }
@@ -88,7 +168,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
   get selectedTillDisplayName(): string {
     if (this.selectedTill === 'ALL') return 'All Counters';
     const c = this.counters.find(x => (x.Counter_Code || x.Till_Code) === this.selectedTill);
-    return c ? (c.Counter_Name || c.Counter_Code) : this.selectedTill;
+    if (c) return c.Counter_Name || c.Counter_Code;
+    // Counter list innum load aagalaina: login-la select panna counter peyar
+    const storedCode = localStorage.getItem('Till_Code');
+    const storedName = localStorage.getItem('Till_Name');
+    if (storedCode === this.selectedTill && storedName && storedName !== storedCode) return storedName;
+    return this.selectedTill;
   }
 
   get selectedShiftDisplayName(): string {
@@ -277,6 +362,19 @@ export class DashboardComponent implements OnInit, OnDestroy {
     };
   }
 
+  selectAllBranches(event?: MouseEvent) {
+    if (event) event.stopPropagation();
+    if (!this.isAdmin) return;
+    this.isBranchDropdownOpen = false;
+    this.branchCode = this.ALL_BRANCHES;
+    this.branchName = 'All Branches';
+    this.selectedTill = 'ALL';
+    this.selectedShiftCode = 'ALL';
+    this.loadCountersForBranch();
+    this.loadShiftsForBranch();
+    this.loadAllDashboardData();
+  }
+
   selectBranchItem(b: any, event?: MouseEvent) {
     if (event) event.stopPropagation();
     this.isBranchDropdownOpen = false;
@@ -377,15 +475,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * Pure read-only, no side effects on business logic.
    */
   get isBakery(): boolean {
-    return this.branchSettingsService.isBakeryMode(this.branchCode || undefined);
+    return this.branchSettingsService.isBakeryMode(this.settingsBranchCode);
   }
 
   get isTableEnabled(): boolean {
-    return this.branchSettingsService.isTableManagementEnabled(this.branchCode || undefined);
+    return this.branchSettingsService.isTableManagementEnabled(this.settingsBranchCode);
   }
 
   get isCounterShiftEnabled(): boolean {
-    return this.branchSettingsService.isCounterShiftSessionEnabled(this.branchCode || undefined);
+    return this.branchSettingsService.isCounterShiftSessionEnabled(this.settingsBranchCode);
   }
 
   canShow(widgetKey: string): boolean {
@@ -487,6 +585,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
         if (parsed.Branch_Name) this.branchName = parsed.Branch_Name;
       } catch (e) {
       }
+    }
+
+    // Admin login: default "All Branches" (ella branch data). Matha users: avanga login branch mattum.
+    if (this.isAdmin) {
+      this.branchCode = this.ALL_BRANCHES;
+      this.branchName = 'All Branches';
     }
 
     this.loadShiftsForBranch();
@@ -1250,6 +1354,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.timerSub?.unsubscribe();
+    try { this.fromPicker?.destroy(); this.toPicker?.destroy(); } catch { }
     this.refreshSub?.unsubscribe();
   }
 }

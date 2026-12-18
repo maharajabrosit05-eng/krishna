@@ -13,6 +13,8 @@ import { PrintAgentService } from '../../shared/services/print-agent.service';
 import { ReceiptPrinterSettingService } from '../settings/receipt-printer-setting/receipt-printer-setting.service';
 import { PrintStudioService } from '../print-studio/services/print-studio.service';
 import { DualPrintEngineService } from '../../core/printing/engines/dual-print-engine.service';
+import { extractCounterPaperSize } from '../../core/printing/engines/escpos-builder';
+import { resolveCounterDisplayName } from '../../core/printing/builders/receipt-print.builder';
 import { PrintReceiptParams } from '../../core/printing/models/printing.model';
 import { resolveBranchHeaderPrintLines } from '../../core/printing/branch-print-extras';
 import { KgWeightModalComponent, isItemKgUom } from '../../shared/components/kg-weight-modal/kg-weight-modal.component';
@@ -135,10 +137,36 @@ export class PreOrderComponent implements OnInit, OnChanges, OnDestroy, AfterVie
     return this.getResolvedLogoUrl();
   }
 
-  get storeHeaderLines(): Array<{ id: string; text: string; isTitle: boolean; isHeaderNote: boolean }> {
+  get storeHeaderLines(): Array<{ id: string; text: string; isTitle: boolean; isHeaderNote: boolean; fontSize: number }> {
     const b = this.getStoredBranchProfile();
     const layout = this.getCachedReceiptLayoutSync();
     return resolveBranchHeaderPrintLines(b, layout).topLines;
+  }
+
+  get storeHeadingLines(): Array<{ id: string; text: string; isTitle: boolean; isHeaderNote: boolean; fontSize: number }> {
+    return this.storeHeaderLines.filter(ln => ln.isTitle);
+  }
+
+  get storeDetailLines(): Array<{ id: string; text: string; isTitle: boolean; isHeaderNote: boolean; fontSize: number }> {
+    return this.storeHeaderLines.filter(ln => !ln.isTitle);
+  }
+
+  get storeNameWrap(): boolean {
+    const b = this.getStoredBranchProfile();
+    const layout = this.getCachedReceiptLayoutSync();
+    return !!resolveBranchHeaderPrintLines(b, layout).storeNameWrap;
+  }
+
+  get storeDocTypeFontSize(): number {
+    const b = this.getStoredBranchProfile();
+    const layout = this.getCachedReceiptLayoutSync();
+    return resolveBranchHeaderPrintLines(b, layout).docTypeFontSize || 0;
+  }
+
+  get storeDocTypeLines(): string[] {
+    const b = this.getStoredBranchProfile();
+    const layout = this.getCachedReceiptLayoutSync();
+    return resolveBranchHeaderPrintLines(b, layout).docTypeLines;
   }
 
   get storeName(): string {
@@ -2146,6 +2174,41 @@ export class PreOrderComponent implements OnInit, OnChanges, OnDestroy, AfterVie
     }
   }
 
+  /** Classic maari: Qty box click / focus panna value select -> type panna replace aagum */
+  selectQtyText(event: any): void {
+    if (this.fastSelectedItem && this.isItemKg(this.fastSelectedItem)) return;
+    const el = event?.target as HTMLInputElement | null;
+    if (el) setTimeout(() => { try { el.select(); } catch { } }, 0);
+  }
+
+  /** Qty kaali-aa vittaa 1 */
+  onFastQtyBlur(): void {
+    if (this.fastEntryQty === '' || this.fastEntryQty === null || this.fastEntryQty === undefined) {
+      this.fastEntryQty = 1;
+    }
+  }
+
+  /** Order Charges / Advance card: Down arrow -> adutha field, Up arrow -> munnaadi field */
+  onCardArrowNav(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    const target = event.target as HTMLElement | null;
+    if (!target || target.tagName !== 'INPUT') return;
+    const card = event.currentTarget as HTMLElement | null;
+    if (!card) return;
+    const inputs = Array.from(card.querySelectorAll<HTMLInputElement>('input'))
+      .filter(i => i.type !== 'hidden' && i.type !== 'checkbox' && i.type !== 'radio'
+        && !i.disabled && !i.readOnly && i.offsetParent !== null);
+    const idx = inputs.indexOf(target as HTMLInputElement);
+    if (idx < 0) return;
+    const next = event.key === 'ArrowDown' ? inputs[idx + 1] : inputs[idx - 1];
+    if (!next) return;
+    event.preventDefault();      // number field value maaraadhu
+    event.stopPropagation();
+    next.focus();
+    setTimeout(() => { try { next.select(); } catch { } }, 0);
+  }
+
   onFastQtyKeydown(event: KeyboardEvent): void {
     if (this.checkAltEnterBookPrint(event)) return;
     if (this.checkCtrlEnterAdvancePay(event)) return;
@@ -2194,6 +2257,10 @@ export class PreOrderComponent implements OnInit, OnChanges, OnDestroy, AfterVie
       return;
     }
 
+    // Qty kaali-aa irundhaa 1 (Classic maari)
+    if (this.fastEntryQty === '' || this.fastEntryQty === null || this.fastEntryQty === undefined) {
+      this.fastEntryQty = 1;
+    }
     const qty = Number(this.fastEntryQty) || 0;
     if (qty <= 0) {
       this.showPreOrderToast('error', 'Please enter a valid quantity (minimum 1).');
@@ -3188,22 +3255,40 @@ export class PreOrderComponent implements OnInit, OnChanges, OnDestroy, AfterVie
       Shift_Code: this.shiftCode || undefined
     };
 
+    const settledOrder = this.selectedOrderForSettle;
     this.isSettlingOrder = true;
     this.safeDetectChanges();
     this.preOrderService.settlePreOrder(payload).subscribe({
       next: (res: any) => {
-        this.isSettlingOrder = false;
         if (res && res.status) {
           const billNo = res?.data?.Bill_No || '';
           const modeMsg = resolvedMode === 'SPLIT' ? 'SPLIT payment' : resolvedMode;
           this.toastService.show('success', `Pre-Order settled via ${modeMsg}! Official Bill: ${billNo}`);
           this.closeSettleModal();
           this.loadOrdersList();
-          this.orderSettled.emit({ ...res?.data, printReceipt: shouldPrint });
+
+          if (shouldPrint) {
+            this.printSettledPreOrderBill(
+              settledOrder.PreOrder_Id,
+              res?.data || {},
+              paid,
+              resolvedMode,
+              () => {
+                this.isSettlingOrder = false;
+                this.safeDetectChanges();
+                this.orderSettled.emit({ ...res?.data, printReceipt: true });
+              }
+            );
+          } else {
+            this.isSettlingOrder = false;
+            this.safeDetectChanges();
+            this.orderSettled.emit({ ...res?.data, printReceipt: false });
+          }
         } else {
+          this.isSettlingOrder = false;
           this.toastService.show('error', res?.message || 'Settlement failed.');
+          this.safeDetectChanges();
         }
-        this.safeDetectChanges();
       },
       error: (err: any) => {
         this.isSettlingOrder = false;
@@ -3396,17 +3481,12 @@ export class PreOrderComponent implements OnInit, OnChanges, OnDestroy, AfterVie
     );
   }
 
-  printAdvanceReceipt(): void {
-    if (!this.selectedOrderDetail) return;
-    this.isPrintingReceipt = true;
-    this.safeDetectChanges();
-
+  private resolvePreOrderBranchAndTill(): { branch: string; till: string } {
     const storedTill = (localStorage.getItem('Till_Code') || localStorage.getItem('till_code') || localStorage.getItem('selected_till_code') || '').trim();
     let till = (this.tillCode || '').trim();
     if (!till || till.toUpperCase() === 'DEFAULT' || till.toUpperCase() === 'C0000') {
       till = (storedTill && storedTill.toUpperCase() !== 'DEFAULT' && storedTill.toUpperCase() !== 'C0000') ? storedTill : 'C00001';
     }
-
     const branch = (
       this.branchCode
       || localStorage.getItem('Branch_Code')
@@ -3414,6 +3494,167 @@ export class PreOrderComponent implements OnInit, OnChanges, OnDestroy, AfterVie
       || localStorage.getItem('branchCode')
       || 'B00001'
     ).trim();
+    return { branch, till };
+  }
+
+  private normalizeCounterPrinterConfig(rawSetting: any, till: string, layout: any) {
+    if (!rawSetting) {
+      throw new Error(`Printer is not configured for counter "${till}". Please configure it in Print Studio.`);
+    }
+
+    const iface = String(this.getVal(rawSetting, 'Printer_Interface', 'Printer Driver') || 'Printer Driver').trim();
+    let ifaceDetailStr = this.getVal(rawSetting, 'Interface_Detail', '');
+    let pName = String(this.getVal(rawSetting, 'Printer_Name', '') || this.getVal(rawSetting, 'Printer_Device', '') || '').trim();
+    let ipAddress = String(this.getVal(rawSetting, 'IP_Address', '') || '').trim();
+    let portNumber = Number(this.getVal(rawSetting, 'Port_Number', this.getVal(rawSetting, 'Port', 9100))) || 9100;
+    let status = String(this.getVal(rawSetting, 'Status', 'A') || 'A').trim();
+    let parsedDetail: any = null;
+
+    if (ifaceDetailStr) {
+      try {
+        parsedDetail = typeof ifaceDetailStr === 'string' ? JSON.parse(ifaceDetailStr) : ifaceDetailStr;
+        if (parsedDetail?.Printer_Driver && !pName) pName = String(parsedDetail.Printer_Driver).trim();
+        if (parsedDetail?.IP_Address && !ipAddress) ipAddress = String(parsedDetail.IP_Address).trim();
+        if (parsedDetail?.Port_Number) portNumber = Number(parsedDetail.Port_Number) || 9100;
+        if (parsedDetail?.Status) status = String(parsedDetail.Status).trim();
+      } catch {}
+    }
+
+    if (status === 'D' || status === 'Inactive' || status === '0') {
+      throw new Error(`Printer for counter "${till}" is deactivated in Print Studio.`);
+    }
+
+    const ifaceLower = iface.toLowerCase();
+    const hasValidTarget =
+      ((ifaceLower === 'printer driver' || ifaceLower === 'driver') && !!pName && pName.toLowerCase() !== 'none' && pName.toLowerCase() !== 'null') ||
+      ((ifaceLower === 'ethernet' || ifaceLower === 'lan' || ifaceLower === 'network') && !!ipAddress) ||
+      (ifaceLower === 'bluetooth' && !!(this.getVal(rawSetting, 'Bluetooth_Name') || this.getVal(rawSetting, 'Bluetooth_Address') || parsedDetail?.Bluetooth_Name || parsedDetail?.Bluetooth_Address));
+
+    if (!hasValidTarget) {
+      throw new Error(`Printer is not configured for counter "${till}". Please assign a printer in Print Studio.`);
+    }
+
+    if ((ifaceLower === 'printer driver' || ifaceLower === 'driver') && pName && (!ifaceDetailStr || ifaceDetailStr === '{}')) {
+      ifaceDetailStr = JSON.stringify({ Printer_Driver: pName });
+    } else if ((ifaceLower === 'ethernet' || ifaceLower === 'lan' || ifaceLower === 'network') && ipAddress && (!ifaceDetailStr || ifaceDetailStr === '{}')) {
+      ifaceDetailStr = JSON.stringify({ IP_Address: ipAddress, Port_Number: portNumber });
+    }
+
+    const rawPrinterWidth = this.getVal(rawSetting, 'Printer_Width', '');
+    const resolvedCounterSize = extractCounterPaperSize({
+      Printer_Width: rawPrinterWidth,
+      Interface_Detail: ifaceDetailStr,
+      Paper_Width: this.getVal(rawSetting, 'Paper_Width', '')
+    }) || layout?.paperSize || '80mm-48';
+    const effectiveLayout = layout ? { ...layout, paperSize: resolvedCounterSize } : layout;
+
+    const normalizedSetting = {
+      ...rawSetting,
+      layoutConfig: effectiveLayout,
+      Printer_Name: pName,
+      Printer_Interface: iface,
+      Interface_Detail: ifaceDetailStr,
+      IP_Address: ipAddress,
+      Port_Number: portNumber,
+      Printer_Width: rawPrinterWidth || resolvedCounterSize,
+      Paper_Width: resolvedCounterSize,
+      No_Of_Print: Number(this.getVal(rawSetting, 'No_Of_Print', 1)) || 1
+    };
+
+    return { normalizedSetting, effectiveLayout };
+  }
+
+  private resolveHardwareCutOptions(printerSetting: any): { autoCut: boolean; feedLinesBeforeCut: number; endCommand: string } {
+    let autoCutVal: any = this.getVal(printerSetting, 'Auto_Cut', undefined);
+    if (autoCutVal === undefined && printerSetting?.Interface_Detail) {
+      try {
+        const parsed = typeof printerSetting.Interface_Detail === 'string'
+          ? JSON.parse(printerSetting.Interface_Detail)
+          : printerSetting.Interface_Detail;
+        if (parsed && parsed.Auto_Cut !== undefined) autoCutVal = parsed.Auto_Cut;
+        else if (parsed && parsed.Auto_Cut_Paper !== undefined) autoCutVal = parsed.Auto_Cut_Paper;
+      } catch {}
+    }
+    const isAutoCutOff = autoCutVal === 0 || autoCutVal === false || autoCutVal === '0' || autoCutVal === 'false';
+    const rawEndFeed = this.getVal(printerSetting, 'End_Feed_Length', '2');
+    const feedLines = Number(rawEndFeed) >= 0 && String(rawEndFeed).trim() !== '' ? Number(rawEndFeed) : 2;
+    const endCmd = String(this.getVal(printerSetting, 'End_Command', '') || '').trim();
+    return { autoCut: !isAutoCutOff, feedLinesBeforeCut: feedLines, endCommand: endCmd };
+  }
+
+  private buildPreOrderBranchProfile(layout: any, branch: string): any {
+    const storedBranch = this.getStoredBranchProfile();
+    return {
+      branchData: storedBranch,
+      restaurantName: String(storedBranch?.Branch_Name || layout?.header?.storeName || this.storeName || '').trim(),
+      addressLine1: String(storedBranch?.Address || layout?.header?.address || this.storeAddress || '').trim(),
+      phone: String(storedBranch?.Phone_No || layout?.header?.phoneNumbers || this.storePhone || '').trim(),
+      mobile: String(storedBranch?.Mobile_No || '').trim(),
+      gstin: String(storedBranch?.GST_UIN || layout?.header?.gstin || this.storeGstin || '').trim(),
+      headerText: String(storedBranch?.Header || layout?.header?.tagline || this.storeTagline || '').trim(),
+      footerText: String(storedBranch?.Footer || layout?.footer?.thankYouMessage || '*** THANK YOU - VISIT AGAIN ***').trim(),
+      logoUrl: this.getResolvedLogoUrl(layout, branch)
+    };
+  }
+
+  printSettledPreOrderBill(
+    preOrderId: number,
+    settledData: any,
+    balancePaidNow: number,
+    paymentMode: string,
+    onDone?: () => void
+  ): void {
+    const { branch, till } = this.resolvePreOrderBranchAndTill();
+    forkJoin({
+      detailRes: this.preOrderService.getPreOrderById(preOrderId).pipe(catchError(() => of(null))),
+      printerRes: this.receiptPrinterSettingService.getAllPrintReceipt(branch, till),
+      layout: this.resolvePreOrderReceiptLayout$(branch)
+    }).pipe(
+      switchMap(({ detailRes, printerRes, layout }) => {
+        const rawSetting = printerRes && printerRes.data && (Array.isArray(printerRes.data) ? printerRes.data[0] : printerRes.data);
+        const { normalizedSetting, effectiveLayout } = this.normalizeCounterPrinterConfig(rawSetting, till, layout);
+
+        const header = detailRes?.data?.header || settledData || {};
+        const items = detailRes?.data?.items || settledData?.items || [];
+        const mergedHeader = { ...header, ...settledData };
+
+        const receiptParams = this.buildSettledPreOrderBillParams(
+          mergedHeader,
+          items,
+          branch,
+          till,
+          normalizedSetting,
+          effectiveLayout,
+          balancePaidNow,
+          paymentMode
+        );
+
+        return this.dualPrintEngineService.printDocument({
+          type: 'SALE',
+          params: receiptParams,
+          config: normalizedSetting,
+          layoutConfig: effectiveLayout
+        });
+      })
+    ).subscribe({
+      next: () => {
+        this.toastService.show('success', 'Pre-Order bill printed successfully.');
+        if (onDone) onDone();
+      },
+      error: (err: any) => {
+        console.error('[PREORDER] Settled bill print failed:', err);
+        this.showPreOrderToast('warning', err?.message || `Settled, but failed to print on counter "${till}".`);
+        if (onDone) onDone();
+      }
+    });
+  }
+
+  printAdvanceReceipt(): void {
+    if (!this.selectedOrderDetail) return;
+    this.isPrintingReceipt = true;
+    this.safeDetectChanges();
+
+    const { branch, till } = this.resolvePreOrderBranchAndTill();
 
     forkJoin({
       printerRes: this.receiptPrinterSettingService.getAllPrintReceipt(branch, till),
@@ -3421,81 +3662,29 @@ export class PreOrderComponent implements OnInit, OnChanges, OnDestroy, AfterVie
     }).pipe(
       switchMap(({ printerRes, layout }) => {
         const rawSetting = printerRes && printerRes.data && (Array.isArray(printerRes.data) ? printerRes.data[0] : printerRes.data);
-        if (!rawSetting) {
-          throw new Error(`Printer is not configured for counter "${till}". Please configure it in Print Studio.`);
-        }
+        const { normalizedSetting, effectiveLayout } = this.normalizeCounterPrinterConfig(rawSetting, till, layout);
 
-        const iface = String(this.getVal(rawSetting, 'Printer_Interface', 'Printer Driver') || 'Printer Driver').trim();
-        let ifaceDetailStr = this.getVal(rawSetting, 'Interface_Detail', '');
-        let pName = String(this.getVal(rawSetting, 'Printer_Name', '') || this.getVal(rawSetting, 'Printer_Device', '') || '').trim();
-        let ipAddress = String(this.getVal(rawSetting, 'IP_Address', '') || '').trim();
-        let portNumber = Number(this.getVal(rawSetting, 'Port_Number', this.getVal(rawSetting, 'Port', 9100))) || 9100;
-        let status = String(this.getVal(rawSetting, 'Status', 'A') || 'A').trim();
-        let parsedDetail: any = null;
+        const h = this.selectedOrderDetail!.header || {};
+        const items = this.selectedOrderDetail!.items || [];
+        const isDeliveredBill = String(this.getVal(h, 'Order_Status', '')).toUpperCase() === 'DELIVERED'
+          && !!String(this.getVal(h, 'Bill_No', '')).trim();
 
-        if (ifaceDetailStr) {
-          try {
-            parsedDetail = typeof ifaceDetailStr === 'string' ? JSON.parse(ifaceDetailStr) : ifaceDetailStr;
-            if (parsedDetail?.Printer_Driver && !pName) pName = String(parsedDetail.Printer_Driver).trim();
-            if (parsedDetail?.IP_Address && !ipAddress) ipAddress = String(parsedDetail.IP_Address).trim();
-            if (parsedDetail?.Port_Number) portNumber = Number(parsedDetail.Port_Number) || 9100;
-            if (parsedDetail?.Status) status = String(parsedDetail.Status).trim();
-          } catch {}
-        }
-
-        if (status === 'D' || status === 'Inactive' || status === '0') {
-          throw new Error(`Printer for counter "${till}" is deactivated in Print Studio.`);
-        }
-
-        const ifaceLower = iface.toLowerCase();
-        const hasValidTarget =
-          ((ifaceLower === 'printer driver' || ifaceLower === 'driver') && !!pName && pName.toLowerCase() !== 'none' && pName.toLowerCase() !== 'null') ||
-          ((ifaceLower === 'ethernet' || ifaceLower === 'lan' || ifaceLower === 'network') && !!ipAddress) ||
-          (ifaceLower === 'bluetooth' && !!(this.getVal(rawSetting, 'Bluetooth_Name') || this.getVal(rawSetting, 'Bluetooth_Address') || parsedDetail?.Bluetooth_Name || parsedDetail?.Bluetooth_Address));
-
-        if (!hasValidTarget) {
-          throw new Error(`Printer is not configured for counter "${till}". Please assign a printer in Print Studio.`);
-        }
-
-        if ((ifaceLower === 'printer driver' || ifaceLower === 'driver') && pName && (!ifaceDetailStr || ifaceDetailStr === '{}')) {
-          ifaceDetailStr = JSON.stringify({ Printer_Driver: pName });
-        } else if ((ifaceLower === 'ethernet' || ifaceLower === 'lan' || ifaceLower === 'network') && ipAddress && (!ifaceDetailStr || ifaceDetailStr === '{}')) {
-          ifaceDetailStr = JSON.stringify({ IP_Address: ipAddress, Port_Number: portNumber });
-        }
-
-        const preOrderNo = this.getVal(this.selectedOrderDetail!.header, 'PreOrder_No', 'ADV');
-        const normalizedSetting = {
-          ...rawSetting,
-          Printer_Name: pName,
-          Printer_Interface: iface,
-          Interface_Detail: ifaceDetailStr,
-          IP_Address: ipAddress,
-          Port_Number: portNumber,
-          Printer_Width: this.getVal(rawSetting, 'Printer_Width', layout?.paperSize || '80mm-48'),
-          Paper_Width: this.getVal(rawSetting, 'Printer_Width', layout?.paperSize || '80mm-48'),
-          No_Of_Print: Number(this.getVal(rawSetting, 'No_Of_Print', 1)) || 1
-        };
-
-        const receiptParams = this.buildPreOrderReceiptParams(
-          this.selectedOrderDetail!.header,
-          this.selectedOrderDetail!.items || [],
-          branch,
-          normalizedSetting,
-          layout
-        );
+        const receiptParams = isDeliveredBill
+          ? this.buildSettledPreOrderBillParams(h, items, branch, till, normalizedSetting, effectiveLayout)
+          : this.buildPreOrderReceiptParams(h, items, branch, normalizedSetting, effectiveLayout);
 
         return this.dualPrintEngineService.printDocument({
-          type: 'PRE_ORDER_ADVANCE',
+          type: isDeliveredBill ? 'SALE' : 'PRE_ORDER_ADVANCE',
           params: receiptParams,
           config: normalizedSetting,
-          layoutConfig: layout
+          layoutConfig: effectiveLayout
         });
       })
     ).subscribe({
       next: () => {
         this.isPrintingReceipt = false;
         this.safeDetectChanges();
-        this.showPreOrderToast('success', 'Advance receipt printed successfully.');
+        this.showPreOrderToast('success', 'Receipt printed successfully.');
       },
       error: (err: any) => {
         console.error('[PREORDER] Counter printer dispatch failed:', err);
@@ -3504,6 +3693,76 @@ export class PreOrderComponent implements OnInit, OnChanges, OnDestroy, AfterVie
         this.showPreOrderToast('warning', err?.message || `Failed to print on counter "${till}" printer.`);
       }
     });
+  }
+
+  private buildSettledPreOrderBillParams(
+    h: any,
+    items: any[],
+    branch: string,
+    till: string,
+    printerSetting?: any,
+    layout?: any,
+    balancePaidNow?: number,
+    paymentModeOverride?: string
+  ): PrintReceiptParams {
+    const cutOpts = this.resolveHardwareCutOptions(printerSetting);
+    const billNo = String(this.getVal(h, 'Bill_No', '') || this.getVal(h, 'PreOrder_No', '-'));
+    const billDate = String(this.getVal(h, 'Bill_Date', '') || this.getVal(h, 'Delivered_On', '') || new Date().toISOString());
+    const netAmount = Number(this.getVal(h, 'Net_Amount', 0)) || 0;
+    const advanceAmt = Number(this.getVal(h, 'Advance_Amount', 0)) || 0;
+    const paidAmount = balancePaidNow !== undefined
+      ? (advanceAmt + balancePaidNow)
+      : (Number(this.getVal(h, 'Paid_Amount', netAmount)) || netAmount);
+    const counterName = resolveCounterDisplayName(localStorage.getItem('Till_Name') || till);
+    const deliveryType = this.getVal(h, 'Delivery_Type', 'PICKUP') === 'HOME_DELIVERY' ? 'Home Delivery' : 'Pre-Order';
+
+    return {
+      slipKind: 'SALE',
+      branchCode: branch,
+      orderNo: billNo,
+      dateStr: billDate,
+      cashierName: this.currentCashierCode || 'Admin',
+      waiterName: '',
+      tableName: '',
+      tillCode: counterName,
+      tillName: counterName,
+      tillCodeActual: till,
+      orderType: deliveryType,
+      customer: String(this.getVal(h, 'Customer_Name', 'Walk-in Customer')),
+      customerPhone: String(this.getVal(h, 'Customer_Mobile', '') || this.getVal(h, 'Mobile_No', '') || ''),
+      cart: (items || []).map((it: any) => {
+        const rawQty = this.cleanQty(this.getVal(it, 'Qty', 1));
+        const qtyNum = Number(rawQty) || 1;
+        const rate = Number(this.getVal(it, 'Rate', 0)) || 0;
+        const netAmt = Number(this.getVal(it, 'Net_Amount', this.getVal(it, 'Amount', rate * qtyNum))) || 0;
+        return {
+          Product_Name: String(this.getVal(it, 'Product_Name', '')),
+          Variant_Name: String(this.getVal(it, 'Variant_Name', '')),
+          qty: rawQty as any,
+          Selling_Price: rate,
+          MRP_Price: rate,
+          GST_Percentage: Number(this.getVal(it, 'Tax_Percentage', 0)) || 0,
+          discountAmount: Number(this.getVal(it, 'Discount_Amount', 0)) || 0,
+          Total_Amount: netAmt
+        };
+      }) as any,
+      subTotal: Number(this.getVal(h, 'Sub_Total', 0)) || 0,
+      discountAmount: Number(this.getVal(h, 'Discount_Amount', 0)) || 0,
+      receiptServiceCharge: Number(this.getVal(h, 'Service_Charge', 0)) || 0,
+      deliveryCharge: Number(this.getVal(h, 'Delivery_Charge', 0)) || 0,
+      additionalCharge: Number(this.getVal(h, 'Add_Charge', 0)) || 0,
+      gstAmount: Number(this.getVal(h, 'Tax_Amount', 0)) || 0,
+      roundOffAmount: Number(this.getVal(h, 'Round_Off', 0)) || 0,
+      receiptGrandTotal: netAmount,
+      paymentMode: paymentModeOverride || String(this.getVal(h, 'Payment_Mode', '') || this.getVal(h, 'Balance_Payment_Mode', 'CASH')),
+      receiptCashPaid: paidAmount,
+      receiptChangeDue: Math.max(0, Number((paidAmount - netAmount).toFixed(2))),
+      advancePaid: advanceAmt > 0 ? advanceAmt : undefined,
+      autoCut: cutOpts.autoCut,
+      feedLinesBeforeCut: cutOpts.feedLinesBeforeCut,
+      endCommand: cutOpts.endCommand,
+      branchProfile: this.buildPreOrderBranchProfile(layout, branch)
+    };
   }
 
   private buildPreOrderReceiptParams(
@@ -3522,23 +3781,7 @@ export class PreOrderComponent implements OnInit, OnChanges, OnDestroy, AfterVie
     const custMobile = String(this.getVal(h, 'Customer_Mobile', '-'));
     const deliveryAddress = String(this.getVal(h, 'Delivery_Address', '') || '').trim();
     const remarks = String(this.getVal(h, 'Remarks', '') || '').trim();
-
-    let autoCutVal: any = this.getVal(printerSetting, 'Auto_Cut', undefined);
-    if (autoCutVal === undefined && printerSetting?.Interface_Detail) {
-      try {
-        const parsed = typeof printerSetting.Interface_Detail === 'string'
-          ? JSON.parse(printerSetting.Interface_Detail)
-          : printerSetting.Interface_Detail;
-        if (parsed && parsed.Auto_Cut !== undefined) autoCutVal = parsed.Auto_Cut;
-        else if (parsed && parsed.Auto_Cut_Paper !== undefined) autoCutVal = parsed.Auto_Cut_Paper;
-      } catch {}
-    }
-    const isAutoCutOff = autoCutVal === 0 || autoCutVal === false || autoCutVal === '0' || autoCutVal === 'false';
-    const rawEndFeed = this.getVal(printerSetting, 'End_Feed_Length', '2');
-    const feedLines = Number(rawEndFeed) >= 0 && String(rawEndFeed).trim() !== '' ? Number(rawEndFeed) : 2;
-    const endCmd = String(this.getVal(printerSetting, 'End_Command', '') || '').trim();
-
-    const storedBranch = this.getStoredBranchProfile();
+    const cutOpts = this.resolveHardwareCutOptions(printerSetting);
 
     return {
       slipKind: 'PRE_ORDER_ADVANCE',
@@ -3576,24 +3819,14 @@ export class PreOrderComponent implements OnInit, OnChanges, OnDestroy, AfterVie
       advancePaid: Number(this.getVal(h, 'Advance_Amount', 0)),
       balanceDue: Number(this.getVal(h, 'Balance_Amount', 0)),
       totalLabel: 'TOTAL ORDER AMOUNT',
-      autoCut: !isAutoCutOff,
-      feedLinesBeforeCut: feedLines,
-      endCommand: endCmd,
+      autoCut: cutOpts.autoCut,
+      feedLinesBeforeCut: cutOpts.feedLinesBeforeCut,
+      endCommand: cutOpts.endCommand,
       customFooterLines: [
         '* Please produce this receipt during collection.',
         '* Pre-order items once prepared are non-refundable.'
       ],
-      branchProfile: {
-        branchData: storedBranch,
-        restaurantName: String(storedBranch?.Branch_Name || layout?.header?.storeName || this.storeName || '').trim(),
-        addressLine1: String(storedBranch?.Address || layout?.header?.address || this.storeAddress || '').trim(),
-        phone: String(storedBranch?.Phone_No || layout?.header?.phoneNumbers || this.storePhone || '').trim(),
-        mobile: String(storedBranch?.Mobile_No || '').trim(),
-        gstin: String(storedBranch?.GST_UIN || layout?.header?.gstin || this.storeGstin || '').trim(),
-        headerText: String(storedBranch?.Header || layout?.header?.tagline || this.storeTagline || '').trim(),
-        footerText: String(storedBranch?.Footer || layout?.footer?.thankYouMessage || '*** THANK YOU - VISIT AGAIN ***').trim(),
-        logoUrl: this.getResolvedLogoUrl(layout, branch)
-      } as any
+      branchProfile: this.buildPreOrderBranchProfile(layout, branch)
     };
   }
 
@@ -3601,8 +3834,8 @@ export class PreOrderComponent implements OnInit, OnChanges, OnDestroy, AfterVie
     const branch = (this.branchCode || localStorage.getItem('Branch_Code') || 'B00001').trim();
     const layout = this.getCachedReceiptLayoutSync(branch);
     const params = this.buildPreOrderReceiptParams(h, items, branch, { Printer_Width: printerWidth }, layout);
-    const paperOverride = String(printerWidth) === '384' ? '58mm' : '80mm-48';
-    return this.dualPrintEngineService.buildReceiptHtml(params, undefined, { ...(layout || {}), paperSize: layout?.paperSize || paperOverride });
+    const resolvedPaperSize = extractCounterPaperSize(printerWidth) || layout?.paperSize || '80mm-48';
+    return this.dualPrintEngineService.buildReceiptHtml(params, undefined, { ...(layout || {}), paperSize: resolvedPaperSize });
   }
 
   fallbackIframePrint(receiptHtml: string): void {

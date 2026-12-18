@@ -62,6 +62,27 @@ export const EXACT_CLASSIC_POS_SETTINGS: PosScreenSettingItem[] = [
     ],
     sortOrder: 4
   },
+  {
+    settingKey: 'CLASSIC_FOCUS_BARCODE_KEY',
+    settingValue: 'F10',
+    dataType: 'STRING',
+    category: 'NAVIGATION',
+    displayLabel: 'Shortcut key to focus barcode',
+    description: 'Press this key anywhere in classic view to jump straight to the Barcode / Shortcode box',
+    options: [
+      { label: 'Tab (when no field is selected)', value: 'TAB' },
+      { label: 'Caps Lock', value: 'CAPSLOCK' },
+      { label: 'F10', value: 'F10' },
+      { label: 'F11', value: 'F11' },
+      { label: 'F12', value: 'F12' },
+      { label: 'Insert', value: 'INSERT' },
+      { label: 'Home', value: 'HOME' },
+      { label: 'Alt + B', value: 'ALT+B' },
+      { label: 'Ctrl + B', value: 'CTRL+B' },
+      { label: 'Off (no shortcut)', value: 'NONE' }
+    ],
+    sortOrder: 4.5
+  },
 
   // ── SCENARIO 3: ENTER KEY SEQUENTIAL FOCUS JUMP NAVIGATION ──
   {
@@ -128,6 +149,15 @@ export const EXACT_CLASSIC_POS_SETTINGS: PosScreenSettingItem[] = [
     displayLabel: 'Show discount column',
     description: 'Display discount column in item table',
     sortOrder: 11
+  },
+  {
+    settingKey: 'CLASSIC_ALLOW_RATE_CHANGE',
+    settingValue: 'false',
+    dataType: 'BOOLEAN',
+    category: 'TABLE_COLUMNS',
+    displayLabel: 'Allow rate change in bill',
+    description: 'Edit the price of any item in the bill table. Applies to this bill only; product master price is not changed',
+    sortOrder: 12
   }
 ];
 

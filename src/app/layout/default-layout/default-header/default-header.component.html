@@ -19,7 +19,40 @@
     <!-- Right-aligned Items -->
     <c-header-nav class="ms-auto d-flex align-items-center gap-2 gap-sm-3">
       
-      <!-- Non-Admin: Branch Badge & Counter Selector in Header (Hidden for Admin) -->
+      <!-- Branch + Counter (POS header maari: label + full name) -->
+      @if (!authService.isAdmin()) {
+        <div class="hdr-chip hdr-chip--branch" [title]="'Branch: ' + selectedBranch()">
+          <span class="hdr-chip__icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5" /><path d="M4 9v11h16V9" />
+              <path d="M10 20v-5h4v5" /></svg>
+          </span>
+          <span class="hdr-chip__text">
+            <span class="hdr-chip__label">Branch</span>
+            <span class="hdr-chip__value">{{ selectedBranch() }}</span>
+          </span>
+        </div>
+
+        <!-- Counter chip venaam (cashier top bar) - commented
+        @if (isCounterShiftEnabled()) {
+          <button type="button" class="hdr-chip hdr-chip--counter" (click)="openCounterModal()"
+            [title]="'Click to change counter: ' + selectedTill()">
+            <span class="hdr-chip__icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" />
+                <line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
+            </span>
+            <span class="hdr-chip__text">
+              <span class="hdr-chip__label">Counter</span>
+              <span class="hdr-chip__value">{{ selectedTill() }}</span>
+            </span>
+          </button>
+        }
+        -->
+      }
+
+      <!-- Pazhaya branch / counter badges (commented)
+      <!~~ Non-Admin: Branch Badge & Counter Selector in Header (Hidden for Admin) ~~>
       @if (!authService.isAdmin()) {
         <div class="d-flex align-items-center">
           <div class="header-locked-badge py-1 px-3 d-flex align-items-center gap-2 rounded-2"
@@ -38,6 +71,42 @@
           </div>
         }
       }
+      -->
+
+      <!-- Profile (POS maari): click -> name / role / branch + Logout. Veliya click pannaa moodidum (CoreUI dropdown) -->
+      <c-dropdown [popperOptions]="{ placement: 'bottom-end' }" variant="nav-item">
+        <button [caret]="false" cDropdownToggle class="hdr-profile__btn" aria-label="Open user menu">
+          <span class="hdr-profile__avatar">{{ (authService.userName || 'U').charAt(0).toUpperCase() }}</span>
+          <span class="hdr-profile__text">
+            <span class="hdr-profile__name">{{ authService.userName || 'User' }}</span>
+            <span class="hdr-profile__role">{{ authService.userRole || 'Staff' }}</span>
+          </span>
+          <svg class="hdr-profile__chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+        <ul cDropdownMenu class="hdr-profile__menu">
+          <li class="hdr-profile__menu-head">
+            <span class="hdr-profile__avatar hdr-profile__avatar--lg">{{ (authService.userName || 'U').charAt(0).toUpperCase() }}</span>
+            <span class="hdr-profile__menu-info">
+              <span class="hdr-profile__name">{{ authService.userName || 'User' }}</span>
+              <span class="hdr-profile__role">{{ authService.userRole || 'Staff' }}</span>
+              <span class="hdr-profile__meta">{{ selectedBranch() }}</span>
+            </span>
+          </li>
+          <li>
+            <a cDropdownItem class="hdr-profile__item hdr-profile__item--danger" routerLink="/login" (click)="onLogout()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              <span>Logout</span>
+            </a>
+          </li>
+        </ul>
+      </c-dropdown>
+      <!-- Pazhaya avatar dropdown - commented
       <c-dropdown [popperOptions]="{ placement: 'bottom-end' }" variant="nav-item">
         <button [caret]="false" cDropdownToggle class="header-avatar-toggle" aria-label="Open user menu">
           <div class="admin-avatar-circle" title="Admin User">
@@ -56,6 +125,7 @@
           </li>
         </ul>
       </c-dropdown>
+      -->
 
     </c-header-nav>
 

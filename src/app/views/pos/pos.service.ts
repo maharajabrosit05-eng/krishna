@@ -102,12 +102,24 @@ export class PosService extends BaseCrudService {
    * GET /api/kot/KOTList
    * Returns all KOTs. Used when "KOT Orders" panel opens.
    */
-  getKOTList(): Observable<any> {
-    // Selected financial year-oda orders mattum (running KOTs epovumey varum - SP_KOT_LIST)
+  getKOTList(branchCode?: string): Observable<any> {
+    // POS-ku: indha branch, nethu + innaikku orders mattum (shift midnight cross pannaalum varum).
+    // Running KOTs epovumey varum (SP_KOT_LIST). Munnadi full FY + ella branch load aagi slow-aa irundhuchu.
     const fy = getSelectedFinancialYear();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const fmt = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const today = new Date();
+    const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+    let from = fmt(yesterday);
+    let to = fmt(today);
+    if (fy?.start && from < fy.start) from = fy.start;
+    if (fy?.end && to > fy.end) to = fy.end;
+    if (from > to) { from = fy.start; to = fy.end; }
+    const params: any = { fromDate: from, toDate: to };
+    if (branchCode) params.branchCode = branchCode;
     return this.http.get(`${BASE}/kot/KOTList`, {
       headers: kotHeaders(),
-      params: { fromDate: fy.start, toDate: fy.end }
+      params
     });
   }
 

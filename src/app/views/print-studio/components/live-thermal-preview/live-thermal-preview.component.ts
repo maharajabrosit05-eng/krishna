@@ -58,6 +58,10 @@ export class LiveThermalPreviewComponent implements OnInit, OnChanges, DoCheck {
   private lastPreviewSignature = '';
 
   get previewStoreName(): string {
+    const tplBranchName = this.layout?.branchHeaderFields?.find(f => f.id === 'branchName')?.value;
+    if (tplBranchName !== undefined && tplBranchName !== null) {
+      return String(tplBranchName).trim();
+    }
     return String(
       this.branchData?.Branch_Name ||
       this.branchData?.branchName ||
@@ -334,9 +338,7 @@ export class LiveThermalPreviewComponent implements OnInit, OnChanges, DoCheck {
   }
 
   get isTwoLineItems(): boolean {
-    if (this.layout?.typography?.fontStyle === 'big_print') return true;
-    if (this.paperSize === '58mm') return true;
-    return false;
+    return this.layout?.items?.longItemNames === 'wrap_below';
   }
 
 get currentFontFamilyCss(): string {

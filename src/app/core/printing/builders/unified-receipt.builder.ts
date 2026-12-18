@@ -19,10 +19,14 @@
 
 import { ESCPOSBuilder, PaperProfile, PAPER_80MM, fontBPaperConfig } from '../engines/escpos-builder';
 import { PrintReceiptParams, ReceiptSlipKind } from '../models/printing.model';
-import { numberToIndianWords, resolveCounterDisplayName, formatKotLast6Digits } from './receipt-print.builder';
+import { numberToIndianWords, resolveCounterDisplayName, formatKotLast6Digits, formatPrintLineNumber, resolveLineDecimals } from './receipt-print.builder';
 import { getBranchHeaderLines, getBranchFooterLines, resolveBranchHeaderPrintLines } from '../branch-print-extras';
+import { normalizeItemColumns } from '../../../views/print-studio/models/thermal-presets.data';
 
 export class UnifiedReceiptBuilder {
+
+  /** Item line decimals (Print & Design toggles); build-ku munnadi layout-la irundhu set aagum */
+  private static lineDec: { qty: boolean; rate: boolean; amount: boolean } = { qty: false, rate: true, amount: true };
 
   /**
    * Resolves effective slip kind from params (request-driven single-template switch).
@@ -261,6 +265,13 @@ export class UnifiedReceiptBuilder {
     // ── 2. Font Style & Typography Setup (BillMain: applyFontStyle) ──────────
     const fontStyle = (layout?.typography?.fontStyle || 'standard').toLowerCase();
     const fam = (layout?.typography?.fontFamily || '').toLowerCase();
+    const isBaseFontB =
+      fam === 'native-font-b' ||
+      fontStyle.includes('small') ||
+      fontStyle === 'b' ||
+      fontStyle === 'small_wide' ||
+      fontStyle.includes('typewriter') ||
+      fontStyle === 'b2';
     if (fam === 'native-font-b' || fontStyle.includes('small') || fontStyle === 'b' || fontStyle === 'small_wide') {
       b.setFont('B'); // Font B (9×17 dots) - 64 cols on 80mm
     } else if (fontStyle.includes('big') || fontStyle === 'a2' || fontStyle === 'big_print') {
@@ -297,7 +308,52 @@ export class UnifiedReceiptBuilder {
       b.divider();
     }
 
-    // ── 4. Store Logo Raster (BillMain: getCachedLogo → printLogoRaster) ──────
+    // ── 4. Store Heading ABOVE Logo (Dynamic order: Heading -> Logo -> Details/Address) ──
+    b.align('center');
+    const hasDynamicBranchFields = Array.isArray(layout?.branchHeaderFields) && layout.branchHeaderFields.length > 0;
+    const resolvedHeader = resolveBranchHeaderPrintLines(params, layout);
+    const wrapHeading = !!(layout?.header?.storeNameWrap ?? resolvedHeader.storeNameWrap);
+
+    const emitNativeHeading = (txt: string, fsDelta = 0) => {
+      if (!txt) return;
+      const hMul = fsDelta <= -4 ? 1 : (fsDelta >= 14 ? 4 : (fsDelta >= 6 ? 3 : 2));
+      if (!wrapHeading && txt.length > paper.charsPerLine) {
+        b.setFont('B').bold(true).size(1, Math.min(3, hMul)).line(txt).normalSize().bold(false);
+        if (!isBaseFontB) b.setFont('A');
+      } else if (fsDelta >= 6 && (wrapHeading || txt.length * 2 <= paper.charsPerLine)) {
+        const doubleH = fsDelta >= 14 ? 3 : 2;
+        b.bold(true).size(2, doubleH).line(txt).normalSize().bold(false);
+      } else {
+        b.bold(true).size(1, hMul).line(txt).normalSize().bold(false);
+      }
+    };
+
+    const emitStyledNativeLine = (txt: string, fsDelta = 0) => {
+      if (!txt) return;
+      if (fsDelta >= 12 && txt.length * 2 <= paper.charsPerLine) {
+        b.bold(true).size(2, 2).line(txt).normalSize().bold(false);
+      } else if (fsDelta >= 6) {
+        b.bold(true).size(1, 2).line(txt).normalSize().bold(false);
+      } else if (fsDelta >= 2) {
+        b.bold(true).line(txt).bold(false);
+      } else if (fsDelta <= -2) {
+        b.setFont('B').line(txt);
+        if (!isBaseFontB) b.setFont('A');
+      } else {
+        b.line(txt);
+      }
+    };
+
+    if (hasDynamicBranchFields || resolvedHeader.topLines.length > 0) {
+      for (const ln of resolvedHeader.topLines.filter(l => l.isTitle)) {
+        emitNativeHeading(ln.text, ln.fontSize || 0);
+      }
+    } else {
+      const storeName = layout?.header?.storeName || layout?.storeDetails?.name || params.branchProfile?.restaurantName || '';
+      emitNativeHeading(storeName);
+    }
+
+    // ── 5. Store Logo Raster (Placed BELOW Store Heading) ──────────────────────
     if (logoRaster && layout?.logo?.enabled !== false) {
       const spaceAbove = Number(layout?.logo?.spaceAbove || 0);
       if (spaceAbove > 0) b.feed(spaceAbove);
@@ -310,23 +366,13 @@ export class UnifiedReceiptBuilder {
       if (spaceBelow > 0) b.feed(spaceBelow);
     }
 
-    // ── 5. Store Header Section ──────────────────────────────────────────────
+    // ── 5a. Remaining Store Details / Address (Placed BELOW Logo dynamically) ─
     b.align('center');
-    const hasDynamicBranchFields = Array.isArray(layout?.branchHeaderFields) && layout.branchHeaderFields.length > 0;
-    const resolvedHeader = resolveBranchHeaderPrintLines(params, layout);
-
     if (hasDynamicBranchFields || resolvedHeader.topLines.length > 0) {
-      for (const ln of resolvedHeader.topLines) {
-        if (ln.isTitle) {
-          b.bold(true).size(1, 2).line(ln.text).normalSize().bold(false);
-        } else {
-          b.line(ln.text);
-        }
+      for (const ln of resolvedHeader.topLines.filter(l => !l.isTitle)) {
+        emitStyledNativeLine(ln.text, ln.fontSize || 0);
       }
     } else {
-      const storeName = layout?.header?.storeName || layout?.storeDetails?.name || params.branchProfile?.restaurantName || '';
-      if (storeName) b.bold(true).size(1, 2).line(storeName).normalSize().bold(false);
-
       const tagline = layout?.header?.tagline || layout?.storeDetails?.tagline || params.branchProfile?.headerText;
       if (tagline) b.line(tagline);
 
@@ -348,6 +394,21 @@ export class UnifiedReceiptBuilder {
     if (!hasDynamicBranchFields) {
       for (const hl of getBranchHeaderLines(params)) {
         b.line(hl);
+      }
+    }
+
+    if (resolvedHeader.docTypeLines.length > 0) {
+      b.divider();
+      const dtFs = resolvedHeader.docTypeFontSize || 0;
+      for (const dt of resolvedHeader.docTypeLines) {
+        if (dtFs >= 6) {
+          b.align('center').bold(true).size(1, 2).line(dt).normalSize().bold(false);
+        } else if (dtFs <= -2) {
+          b.align('center').setFont('B').bold(true).line(dt).bold(false);
+          if (!isBaseFontB) b.setFont('A');
+        } else {
+          b.align('center').bold(true).line(dt).bold(false);
+        }
       }
     }
 
@@ -425,17 +486,18 @@ export class UnifiedReceiptBuilder {
     const cols = (slipKind === 'PRE_ORDER_ADVANCE' || slipKind === 'PRE_BILL')
       ? ['item', 'qty', 'rate', 'amount']
       : this.resolveEnabledColumns(layout?.items?.columns);
-    const isNarrow = paper.charsPerLine <= 36;
+    const longNameMode = layout?.items?.longItemNames || 'shorten';
+    this.lineDec = resolveLineDecimals(layout?.items);
 
-    if (isNarrow) {
-      // 58mm compact layout
-      this.emitNarrowItemsTable(b, params.cart || [], cols);
+    if (longNameMode === 'wrap_below') {
+      // Stacked 2-line mode only when explicitly configured as Wrap below
+      this.emitNarrowItemsTable(b, params.cart || [], cols, paper.charsPerLine, layout?.items?.boldHeaders !== false);
     } else {
-      // 80mm / 112mm standard layout
-      this.emitStandardItemsTable(b, params.cart || [], cols, paper.charsPerLine, layout?.items?.boldHeaders !== false);
+      // All paper widths (58mm/32 cols, 80mm-42, 80mm-48, 112mm): keep aligned columns; only Item wraps or shortens
+      this.emitStandardItemsTable(b, params.cart || [], cols, paper.charsPerLine, layout?.items?.boldHeaders !== false, longNameMode, !!layout?.items?.showUnitWithQty);
     }
 
-    b.divider();
+    b.tightDivider();
 
     // ── 8. Totals & Summaries Section (WYSIWYG 1:1 Parity with Live Preview) ──
     b.align('left');
@@ -467,7 +529,7 @@ export class UnifiedReceiptBuilder {
         b.twoColumn(`Discount${discPct}:`, `-${discAmount.toFixed(2)}`);
       }
 
-      b.bold(true).twoColumn(slipKind === 'HARDWARE_TEST' ? 'Subtotal:' : 'TOTAL:', slipKind === 'HARDWARE_TEST' ? `${(params.subTotal || 0).toFixed(2)}` : `Rs. ${(params.subTotal || 0).toFixed(2)}`).bold(false);
+      b.bold(true).size(1, 2).twoColumn(slipKind === 'HARDWARE_TEST' ? 'Subtotal:' : 'TOTAL:', slipKind === 'HARDWARE_TEST' ? `${(params.subTotal || 0).toFixed(2)}` : `Rs. ${(params.subTotal || 0).toFixed(2)}`).normalSize().bold(false);
 
       if (params.receiptServiceCharge && params.receiptServiceCharge > 0) {
         b.twoColumn('Service Charge:', params.receiptServiceCharge.toFixed(2));
@@ -485,7 +547,7 @@ export class UnifiedReceiptBuilder {
       b.twoColumn('Round Off:', roundOff > 0 ? `+${roundOff.toFixed(2)}` : roundOff.toFixed(2));
     }
 
-    b.divider();
+    b.tightDivider();
 
     // NET TOTAL (or TOTAL ORDER AMOUNT / COLLECT AMOUNT)
     const grandTotalLabel = params.totalLabel || (
@@ -499,30 +561,32 @@ export class UnifiedReceiptBuilder {
 
     // Pre-Order Advance / Balance Due Block
     if (params.advancePaid !== undefined || params.balanceDue !== undefined) {
-      b.divider('-');
+      b.tightDivider(22, '-');
       if (params.advancePaid !== undefined) {
         b.bold(true).twoColumn('ADVANCE PAID:', `Rs. ${Number(params.advancePaid || 0).toFixed(2)}`).bold(false);
       }
       if (params.balanceDue !== undefined) {
         b.bold(true).size(1, 2).twoColumn('BALANCE DUE:', `Rs. ${Number(params.balanceDue || 0).toFixed(2)}`).normalSize().bold(false);
+        b.tightDivider(22, '=');
+      } else {
+        b.tightDivider();
       }
-      b.doubleDivider();
     }
 
     // Total Items & Total Qty
     if (layout?.totals?.showTotalItems || layout?.totals?.showTotalQty || slipKind === 'PRE_ORDER_ADVANCE') {
-      if (params.advancePaid === undefined) b.divider();
+      if (params.advancePaid === undefined) b.tightDivider();
       const showItems = slipKind === 'PRE_ORDER_ADVANCE' || !!layout?.totals?.showTotalItems;
       const showQty = slipKind === 'PRE_ORDER_ADVANCE' || !!layout?.totals?.showTotalQty;
       const leftPart = showItems ? `Total Items: ${totalItems}` : '';
-      const rightPart = showQty ? `Total Qty: ${totalQty}` : '';
-      b.twoColumn(leftPart, rightPart);
+      const rightPart = showQty ? `Total Qty: ${(() => { const _q = Math.round(Number(totalQty || 0) * 1000) / 1000; return Number.isInteger(_q) ? String(_q) : _q.toFixed(3); })()}` : '';
+      b.bold(true).size(1, 2).twoColumn(leftPart, rightPart).normalSize().bold(false);
     }
 
     // Savings Badge (if enabled)
     const savings = Number(params.savings || 0);
     if (layout?.totals?.showSavingsBadge && savings > 0) {
-      b.divider();
+      b.tightDivider();
       b.align('center').bold(true).line(`You Saved Rs. ${savings.toFixed(2)}`).bold(false).align('left');
     }
 
@@ -555,11 +619,20 @@ export class UnifiedReceiptBuilder {
     b.align('center');
 
     // App Settings / Branch Master Footer
-    const branchFooterLines = hasDynamicBranchFields ? resolvedHeader.footerLines : getBranchFooterLines(params);
-    if (branchFooterLines.length) {
-      b.divider();
-      for (const fl of branchFooterLines) {
-        b.line(fl);
+    if (hasDynamicBranchFields) {
+      if (resolvedHeader.footerItems.length) {
+        b.divider();
+        for (const fi of resolvedHeader.footerItems) {
+          emitStyledNativeLine(fi.text, fi.fontSize || 0);
+        }
+      }
+    } else {
+      const branchFooterLines = getBranchFooterLines(params);
+      if (branchFooterLines.length) {
+        b.divider();
+        for (const fl of branchFooterLines) {
+          b.line(fl);
+        }
       }
     }
 
@@ -621,7 +694,7 @@ export class UnifiedReceiptBuilder {
     if (!metaFields || metaFields.length === 0) {
       // Default 3 standard rows
       const cleanBillNo = (params.orderNo || (params as any).billNo || (params as any).Bill_No || (params as any).Bill_Id || (params as any).billId || '').toString().replace(/^#\s*/, '');
-      const billLabel = `Bill No : ${cleanBillNo}`;
+      const billLabel = `Bill No:${cleanBillNo}`;
       const dateStr = params.dateStr || new Date().toLocaleDateString('en-IN');
       const cashierLabel = `Cashier: ${params.cashierName || params.waiterName || 'Admin'}`;
       const counterLabel = `Counter: ${resolveCounterDisplayName(params.tillName || params.tillCode) || 'Counter 1'}`;
@@ -682,109 +755,179 @@ export class UnifiedReceiptBuilder {
   }
 
   /**
-   * Resolves enabled item columns or falls back to standard 5 columns.
+   * Resolves enabled item columns (always keeping S.No first when enabled).
    */
   private static resolveEnabledColumns(columns?: any[]): string[] {
-    if (!columns || columns.length === 0) {
-      return ['item', 'qty', 'mrp', 'rate', 'amount'];
-    }
-    const enabled = columns.filter((c: any) => c.enabled).map((c: any) => c.id);
-    return enabled.length > 0 ? enabled : ['item', 'qty', 'mrp', 'rate', 'amount'];
+    const normalized = normalizeItemColumns(columns);
+    const enabled = normalized.filter((c: any) => c.enabled).map((c: any) => c.id);
+    return enabled.length > 0 ? enabled : ['sno', 'item', 'qty', 'mrp', 'rate', 'amount'];
   }
 
   /**
-   * Standard 80mm Table Emitter with Dynamic Columns.
+   * Standard & 58mm Tabular Emitter with Dynamic Columns (only Item column wraps or truncates).
    */
   private static emitStandardItemsTable(
     b: ESCPOSBuilder,
     items: any[],
     cols: string[],
     charsPerLine: number,
-    boldHeaders: boolean
+    boldHeaders: boolean,
+    longNameMode: 'shorten' | 'wrap' | 'wrap_below' = 'shorten',
+    showUnitWithQty: boolean = false
   ): void {
-    const hasMrp = cols.includes('mrp');
-    const hasRate = cols.includes('rate');
-    const hasDiscount = cols.includes('discount');
-    const is42 = charsPerLine <= 44;
+    const is58 = charsPerLine <= 36;
+    const is42 = !is58 && charsPerLine <= 44;
 
-    const wQty4 = is42 ? 4 : 6;
-    const wRate4 = 8;
-    const wAmt4 = is42 ? 9 : 10;
-    const wItem4 = Math.max(10, charsPerLine - wQty4 - wRate4 - wAmt4);
+    const colWidthSpec: Record<string, { label: string; w: number; left?: boolean }> = {
+      sno:      { label: 'SNo',    w: is58 ? 4 : 5, left: true },
+      item:     { label: 'Item',   w: 10, left: true },
+      qty:      { label: 'Qty',    w: is58 ? (showUnitWithQty ? 5 : 3) : (showUnitWithQty ? 7 : (is42 ? 4 : 6)) },
+      unit:     { label: 'Unit',   w: is58 ? 4 : 5 },
+      mrp:      { label: 'MRP',    w: is58 ? 7 : (is42 ? 7 : 8) },
+      rate:     { label: 'Rate',   w: is58 ? 7 : 8 },
+      discount: { label: 'Disc',   w: is58 ? 6 : (is42 ? 6 : 7) },
+      tax:      { label: 'Tax',    w: is58 ? 4 : 6 },
+      hsn:      { label: 'HSN',    w: is58 ? 5 : 7 },
+      amount:   { label: 'Amount', w: is58 ? 8 : (is42 ? 9 : 10) }
+    };
 
-    const wQty3 = is42 ? 5 : 6;
-    const wAmt3 = is42 ? 11 : 14;
-    const wItem3 = Math.max(10, charsPerLine - wQty3 - wAmt3);
+    const activeCols = cols.length > 0 ? cols : ['item', 'qty', 'rate', 'amount'];
+    const nonItemCols = activeCols.filter(c => c !== 'item');
+    const fixedWidthSum = nonItemCols.reduce((sum, c) => sum + (colWidthSpec[c]?.w ?? 7), 0);
+    const hasItemCol = activeCols.includes('item');
+    const itemWidth = hasItemCol ? Math.max(8, charsPerLine - fixedWidthSum) : 0;
 
-    const wQty6 = 4;
-    const wMrp6 = is42 ? 6 : 7;
-    const wRate6 = 7;
-    const wDisc6 = is42 ? 6 : 7;
-    const wAmt6 = 8;
-    const wItem6 = Math.max(8, charsPerLine - wQty6 - wMrp6 - wRate6 - wDisc6 - wAmt6);
-
-    // Header layout
+    // Header row
     if (boldHeaders) b.bold(true);
-
-    if (hasMrp && hasRate && hasDiscount) {
-      b.line('Item'.padEnd(wItem6) + 'Qty'.padStart(wQty6) + 'MRP'.padStart(wMrp6) + 'Rate'.padStart(wRate6) + 'Disc'.padStart(wDisc6) + 'Amount'.padStart(wAmt6));
-    } else if (hasMrp && hasRate) {
-      b.tableHeader5('Item', 'Qty', 'MRP', 'Rate', 'Amount');
-    } else if (hasRate) {
-      b.line('Item'.padEnd(wItem4) + 'Qty'.padStart(wQty4) + 'Rate'.padStart(wRate4) + 'Amount'.padStart(wAmt4));
-    } else {
-      b.line('Item'.padEnd(wItem3) + 'Qty'.padStart(wQty3) + 'Amount'.padStart(wAmt3));
+    let hdrLine = '';
+    for (const c of activeCols) {
+      const spec = colWidthSpec[c] || { label: c.toUpperCase(), w: 7 };
+      const w = c === 'item' ? itemWidth : spec.w;
+      hdrLine += spec.left
+        ? spec.label.substring(0, w).padEnd(w, ' ')
+        : spec.label.substring(0, w).padStart(w, ' ');
     }
-
+    b.line(hdrLine);
     b.bold(false).divider('-');
 
-    // Rows layout
-    for (const rawItem of items) {
-      const it = rawItem as any;
-      const name = String(it.Product_Name || it.name || 'Item').trim();
-      const qtyNum = Number(it.qty || it.quantity || 1);
-      const qtyStr = `${qtyNum}`;
-      const mrpNum = Number(it.MRP_Price || it.mrp || it.Selling_Price || 0);
-      const rateNum = Number(it.Selling_Price || it.rate || 0);
-      const discNum = Number(it.Discount_Amount || it.discount || 0);
-      const amtNum = Number(it.Total_Amount || it.amount || (rateNum * qtyNum));
-
-      if (hasMrp && hasRate && hasDiscount) {
-        const n = name.padEnd(wItem6).substring(0, wItem6);
-        b.line(n + qtyStr.padStart(wQty6) + mrpNum.toFixed(2).padStart(wMrp6) + rateNum.toFixed(2).padStart(wRate6) + discNum.toFixed(2).padStart(wDisc6) + amtNum.toFixed(2).padStart(wAmt6));
-      } else if (hasMrp && hasRate) {
-        b.itemRow5(name, qtyStr, mrpNum.toFixed(2), rateNum.toFixed(2), amtNum.toFixed(2));
-      } else if (hasRate) {
-        const n = name.padEnd(wItem4).substring(0, wItem4);
-        b.line(n + qtyStr.padStart(wQty4) + rateNum.toFixed(2).padStart(wRate4) + amtNum.toFixed(2).padStart(wAmt4));
-      } else {
-        const n = name.padEnd(wItem3).substring(0, wItem3);
-        b.line(n + qtyStr.padStart(wQty3) + amtNum.toFixed(2).padStart(wAmt3));
+    const wrapNameChunks = (text: string, width: number): string[] => {
+      if (text.length <= width) return [text];
+      if (longNameMode === 'shorten') {
+        return [width > 3 ? `${text.substring(0, width - 3)}...` : text.substring(0, width)];
       }
-    }
+      const chunks: string[] = [];
+      let rem = text;
+      while (rem.length > width) {
+        let cut = rem.lastIndexOf(' ', width);
+        if (cut <= 0) cut = width;
+        chunks.push(rem.substring(0, cut).trimEnd());
+        rem = rem.substring(cut).trimStart();
+      }
+      if (rem.length > 0) chunks.push(rem);
+      return chunks.length > 0 ? chunks : [''];
+    };
+
+    const getCell = (c: string, it: any, idx: number): string => {
+      const qtyNum = Number(it.qty || it.quantity || 1);
+      const unitStr = String(it.unit || it.UOM_Name || 'pcs');
+      const mrpNum = Number(it.MRP_Price || it.mrp || it.Selling_Price || it.rate || 0);
+      const rateNum = Number(it.Selling_Price || it.rate || 0);
+      const discNum = Number(it.discountAmount || it.Discount_Amount || it.discount || 0);
+      const gstPct = Number(it.GST_Percentage || it.tax || 0);
+      const amtNum = Number(it.Total_Amount || it.amount || (rateNum * qtyNum));
+      switch (c) {
+        case 'sno':      return String(idx + 1);
+        case 'qty':      return showUnitWithQty
+                           ? `${formatPrintLineNumber(qtyNum, 'qty', this.lineDec.qty)}${unitStr}`.substring(0, colWidthSpec['qty'].w)
+                           : formatPrintLineNumber(qtyNum, 'qty', this.lineDec.qty);
+        case 'unit':     return unitStr;
+        case 'mrp':      return mrpNum.toFixed(2);
+        case 'rate':     return formatPrintLineNumber(rateNum, 'money', this.lineDec.rate);
+        case 'discount': return discNum > 0 ? discNum.toFixed(2) : '-';
+        case 'tax':      return gstPct > 0 ? `${gstPct}%` : '-';
+        case 'hsn':      return String(it.HSN_Code || it.hsn || '-');
+        case 'amount':   return formatPrintLineNumber(amtNum, 'money', this.lineDec.amount);
+        default:         return '';
+      }
+    };
+
+    items.forEach((rawItem, idx) => {
+      const it = rawItem as any;
+      const baseName = String(it.Product_Name || it.name || 'Item').trim();
+      const variant = it.Variant_Name ? ` (${it.Variant_Name})` : '';
+      const nameChunks = hasItemCol ? wrapNameChunks(`${baseName}${variant}`, itemWidth) : [''];
+
+      let line1 = '';
+      for (const c of activeCols) {
+        if (c === 'item') {
+          line1 += nameChunks[0].substring(0, itemWidth).padEnd(itemWidth, ' ');
+        } else {
+          const spec = colWidthSpec[c] || { label: c, w: 7 };
+          const val = getCell(c, it, idx);
+          line1 += spec.left
+            ? val.substring(0, spec.w).padEnd(spec.w, ' ')
+            : val.padStart(spec.w, ' ');
+        }
+      }
+      b.line(line1);
+
+      // Extra lines ONLY for wrapped item name continuation (numeric columns never wrap)
+      for (let i = 1; i < nameChunks.length; i++) {
+        let contLine = '';
+        for (const c of activeCols) {
+          const w = c === 'item' ? itemWidth : (colWidthSpec[c]?.w ?? 7);
+          contLine += c === 'item'
+            ? nameChunks[i].substring(0, w).padEnd(w, ' ')
+            : ' '.repeat(w);
+        }
+        b.line(contLine.trimEnd());
+      }
+    });
   }
 
   /**
-   * Narrow 58mm Table Emitter (2-Line item rows).
+   * Two-Line Wrap Below Table Emitter (explicitly selected via Long Item Names = 'wrap_below').
    */
   private static emitNarrowItemsTable(
     b: ESCPOSBuilder,
     items: any[],
-    cols: string[]
+    cols: string[],
+    charsPerLine: number = 32,
+    boldHeaders: boolean = true
   ): void {
-    b.bold(true).line('Item Name');
-    b.line('  ' + 'Qty'.padEnd(5) + 'Rate'.padStart(10) + 'Amount'.padStart(12));
+    const numCols = cols.filter(c => c !== 'item');
+    const colW = Math.max(7, Math.floor((charsPerLine - 4) / Math.max(1, numCols.length)));
+    if (boldHeaders) b.bold(true);
+    b.line('Item');
+    let subHdr = '    ';
+    for (const c of numCols) {
+      const lbl = c === 'qty' ? 'Qty' : c === 'mrp' ? 'MRP' : c === 'rate' ? 'Rate' : c === 'discount' ? 'Disc' : c === 'amount' ? 'Amount' : c.toUpperCase();
+      subHdr += lbl.padStart(colW, ' ');
+    }
+    b.line(subHdr.slice(0, charsPerLine));
     b.bold(false).divider('-');
 
     for (const rawItem of items) {
       const it = rawItem as any;
       const name = String(it.Product_Name || it.name || 'Item').trim();
       const qtyNum = Number(it.qty || it.quantity || 1);
+      const mrpNum = Number(it.MRP_Price || it.mrp || it.Selling_Price || it.rate || 0);
       const rateNum = Number(it.Selling_Price || it.rate || 0);
+      const discNum = Number(it.discountAmount || it.Discount_Amount || it.discount || 0);
       const amtNum = Number(it.Total_Amount || it.amount || (rateNum * qtyNum));
 
       b.line(name);
-      b.line('  ' + String(qtyNum).padEnd(5) + ('@' + rateNum.toFixed(2)).padStart(10) + amtNum.toFixed(2).padStart(12));
+      let vals = '    ';
+      for (const c of numCols) {
+        const v = c === 'qty' ? formatPrintLineNumber(qtyNum, 'qty', this.lineDec.qty)
+          : c === 'mrp' ? mrpNum.toFixed(2)
+          : c === 'rate' ? formatPrintLineNumber(rateNum, 'money', this.lineDec.rate)
+          : c === 'discount' ? (discNum > 0 ? discNum.toFixed(2) : '-')
+          : c === 'amount' ? formatPrintLineNumber(amtNum, 'money', this.lineDec.amount)
+          : '-';
+        vals += v.padStart(colW, ' ');
+      }
+      b.line(vals.slice(0, charsPerLine));
     }
   }
 }

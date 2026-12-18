@@ -3,7 +3,7 @@ import { HttpClient } from "@angular/common/http";
 import { Observable, from, throwError, of } from "rxjs";
 import { tap, switchMap, map, catchError } from "rxjs/operators";
 import { ThermalRasterizer } from "../../core/printing/engines/thermal-rasterizer";
-import { PAPER_58MM, PAPER_80MM, PAPER_112MM } from "../../core/printing/engines/escpos-builder";
+import { resolvePaperProfile, extractCounterPaperSize } from "../../core/printing/engines/escpos-builder";
 import { ElectronSpoolerService } from "../../core/printing/electron-spooler.service";
 
 /**
@@ -200,8 +200,8 @@ export class PrintAgentService {
     // into 1-Bit ESC/POS Monochrome raster bytes (GS v 0) with clean blade cut (GS V 66 0).
     const isHtml = /<(!DOCTYPE|html|head|body|div|table|span|p|style)/i.test(cleanHtml);
     if (isHtml) {
-      const widthStr = String(getVal(printerConfig, 'Printer_Width', '80mm')).toLowerCase();
-      const paper = widthStr.includes('58') ? PAPER_58MM : (widthStr.includes('112') ? PAPER_112MM : PAPER_80MM);
+      const widthToken = extractCounterPaperSize(printerConfig) || getVal(printerConfig, 'Printer_Width', '80mm-48');
+      const paper = resolvePaperProfile(widthToken);
       const targetPrinterName = pName || getVal(printerConfig, 'Printer_Name') || getVal(printerConfig, 'Printer_Device') || 'RP80 PRINTER';
       const copies = Number(getVal(printerConfig, 'No_Of_Print', 1)) || 1;
       const feed = Number(endFeed) || 2;
@@ -329,7 +329,7 @@ export class PrintAgentService {
     }
 
     const payload = [{
-      Printer_Width: config?.Printer_Width || '80mm',
+      Printer_Width: extractCounterPaperSize(config) || config?.Printer_Width || '80mm-48',
       Printer_Interface: iface,
       Interface_Detail: ifaceDetail,
       Raw_Base64_Data: rawBytesBase64,

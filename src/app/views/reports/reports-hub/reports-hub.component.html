@@ -29,6 +29,7 @@
           <path d="M3 21h18M3 7v14M21 7v14M6 11h2M6 15h2M11 11h2M11 15h2M16 11h2M16 15h2M3 7l9-4 9 4"></path>
         </svg>
         <select class="header-select" [(ngModel)]="selectedBranchCode" (change)="onBranchChange()" [disabled]="!isAdmin">
+          <option *ngIf="isAdmin" value="ALL">All Branches</option>
           <option *ngFor="let br of branches" [value]="br.Branch_Code">
             {{ br.Branch_Name }}
           </option>
@@ -47,28 +48,19 @@
         <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
       </div>
 
-      <!-- Inline Date Range Picker (Single Compact Pill) -->
-      <div class="compact-date-range" title="Select Date Range">
+      <!-- From / To: thani thani field (flatpickr) -->
+      <div class="compact-date-range" title="From Date">
         <div class="date-input-group">
           <span class="date-label">From</span>
-          <input
-            type="date"
-            class="header-date-input"
-            [(ngModel)]="fromDate"
-            (change)="onDateChange()"
-            aria-label="From Date"
-          />
+          <input type="text" appFlatpickr [fpValue]="fromDate" class="header-date-input"
+            [(ngModel)]="fromDate" (change)="onHubDateChange('from')" aria-label="From Date" />
         </div>
-        <span class="date-sep">—</span>
+      </div>
+      <div class="compact-date-range" title="To Date">
         <div class="date-input-group">
           <span class="date-label">To</span>
-          <input
-            type="date"
-            class="header-date-input"
-            [(ngModel)]="toDate"
-            (change)="onDateChange()"
-            aria-label="To Date"
-          />
+          <input type="text" appFlatpickr [fpValue]="toDate" [fpMin]="fromDate" class="header-date-input"
+            [(ngModel)]="toDate" (change)="onHubDateChange('to')" aria-label="To Date" />
         </div>
       </div>
 
@@ -132,7 +124,7 @@
 
   <!-- ===== RESPONSIVE SECTIONS GRID ===== -->
   <main class="sections-grid" *ngIf="visibleSections.length > 0">
-    <section *ngFor="let sec of visibleSections" class="section-card" [attr.aria-labelledby]="'sec-title-' + sec.number">
+    <section *ngFor="let sec of visibleSections; trackBy: trackBySection" class="section-card" [attr.aria-labelledby]="'sec-title-' + sec.number">
       <!-- Section Header -->
       <div class="section-header">
         <div class="section-number-badge">{{ sec.number }}</div>
@@ -145,7 +137,7 @@
       <!-- Items List -->
       <div class="items-list" role="list">
         <div
-          *ngFor="let item of sec.items"
+          *ngFor="let item of sec.items; trackBy: trackByReportItem"
           role="listitem"
           class="master-item-row"
           [class.inactive]="!item.active"
@@ -155,8 +147,10 @@
           (keydown.enter)="navigateToReport(item.category, item.id, item.active)"
         >
           <!-- Left: Title -->
+          <span class="item-icon-tile" [attr.data-sec]="sec.number">{{ itemInitials(item.name) }}</span>
           <div class="item-text-group">
             <span class="item-title">{{ item.name }}</span>
+            <span class="item-desc" *ngIf="item.description">{{ item.description }}</span>
           </div>
 
           <!-- Right: Status & Chevron -->

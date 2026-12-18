@@ -49,6 +49,7 @@ export class ControlPanelComponent implements OnInit {
   public hasUnsavedChanges: boolean = false;
   public roleStats: { [role: string]: { allowed: number; total: number } } = {};
   public expandedCategories: { [key: string]: boolean } = {
+    'MENU': true,
     'DASHBOARD': true,
     'MASTERS': true,
     'POS': true,
@@ -436,9 +437,8 @@ export class ControlPanelComponent implements OnInit {
 
   saveRolePermissions(): void {
     if (this.isSelectedRoleAdmin) {
-      this.rbacSaveStatus = 'success';
-      this.rbacSaveMessage = 'Admin permissions are permanently full access.';
       this.hasUnsavedChanges = false;
+      this.showRbacSavePopup('success', 'Admin permissions are permanently full access.');
       return;
     }
 
@@ -451,27 +451,34 @@ export class ControlPanelComponent implements OnInit {
         this.isSavingRbac = false;
         if (res && res.status) {
           this.hasUnsavedChanges = false;
-          this.rbacSaveStatus = 'success';
-          this.rbacSaveMessage = `Permissions for ${this.formatRoleName(this.selectedRole)} saved successfully! (${res.updatedCount || flatPerms.length} items updated)`;
-          setTimeout(() => {
-            if (this.rbacSaveStatus === 'success') {
-              this.rbacSaveStatus = null;
-              this.rbacSaveMessage = '';
-              this.cdr.detectChanges();
-            }
-          }, 4000);
+          this.showRbacSavePopup('success',
+            `Permissions for ${this.formatRoleName(this.selectedRole)} saved successfully. (${res.updatedCount || flatPerms.length} items updated)`);
         } else {
-          this.rbacSaveStatus = 'error';
-          this.rbacSaveMessage = res?.message || 'Failed to save permissions.';
+          this.showRbacSavePopup('error', res?.message || 'Failed to save permissions.');
         }
         this.cdr.detectChanges();
       },
       error: (err) => {
         this.isSavingRbac = false;
-        this.rbacSaveStatus = 'error';
-        this.rbacSaveMessage = err?.message || 'Server error while saving permissions.';
+        this.showRbacSavePopup('error', err?.message || 'Server error while saving permissions.');
         this.cdr.detectChanges();
       }
+    });
+  }
+
+  /** Save result: page center-la popup (left-bottom toast illa) */
+  private showRbacSavePopup(kind: 'success' | 'error', message: string): void {
+    this.rbacSaveStatus = null;
+    this.rbacSaveMessage = '';
+    Swal.fire({
+      icon: kind,
+      title: kind === 'success' ? 'Saved' : 'Not saved',
+      text: message,
+      position: 'center',
+      confirmButtonText: 'OK',
+      confirmButtonColor: kind === 'success' ? '#2563eb' : '#dc2626',
+      timer: kind === 'success' ? 2200 : undefined,
+      timerProgressBar: kind === 'success'
     });
   }
 

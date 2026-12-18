@@ -25,6 +25,7 @@
                   <path d="M3 21h18M3 7v14M21 7v14M6 11h2M6 15h2M11 11h2M11 15h2M16 11h2M16 15h2M3 7l9-4 9 4"></path>
                 </svg>
                 <select class="header-select" [(ngModel)]="selectedBranchCode" (change)="onBranchChange()" [disabled]="!isAdmin">
+                  <option *ngIf="isAdmin" value="ALL">All Branches</option>
                   <option *ngFor="let br of branches" [value]="br.Branch_Code">
                     {{ br.Branch_Name }}
                   </option>
@@ -41,30 +42,35 @@
                 </select>
               </div>
 
-              <!-- Inline Date Range Picker (Single Compact Pill) -->
-              <div class="compact-date-range" title="Select Date Range">
+              <!-- From Date / To Date: thani thani field (flatpickr). Maathuna udane table filter aagum -->
+              <div class="compact-date-range compact-date-range--single" title="From Date">
                 <div class="date-input-group">
                   <span class="date-label">From</span>
                   <input
-                    type="date"
+                    type="text"
+                    appFlatpickr
+                    [fpValue]="fromDate"
+                    [fpMin]="fyRange.start"
+                    [fpMax]="fyRange.end"
                     class="header-date-input"
                     [(ngModel)]="fromDate"
-                    [min]="fyRange.start"
-                    [max]="fyRange.end"
-                    (change)="onFilterChange()"
+                    (change)="onReportDateChange('from')"
                     aria-label="From Date"
                   />
                 </div>
-                <span class="date-sep">—</span>
+              </div>
+              <div class="compact-date-range compact-date-range--single" title="To Date">
                 <div class="date-input-group">
                   <span class="date-label">To</span>
                   <input
-                    type="date"
+                    type="text"
+                    appFlatpickr
+                    [fpValue]="toDate"
+                    [fpMin]="(fromDate || fyRange.start)"
+                    [fpMax]="fyRange.end"
                     class="header-date-input"
                     [(ngModel)]="toDate"
-                    [min]="fyRange.start"
-                    [max]="fyRange.end"
-                    (change)="onFilterChange()"
+                    (change)="onReportDateChange('to')"
                     aria-label="To Date"
                   />
                 </div>

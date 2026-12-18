@@ -1,4 +1,4 @@
-import { BRANCH_HEADER_FIELD_DEFS, BusinessTemplateCard, ReceiptLayoutConfig, ThermalStylePreset } from './print-studio.model';
+import { BRANCH_HEADER_FIELD_DEFS, BusinessTemplateCard, ItemColumnItem, ReceiptLayoutConfig, ThermalStylePreset } from './print-studio.model';
 
 export const BUSINESS_TEMPLATES: BusinessTemplateCard[] = [
   {
@@ -62,7 +62,8 @@ export const DEFAULT_RECEIPT_LAYOUT: ReceiptLayoutConfig = {
   stylePreset: 'Classic',
   businessTemplate: 'restaurant',
   header: {
-    phoneLabel: 'Ph'
+    phoneLabel: 'Ph',
+    storeNameWrap: false
   },
   branchHeaderFields: BRANCH_HEADER_FIELD_DEFS.map((def, idx) => ({
     id: def.id,
@@ -105,15 +106,16 @@ export const DEFAULT_RECEIPT_LAYOUT: ReceiptLayoutConfig = {
     taxFont: 'default',
     amountFont: 'default',
     columns: [
-      { id: 'item', name: 'Item', label: 'Item', enabled: true, isFixed: true, fixedPosition: 'first', order: 0 },
-      { id: 'qty', name: 'Qty', label: 'Qty', enabled: true, isFixed: true, order: 1 },
-      { id: 'mrp', name: 'MRP', label: 'MRP', enabled: true, order: 2 },
-      { id: 'rate', name: 'Rate', label: 'Rate', enabled: true, order: 3 },
-      { id: 'hsn', name: 'HSN', label: 'HSN', enabled: false, order: 4 },
-      { id: 'unit', name: 'Unit', label: 'Unit (separate from Qty)', enabled: false, order: 5 },
-      { id: 'discount', name: 'Discount', label: 'Discount', enabled: false, order: 6 },
-      { id: 'tax', name: 'Tax', label: 'Tax', enabled: false, order: 7 },
-      { id: 'amount', name: 'Amount', label: 'Amount', enabled: true, isFixed: true, fixedPosition: 'last', order: 8 }
+      { id: 'sno', name: 'S.No', label: 'S.No', enabled: true, isFixed: true, fixedPosition: 'first', order: 0 },
+      { id: 'item', name: 'Item', label: 'Item', enabled: true, isFixed: true, order: 1 },
+      { id: 'qty', name: 'Qty', label: 'Qty', enabled: true, isFixed: true, order: 2 },
+      { id: 'mrp', name: 'MRP', label: 'MRP', enabled: true, order: 3 },
+      { id: 'rate', name: 'Rate', label: 'Rate', enabled: true, order: 4 },
+      { id: 'hsn', name: 'HSN', label: 'HSN', enabled: false, order: 5 },
+      { id: 'unit', name: 'Unit', label: 'Unit (separate from Qty)', enabled: false, order: 6 },
+      { id: 'discount', name: 'Discount', label: 'Discount', enabled: false, order: 7 },
+      { id: 'tax', name: 'Tax', label: 'Tax', enabled: false, order: 8 },
+      { id: 'amount', name: 'Amount', label: 'Amount', enabled: true, isFixed: true, fixedPosition: 'last', order: 9 }
     ]
   },
   totals: {
@@ -152,3 +154,42 @@ export const DEFAULT_RECEIPT_LAYOUT: ReceiptLayoutConfig = {
     narrowImagePrints: false
   }
 };
+
+/**
+ * Ensures S.No (`sno`) is always the first column (enabled by default for existing templates)
+ * while preserving movable column order and keeping Item/Qty fixed ahead of movable columns and Amount last.
+ */
+export function normalizeItemColumns(columns?: ItemColumnItem[]): ItemColumnItem[] {
+  const defaults = DEFAULT_RECEIPT_LAYOUT.items.columns.map(c => ({ ...c }));
+  if (!columns || columns.length === 0) return defaults;
+
+  const sorted = [...columns].map(c => ({ ...c })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const byId = new Map<string, ItemColumnItem>();
+  for (const col of sorted) {
+    if (col?.id) byId.set(col.id, col);
+  }
+
+  const snoCol: ItemColumnItem = byId.has('sno')
+    ? { ...byId.get('sno')!, name: 'S.No', label: byId.get('sno')!.label || 'S.No', isFixed: true, fixedPosition: 'first', order: 0 }
+    : { id: 'sno', name: 'S.No', label: 'S.No', enabled: true, isFixed: true, fixedPosition: 'first', order: 0 };
+
+  const itemRaw = byId.get('item') || defaults.find(c => c.id === 'item')!;
+  const itemCol: ItemColumnItem = { ...itemRaw, enabled: true, isFixed: true, fixedPosition: undefined, order: 1 };
+
+  const qtyRaw = byId.get('qty') || defaults.find(c => c.id === 'qty')!;
+  const qtyCol: ItemColumnItem = { ...qtyRaw, enabled: true, isFixed: true, fixedPosition: undefined, order: 2 };
+
+  const amountRaw = byId.get('amount') || defaults.find(c => c.id === 'amount')!;
+  const amountCol: ItemColumnItem = { ...amountRaw, enabled: true, isFixed: true, fixedPosition: 'last', order: 99 };
+
+  const middle = sorted.filter(c => c.id !== 'sno' && c.id !== 'item' && c.id !== 'qty' && c.id !== 'amount');
+  for (const def of defaults) {
+    if (def.id !== 'sno' && def.id !== 'item' && def.id !== 'qty' && def.id !== 'amount' && !byId.has(def.id)) {
+      middle.push({ ...def });
+    }
+  }
+
+  const merged = [snoCol, itemCol, qtyCol, ...middle, amountCol];
+  merged.forEach((c, idx) => { c.order = idx; });
+  return merged;
+}

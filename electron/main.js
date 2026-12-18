@@ -160,10 +160,18 @@ ipcMain.handle('print-raw', async (event, { printerName, data, docName }) => {
   }
 });
 
+function resolveDotWidth(rawWidth) {
+  const w = String(rawWidth || '').toLowerCase().trim();
+  if (w.includes('58') || w === '384') return 384;
+  if (w.includes('112') || w === '832') return 832;
+  if (w.includes('42') || w === '504' || w.includes('70mm') || w.includes('72mm')) return 504;
+  return 576;
+}
+
 // High-Speed Direct HTML Raster Print (Billman 100% Ditto Architecture)
 ipcMain.handle('print-html', async (event, { printerName, html, paperWidth, inkingThreshold, feedLines, docName }) => {
   try {
-    const dotW = (paperWidth && String(paperWidth).includes('58')) ? 384 : 576;
+    const dotW = resolveDotWidth(paperWidth);
     const inking = Number(inkingThreshold) || 176;
     const feed = Number(feedLines) || 2;
     console.log(`[SmartPOS Electron] High-speed rasterizing HTML for "${printerName}" (${dotW} dots, inking: ${inking})...`);
@@ -328,7 +336,7 @@ function startEmbeddedPrintServer(port = 8081) {
 
             if (htmlContent || (typeof rawData === 'string' && /<(!DOCTYPE|html|head|body|div|table|span|p|style)/i.test(rawData))) {
               const htmlToRender = htmlContent || rawData;
-              const dotW = (item.Printer_Width && String(item.Printer_Width).includes('58')) ? 384 : 576;
+              const dotW = resolveDotWidth(item.Printer_Width || item.Paper_Width);
               const escposBytes = await OffscreenRasterizer.rasterizeHtml(htmlToRender, dotW, 176, 2);
               if (iface === 'Ethernet' && ip) {
                 const netSuccess = await new Promise((resolve) => {

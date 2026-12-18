@@ -873,7 +873,8 @@
     flex-wrap: wrap;
   }
 
-  .badge-readonly {
+  .badge-readonly,
+  .badge-editable {
     font-size: 9.5px;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -883,60 +884,298 @@
     color: #1D4ED8;
     border: 1px solid #BFDBFE;
   }
+
+  .badge-editable {
+    background: #ECFDF5;
+    color: #047857;
+    border-color: #A7F3D0;
+  }
 }
 
-.ps-column-row.ps-bh-row {
-  &.is-empty {
-    opacity: 0.68;
-    background: #F8FAFC;
+.ps-bh-simple-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  align-items: center;
+
+  @media (max-width: 1080px) {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
+}
 
-  .ps-col-num.dimmed {
-    background: #94A3B8;
-  }
+.ps-bh-simple-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 0;
 
-  .ps-bh-meta {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .ps-bh-title-line {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-
-    .ps-col-name {
-      flex: none;
-    }
-
-    .ps-bh-sec-badge {
-      font-size: 9.5px;
-      font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 10px;
-      background: #E2E8F0;
-      color: #475569;
-    }
-  }
-
-  .ps-bh-val {
-    font-size: 11px;
-    color: #0F172A;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .ps-bh-empty {
-    font-size: 10.5px;
+  &.is-empty .ps-bh-simple-label {
     color: #94A3B8;
-    font-style: italic;
   }
+}
+
+.ps-bh-simple-check {
+  flex: 0 0 112px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 !important;
+  cursor: pointer;
+  user-select: none;
+  min-width: 0;
+
+  input[type="checkbox"] {
+    accent-color: var(--primary, #2563EB);
+    width: 15px;
+    height: 15px;
+    margin: 0 !important;
+    cursor: pointer;
+    flex-shrink: 0;
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  &.is-disabled {
+    cursor: not-allowed;
+  }
+}
+
+.ps-bh-simple-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text, #1E293B);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ps-bh-simple-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.ps-bh-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #0F172A;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  padding: 5px 9px;
+  line-height: 1.35;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+
+  &::placeholder {
+    color: #94A3B8;
+    font-weight: 400;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: #2563EB;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+}
+
+.ps-bh-textarea {
+  min-height: 32px;
+  height: 32px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  resize: vertical;
+}
+
+.ps-bh-simple-arrows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex-shrink: 0;
+
+  .ps-arrow {
+    background: none;
+    border: none;
+    font-size: 9px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--text-muted, #94A3B8);
+    padding: 2px 4px;
+
+    &:hover:not(:disabled) {
+      color: var(--primary, #2563EB);
+    }
+
+    &:disabled {
+      opacity: 0.28;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.ps-bh-footer-tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: #1D4ED8;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  border-radius: 4px;
+  padding: 2px 6px;
+  flex-shrink: 0;
+}
+
+.ps-bh-size-ctrl {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #CBD5E1;
+  border-radius: 5px;
+  background: #F8FAFC;
+  height: 28px;
+  overflow: hidden;
+  flex-shrink: 0;
+
+  &.is-disabled {
+    opacity: 0.55;
+  }
+}
+
+.ps-bh-size-btn {
+  width: 20px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover:not(:disabled) {
+    background: #E2E8F0;
+    color: #1D4ED8;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+.ps-bh-size-val {
+  min-width: 28px;
+  height: 100%;
+  border: none;
+  border-left: 1px solid #E2E8F0;
+  border-right: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #64748B;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 0 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &.is-custom {
+    background: #EFF6FF;
+    color: #1D4ED8;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.ps-bh-wrap-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 !important;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+
+  input[type="checkbox"] {
+    accent-color: var(--primary, #2563EB);
+    width: 13px;
+    height: 13px;
+    margin: 0 !important;
+    cursor: pointer;
+  }
+
+  &.is-on {
+    background: #EFF6FF;
+    border-color: #93C5FD;
+    color: #1D4ED8;
+  }
+}
+
+/* Visible Checkbox for On / Off (Shared across Store Header & Thermal Receipt Design) */
+.ps-bh-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  user-select: none;
+  margin: 0 !important;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  transition: all 0.14s ease;
+
+  &.is-on {
+    background: #EFF6FF;
+    border-color: #BFDBFE;
+  }
+
+  &.is-disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
+}
+
+.ps-bh-checkbox {
+  width: 15px;
+  height: 15px;
+  margin: 0 !important;
+  accent-color: #2563EB;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.ps-bh-check-text {
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 22px;
+  color: #64748B;
+  line-height: 1;
+}
+
+.ps-bh-check.is-on .ps-bh-check-text {
+  color: #2563EB;
 }
 
 .cdk-drag-preview {

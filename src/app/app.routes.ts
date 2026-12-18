@@ -4,7 +4,7 @@ import { authGuard } from './core/auth/auth.guard';
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'dashboard',
+    redirectTo: 'home',
     pathMatch: 'full'
   },
   {
@@ -15,6 +15,12 @@ export const routes: Routes = [
       title: 'Home'
     },
     children: [
+      {
+        // Login aanadhum varra Home (sidebar layout-kulla): branch details + POS / Classic view select
+        path: 'home',
+        loadComponent: () => import('./views/home/home.component').then(m => m.HomeComponent),
+        data: { title: 'Home' }
+      },
       {
         path: 'dashboard',
         loadChildren: () => import('./views/dashboard/routes').then((m) => m.routes)
@@ -99,6 +105,6 @@ export const routes: Routes = [
     data: { title: 'Kitchen Display System' }
   },
   */
-  { path: '**', redirectTo: 'dashboard' }
+  { path: '**', redirectTo: 'home' }
 ];
 

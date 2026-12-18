@@ -1,7 +1,7 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap, catchError, of } from 'rxjs';
+import { Observable, tap, catchError, of, switchMap, map, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export interface UserPermissions {
@@ -278,22 +278,40 @@ export class AuthService {
     return false;
   }
 
+  /**
+   * Control Panel -> "Sidebar Menu Access".
+   *  true / false : indha role-ku menu settings save aagi irukku
+   *  null         : innum set pannala (pazhaya permission logic use aagum)
+   */
+  menuAccess(menuKey: string): boolean | null {
+    if (this.isAdmin()) return true;
+    if (!this.canAccessCategory('MENU')) return null;
+    return this.hasPermission(menuKey);
+  }
+
   loadRolePermissions(roleName: string): void {
-    if (!roleName || this.isAdmin()) return;
-    this.http.get<any>(`${environment.apiBaseUrl}/api/roleaccess/GetUserActivePermissions`, {
+    this.fetchRolePermissions$(roleName).subscribe();
+  }
+
+  /** Role permissions load panni signal + localStorage-la vekkum. Mudinjadhum emit aagum (error-laiyum). */
+  private fetchRolePermissions$(roleName: string): Observable<boolean> {
+    if (!roleName || this.isAdmin()) return of(true);
+    return this.http.get<any>(`${environment.apiBaseUrl}/api/roleaccess/GetUserActivePermissions`, {
       params: { roleName: roleName.toUpperCase().trim() }
     }).pipe(
-      catchError(() => of({ status: false, activePermissions: [] }))
-    ).subscribe({
-      next: (res: any) => {
+      timeout(10000),
+      map((res: any) => {
         if (res?.status && Array.isArray(res?.activePermissions)) {
           try {
             localStorage.setItem(this.PERMS_KEY, JSON.stringify(res.activePermissions));
           } catch (e) {}
           this.activePermsSignal.set(new Set<string>(res.activePermissions));
+          return true;
         }
-      }
-    });
+        return false;
+      }),
+      catchError(() => of(false))
+    );
   }
 
   // Current user synchronous getters
@@ -307,7 +325,7 @@ export class AuthService {
 
   login(payload: { UserName: string; Password: string; Branch_Code?: string; DeviceType?: string }): Observable<any> {
     return this.http.post<any>(`${environment.apiBaseUrl}/api/Login`, payload).pipe(
-      tap((res) => {
+      switchMap((res) => {
         const isSuccess = res?.status ?? res?.Status ?? false;
         const rawUser = res?.user || res?.data?.user;
 
@@ -332,9 +350,15 @@ export class AuthService {
             }
           };
 
+          // Pazhaya user-oda permissions clear; pudhu role permissions load aana PIRAGU thaan
+          // login response emit aagum. Illana cashier-ku guard permission illa-nu login page-kke
+          // thirumbi anuppidum (4-5 click panna vendiyirundhudhu).
+          this.activePermsSignal.set(new Set<string>());
+          try { localStorage.removeItem(this.PERMS_KEY); } catch (e) {}
           this.saveSession(session);
-          this.loadRolePermissions(roleName);
+          return this.fetchRolePermissions$(roleName).pipe(map(() => res));
         }
+        return of(res);
       })
     );
   }
@@ -444,9 +468,11 @@ export class AuthService {
       localStorage.removeItem(this.LEGACY_KEY);
       localStorage.removeItem(this.PERMS_KEY);
       localStorage.removeItem('POS_HELD_ORDERS');
-      localStorage.removeItem('Till_Code');
-      localStorage.removeItem('Till_Name');
-      localStorage.removeItem('till_code');
+      // Logout panna shift close aagaathu - counter (Till_Code/Till_Name) indha system-la ninaivu vechukkurom,
+      // thirumba login panna adhe counter shift auto-resume aagum. Shift close = manual "Close Shift" mattum.
+      // localStorage.removeItem('Till_Code');
+      // localStorage.removeItem('Till_Name');
+      // localStorage.removeItem('till_code');
       localStorage.removeItem('Shift_Code');
       localStorage.removeItem('active_shift_code');
       localStorage.removeItem('active_shift_id');

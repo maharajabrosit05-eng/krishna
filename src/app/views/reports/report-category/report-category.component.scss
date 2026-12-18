@@ -2227,3 +2227,138 @@
   }
 }
 
+/* ═════════ Reports: table font chinnadha + ellaa screen size-kkum (mobile / tablet / laptop / desktop) ═════════ */
+.report-category-page.report-category-page {
+  padding-left: clamp(8px, 1.6vw, 24px) !important;
+  padding-right: clamp(8px, 1.6vw, 24px) !important;
+  padding-top: clamp(8px, 1.2vw, 16px) !important;
+  min-width: 0;
+
+  /* Table body / header / footer font */
+  ::ng-deep app-data-table .variant-table tbody td,
+  ::ng-deep table.table tbody td {
+    font-size: clamp(11.5px, .82vw, 13px) !important;
+    font-weight: 600 !important;
+    padding-top: clamp(4px, .4vw, 6px) !important;
+    padding-bottom: clamp(4px, .4vw, 6px) !important;
+    padding-left: clamp(6px, .6vw, 10px) !important;
+    padding-right: clamp(6px, .6vw, 10px) !important;
+    white-space: nowrap;
+  }
+  ::ng-deep app-data-table .variant-table thead th,
+  ::ng-deep table.table thead th {
+    font-size: clamp(10.5px, .75vw, 11.5px) !important;
+    font-weight: 800 !important;
+    padding-top: clamp(6px, .5vw, 8px) !important;
+    padding-bottom: clamp(6px, .5vw, 8px) !important;
+    white-space: nowrap;
+  }
+  ::ng-deep app-data-table .variant-table tfoot td,
+  ::ng-deep app-data-table .variant-table tfoot th,
+  ::ng-deep table.table tfoot td,
+  ::ng-deep table.table tfoot th {
+    font-size: clamp(11.5px, .85vw, 13px) !important;
+  }
+  ::ng-deep [class*="footer-col"] { font-size: clamp(11.5px, .85vw, 13px) !important; }
+
+  /* Wide table: page-ai thallaama table-kulla side scroll */
+  ::ng-deep app-data-table .data-table-scroll-container,
+  ::ng-deep .table-responsive {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Header: title + filters wrap aagum */
+  .daybook-header {
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 14px;
+  }
+  .page-title { font-size: clamp(17px, 1.6vw, 22px) !important; }
+  .header-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0;
+  }
+  .grand-total-label { font-size: clamp(12px, 1vw, 14px) !important; }
+  .grand-total-qty { font-size: clamp(12.5px, 1vw, 14px) !important; }
+  .grand-total-amount { font-size: clamp(13px, 1.1vw, 15px) !important; }
+  .grand-total-pct { font-size: clamp(12px, 1vw, 13.5px) !important; }
+  .summary-stat-pill { height: auto; min-height: 30px; }
+}
+
+/* Tablet */
+@media (max-width: 991.98px) {
+  .report-category-page.report-category-page {
+    .header-actions { width: 100%; }
+    .header-actions > * { flex: 1 1 calc(50% - 8px); min-width: 0; }
+    ::ng-deep .compact-select-wrap,
+    ::ng-deep .header-select { max-width: 100%; }
+  }
+}
+
+/* Mobile */
+@media (max-width: 575.98px) {
+  .report-category-page.report-category-page {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+    .header-actions > * { flex: 1 1 100%; }
+    .summary-stat-pill { flex: 1 1 calc(50% - 6px); justify-content: space-between; }
+    ::ng-deep app-data-table .variant-table tbody td,
+    ::ng-deep table.table tbody td { font-size: 11.5px !important; }
+    ::ng-deep app-data-table .variant-table thead th,
+    ::ng-deep table.table thead th { font-size: 10.5px !important; }
+    ::ng-deep .tbl-controls-row { flex-wrap: wrap; gap: 6px; }
+    ::ng-deep .tbl-search-wrap,
+    ::ng-deep .tbl-search-input { width: 100% !important; max-width: 100% !important; }
+  }
+}
+
+/* ═══ Reports: ellaa table-kulla font chinnadha (custom tables, inline font-size-um) ═══ */
+.report-category-page.report-category-page {
+  ::ng-deep table td,
+  ::ng-deep table th {
+    font-size: clamp(11.5px, .82vw, 13px) !important;
+  }
+  ::ng-deep table thead th { font-size: clamp(10.5px, .75vw, 11.5px) !important; }
+  ::ng-deep table td [style*="font-size"],
+  ::ng-deep table th[style*="font-size"],
+  ::ng-deep table td .fs-5, ::ng-deep table td .fs-6,
+  ::ng-deep table td .category-title-text,
+  ::ng-deep table td .grand-total-label,
+  ::ng-deep table td .grand-total-qty,
+  ::ng-deep table td .grand-total-amount,
+  ::ng-deep table td .grand-total-pct {
+    font-size: inherit !important;
+  }
+  ::ng-deep table td .badge { font-size: 10px !important; }
+
+  /* From / To flatpickr field (flatpickr create panra input-ku component style varaadhu, adhanaala ng-deep) */
+  ::ng-deep .compact-date-range input.fp-alt-input.fp-alt-input.fp-alt-input {
+    border: none !important;
+    background: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    color: var(--text-primary, #0f172a) !important;
+    padding: 0 !important;
+    height: auto !important;
+    font-family: inherit;
+    cursor: pointer;
+    width: 96px;
+  }
+}
+
+/* Date / Time column bold venaam: normal */
+.report-category-page.report-category-page.report-category-page ::ng-deep app-data-table .variant-table tbody td.dt-date-cell.dt-date-cell {
+  font-weight: 500 !important;
+}
+
+/* Sales Summary: section header (BILLING & REVENUE SUMMARY...) bold, ulla irukkura rows normal */
+.report-category-page.report-category-page.report-category-page {
+  .sales-summary-vertical-table .sales-summary-section-row td {
+    font-weight: 800 !important;
+  }
+  .sales-summary-vertical-table .sales-summary-data-row td,
+  .sales-summary-vertical-table .sales-summary-data-row td.sales-summary-label,
+  .sales-summary-vertical-table .sales-summary-data-row td.sales-summary-value {
+    font-weight: 500 !important;
+  }
+}

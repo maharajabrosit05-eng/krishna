@@ -5,6 +5,7 @@ import { Router, RouterModule } from '@angular/router';
 import { BranchSettingsService } from '../../settings/branch-settings.service';
 import { FeatureAccessService } from '../../../core/services/feature-access.service';
 import { ReportsService } from '../reports.service';
+import { FlatpickrDirective } from '../../../shared/directives/flatpickr.directive';
 import { BranchService } from '../../masters/branch/branch.service';
 import { CounterService } from '../../masters/counter/counter.service';
 import { ShiftService } from '../../masters/shift/shift.service';
@@ -16,7 +17,7 @@ export type { ReportItem, ReportSection } from './models/reports-hub.model';
 @Component({
   selector: 'app-reports-hub',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, FlatpickrDirective],
   templateUrl: './reports-hub.component.html',
   styleUrls: ['./reports-hub.component.scss']
 })
@@ -381,6 +382,10 @@ export class ReportsHubComponent implements OnInit {
     this.activeCategory = tag;
   }
 
+  /** List re-render aagaama irukka (click miss aagaadhu) */
+  trackBySection = (_: number, sec: any) => sec?.number ?? sec?.title;
+  trackByReportItem = (_: number, item: any) => (item?.category || '') + '/' + (item?.id || item?.title);
+
   get visibleSections(): ReportSection[] {
     const q = this.searchQuery.toLowerCase().trim();
 
@@ -509,6 +514,7 @@ export class ReportsHubComponent implements OnInit {
     this.reportsService.selectedBranchCode = this.selectedBranchCode;
     const b = this.branches.find(x => x.Branch_Code === this.selectedBranchCode);
     if (b) this.activeBranchName = b.Branch_Name;
+    else if (this.selectedBranchCode === 'ALL') this.activeBranchName = 'All Branches';
     if (this.isAdmin) {
       this.selectedTill = 'ALL';
       this.reportsService.selectedTillCode = 'ALL';
@@ -539,6 +545,13 @@ export class ReportsHubComponent implements OnInit {
       const s = this.shifts.find(x => x.Shift_Code === this.selectedShiftCode);
       if (s) this.activeShiftName = s.Shift_Name;
     }
+  }
+
+  onHubDateChange(which: 'from' | 'to'): void {
+    if (this.fromDate && this.toDate && this.toDate < this.fromDate) {
+      if (which === 'from') this.toDate = this.fromDate; else this.fromDate = this.toDate;
+    }
+    this.onDateChange();
   }
 
   onDateChange(): void {
@@ -585,5 +598,13 @@ export class ReportsHubComponent implements OnInit {
   refreshFilters(): void {
     this.loadBranches();
     this.showToast('Reports filter refreshed');
+  }
+
+  /** Card icon tile-ku 2 ezhuthu: "CHART OF ACCOUNTS" -> "CA" */
+  itemInitials(name: string): string {
+    const words = String(name || '').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !['OF', 'AND', 'THE', '&'].includes(w.toUpperCase()));
+    if (words.length === 0) return '•';
+    if (words.length === 1) return words[0].substring(0, 2).toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
   }
 }

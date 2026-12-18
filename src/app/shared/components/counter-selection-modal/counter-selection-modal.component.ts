@@ -40,7 +40,7 @@ export class CounterSelectionModalComponent implements OnInit {
 
   counters = signal<CounterCardItem[]>([]);
   isLoading = signal<boolean>(false);
-  selectedCounterCode = signal<string>(localStorage.getItem('Till_Code') || '');
+  selectedCounterCode = signal<string>(localStorage.getItem('Till_Code') || localStorage.getItem('POS_LAST_TILL_CODE') || '');
 
   /** Employee Master-la indha user-ku set panna counter ('' = set pannala) */
   assignedCounterCode = signal<string>('');
@@ -71,7 +71,8 @@ export class CounterSelectionModalComponent implements OnInit {
   constructor() {
     effect(() => {
       if (this.isOpen()) {
-        this.selectedCounterCode.set(localStorage.getItem('Till_Code') || '');
+        // Ippo / kadaisiya select panna counter green-la theriyum (POS & Classic rendukkum ore counter)
+        this.selectedCounterCode.set(localStorage.getItem('Till_Code') || localStorage.getItem('POS_LAST_TILL_CODE') || '');
         // this.loadAssignedCounter();   // Employee Master counter filter OFF
         this.loadCounters();
       }

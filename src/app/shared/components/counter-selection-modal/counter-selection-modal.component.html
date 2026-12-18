@@ -2,8 +2,14 @@
   <div class="counter-modal-container" (click)="$event.stopPropagation()">
 
     <!-- Modal Header -->
-    <div class="counter-modal-header">
-      <h3 class="counter-modal-title">Select your cash counter</h3>
+    <div class="counter-modal-header cs-head">
+      <div class="cs-head__left">
+
+        <div>
+          <h3 class="counter-modal-title">Select your cash counter</h3>
+          <p class="cs-subtitle">Tap the counter you are billing from — products appear after the shift is open</p>
+        </div>
+      </div>
       <button *ngIf="allowClose()" type="button" class="btn-close-custom" (click)="closeModal()" aria-label="Close">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -29,13 +35,14 @@
         Your counter (set in Employee Master). Ask an admin to change it.
       </p>
 
-      <!-- Counter Cards Grid (Clean 2-Col Horizontal Cards) -->
+      <!-- Pazhaya counter cards (status lines-oda) - commented
+      <!~~ Counter Cards Grid (Clean 2-Col Horizontal Cards) ~~>
       <div *ngIf="!isLoading()" class="counter-cards-grid">
         <div *ngFor="let counter of visibleCounters()" class="counter-card"
           [class.locked]="counter.Is_Locked_By_Other || counter.Lock_Status === 'LOCKED'"
           [class.active-current]="counter.Counter_Code === selectedCounterCode() || counter.Lock_Status === 'ACTIVE_CURRENT'"
           (click)="selectCounter(counter)">
-          <!-- Left Monitor Icon Box -->
+          <!~~ Left Monitor Icon Box ~~>
           <div class="counter-icon-box">
             <svg class="terminal-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -45,13 +52,13 @@
             </svg>
           </div>
 
-          <!-- Right Counter Name + Clean Status Line -->
+          <!~~ Right Counter Name + Clean Status Line ~~>
           <div class="counter-info-col">
             <div class="counter-title">
               {{ counter.Counter_Name || 'Counter' }}
             </div>
 
-            <!-- 1. Locked by another Cashier -->
+            <!~~ 1. Locked by another Cashier ~~>
             <div *ngIf="counter.Is_Locked_By_Other" class="counter-status-line status-locked">
               <svg class="status-lock-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -61,7 +68,7 @@
               <span class="status-text">In use by {{ counter.Active_Cashier_Name || 'Another Cashier' }}</span>
             </div>
 
-            <!-- 2. Currently Selected by This Cashier -->
+            <!~~ 2. Currently Selected by This Cashier ~~>
             <div
               *ngIf="!counter.Is_Locked_By_Other && (counter.Lock_Status === 'ACTIVE_CURRENT' || counter.Counter_Code === selectedCounterCode())"
               class="counter-status-line status-active">
@@ -69,7 +76,7 @@
               <span class="status-text">Active (You)</span>
             </div>
 
-            <!-- 3. Available / Free -->
+            <!~~ 3. Available / Free ~~>
             <div
               *ngIf="!counter.Is_Locked_By_Other && counter.Lock_Status === 'AVAILABLE' && counter.Counter_Code !== selectedCounterCode()"
               class="counter-status-line status-available">
@@ -79,6 +86,28 @@
           </div>
 
         </div>
+      </div>
+      -->
+
+      <!-- Counter cards: counter name mattum (status / "Active (You)" illa) -->
+      <div *ngIf="!isLoading() && visibleCounters().length === 0" class="cs-empty">
+        No active counters for this branch. Add one in Counter Master.
+      </div>
+      <div *ngIf="!isLoading()" class="cs-grid">
+        <button type="button" *ngFor="let counter of visibleCounters(); let i = index" class="cs-card"
+          [class.cs-card--selected]="counter.Counter_Code === selectedCounterCode()"
+          [class.cs-card--locked]="counter.Is_Locked_By_Other || counter.Lock_Status === 'LOCKED'"
+          (click)="selectCounter(counter)" [title]="counter.Counter_Name">
+          <span class="cs-card__check" *ngIf="counter.Counter_Code === selectedCounterCode()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"
+              stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </span>
+          <!-- icon venaam: counter name mattum, keezha "Tap to select" -->
+          <span class="cs-card__text">
+            <span class="cs-card__name">{{ counter.Counter_Name || 'Counter' }}</span>
+            <span class="cs-card__hint">{{ counter.Counter_Code === selectedCounterCode() ? 'Selected' : 'Tap to select' }}</span>
+          </span>
+        </button>
       </div>
 
     </div>

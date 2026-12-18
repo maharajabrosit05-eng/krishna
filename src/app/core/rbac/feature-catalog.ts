@@ -29,6 +29,113 @@ export interface FeatureCategory {
 
 export const SMARTPOS_FEATURE_CATALOG: FeatureCategory[] = [
   // =========================================================================
+  // 0. SIDEBAR MENU ACCESS: Control Panel-la endha role-ku endha menu theriyanum
+  // =========================================================================
+  {
+    categoryKey: 'MENU',
+    displayName: 'Sidebar Menu Access',
+    icon: '🧭',
+    modules: [
+      {
+        moduleKey: 'SIDEBAR',
+        displayName: 'Sidebar Menu Items',
+        items: [
+          {
+            fieldKey: 'MENU_HOME',
+            displayName: 'Home',
+            description: 'Home page (branch details + POS / Classic select)',
+            displayOrder: 1,
+            mode: 'ALL',
+            defaultAllowed: true,
+            defaultRoles: ['ADMIN', 'MANAGER', 'CASHIER', 'CAPTAIN', 'WAITER']
+          },
+          {
+            fieldKey: 'MENU_DASHBOARD',
+            displayName: 'Dashboard',
+            description: 'Dashboard menu',
+            displayOrder: 2,
+            mode: 'ALL',
+            defaultAllowed: false,
+            defaultRoles: ['ADMIN', 'MANAGER']
+          },
+          {
+            fieldKey: 'MENU_POS',
+            displayName: 'POS',
+            description: 'POS (touch) billing screen',
+            displayOrder: 3,
+            mode: 'ALL',
+            defaultAllowed: true,
+            defaultRoles: ['ADMIN', 'MANAGER', 'CASHIER', 'CAPTAIN', 'WAITER']
+          },
+          {
+            fieldKey: 'MENU_CLASSIC_VIEW',
+            displayName: 'Classic View',
+            description: 'Classic keyboard billing screen',
+            displayOrder: 4,
+            mode: 'ALL',
+            defaultAllowed: true,
+            defaultRoles: ['ADMIN', 'MANAGER', 'CASHIER', 'CAPTAIN', 'WAITER']
+          },
+          {
+            fieldKey: 'MENU_MASTERS',
+            displayName: 'Masters',
+            description: 'Masters menu',
+            displayOrder: 5,
+            mode: 'ALL',
+            defaultAllowed: false,
+            defaultRoles: ['ADMIN', 'MANAGER']
+          },
+          {
+            fieldKey: 'MENU_ACCOUNTING',
+            displayName: 'Accounting',
+            description: 'Accounting menu',
+            displayOrder: 6,
+            mode: 'ALL',
+            defaultAllowed: false,
+            defaultRoles: ['ADMIN']
+          },
+          {
+            fieldKey: 'MENU_REPORTS',
+            displayName: 'Reports',
+            description: 'Reports menu',
+            displayOrder: 7,
+            mode: 'ALL',
+            defaultAllowed: false,
+            defaultRoles: ['ADMIN', 'MANAGER']
+          },
+          {
+            fieldKey: 'MENU_PRINT_DESIGN',
+            displayName: 'Print & Design',
+            description: 'Print & Design menu',
+            displayOrder: 8,
+            mode: 'ALL',
+            defaultAllowed: false,
+            defaultRoles: ['ADMIN']
+          },
+          {
+            fieldKey: 'MENU_APP_SETTINGS',
+            displayName: 'App Settings',
+            description: 'App Settings menu',
+            displayOrder: 9,
+            mode: 'ALL',
+            defaultAllowed: false,
+            defaultRoles: ['ADMIN']
+          },
+          {
+            fieldKey: 'MENU_CONTROL_PANEL',
+            displayName: 'Control Panel',
+            description: 'Control Panel menu',
+            displayOrder: 10,
+            mode: 'ALL',
+            defaultAllowed: false,
+            defaultRoles: ['ADMIN']
+          }
+        ]
+      }
+    ]
+  },
+
+  // =========================================================================
   // 1. DASHBOARD & METRICS
   // =========================================================================
   {
@@ -864,8 +971,10 @@ export const SMARTPOS_FEATURE_CATALOG: FeatureCategory[] = [
 /**
  * Helper to flatten the entire catalog into a single flat array for backend reconciliation
  */
-export function getFlatCatalogForReconciliation(): any[] {
+export function getFlatCatalogForReconciliation(roleName?: string): any[] {
   const flat: any[] = [];
+  const r = (roleName || '').toUpperCase().trim();
+  const isAdmin = r === 'ADMIN' || r === 'OWNER';
   for (const cat of SMARTPOS_FEATURE_CATALOG) {
     for (const mod of cat.modules) {
       for (const item of mod.items) {
@@ -877,7 +986,10 @@ export function getFlatCatalogForReconciliation(): any[] {
           Description: item.description,
           Display_Order: item.displayOrder,
           Mode: item.mode,
-          Default_Allowed: item.defaultAllowed ? 1 : 0
+          // Pudhu item DB-la serumbodhu role-ku etha default (eg: Accounting menu cashier-ku OFF)
+          Default_Allowed: (r
+            ? (isAdmin || (item.defaultRoles ? item.defaultRoles.includes(r) : item.defaultAllowed))
+            : item.defaultAllowed) ? 1 : 0
         });
       }
     }

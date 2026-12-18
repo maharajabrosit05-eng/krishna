@@ -90,7 +90,14 @@ export class PrintStudioService {
           parsed.templateId = res.data.template_Id || res.data.Template_Id || parsed.templateId;
           parsed.branchCode = res.data.branch_Code || res.data.Branch_Code || branchCode;
           parsed.templateName = res.data.template_Name || res.data.Template_Name || parsed.templateName;
-          parsed.header = { phoneLabel: parsed.header?.phoneLabel || 'Ph' };
+          const bnWrap = Array.isArray(parsed.branchHeaderFields)
+            ? !!parsed.branchHeaderFields.find((f: any) => f?.id === 'branchName')?.wrap
+            : false;
+          parsed.header = {
+            ...(parsed.header || {}),
+            phoneLabel: parsed.header?.phoneLabel || 'Ph',
+            storeNameWrap: parsed.header?.storeNameWrap !== undefined ? !!parsed.header.storeNameWrap : bnWrap
+          };
           this.syncActiveLayoutCache(branchCode, parsed, documentType);
           return parsed;
         } catch {
@@ -112,7 +119,14 @@ export class PrintStudioService {
             const parsed = JSON.parse(cached);
             if (!parsed.branchCode || parsed.branchCode === branchCode) {
               parsed.branchCode = branchCode;
-              parsed.header = { phoneLabel: parsed.header?.phoneLabel || 'Ph' };
+              const bnWrap = Array.isArray(parsed.branchHeaderFields)
+            ? !!parsed.branchHeaderFields.find((f: any) => f?.id === 'branchName')?.wrap
+            : false;
+          parsed.header = {
+            ...(parsed.header || {}),
+            phoneLabel: parsed.header?.phoneLabel || 'Ph',
+            storeNameWrap: parsed.header?.storeNameWrap !== undefined ? !!parsed.header.storeNameWrap : bnWrap
+          };
               return parsed;
             }
           } catch {}

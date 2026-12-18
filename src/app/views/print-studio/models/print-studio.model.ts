@@ -85,6 +85,7 @@ export interface LogoConfig {
 
 export interface StoreHeaderConfig {
   phoneLabel: 'Tel' | 'Ph' | 'Phone' | 'Mob' | 'WhatsApp';
+  storeNameWrap?: boolean;
   storeName?: string;
   tagline?: string;
   address?: string;
@@ -106,6 +107,12 @@ export interface ItemTableConfig {
   taxFont: 'default' | 'normal' | 'bold' | 'big' | 'big_bold';
   amountFont: 'default' | 'normal' | 'bold' | 'big' | 'big_bold';
   columns: ItemColumnItem[];
+  /** Item line-la Qty-ku ".00" venumaa (OFF: 2, ON: 2.00). Default OFF */
+  qtyDecimals?: boolean;
+  /** Item line-la Rate-ku ".00" venumaa (OFF: 40, ON: 40.00). Default ON */
+  rateDecimals?: boolean;
+  /** Item line-la Amount-ku ".00" venumaa (OFF: 80, ON: 80.00). Default ON */
+  amountDecimals?: boolean;
 }
 
 export interface TotalsConfig {
@@ -161,6 +168,7 @@ export type BranchHeaderFieldId =
   | 'email'
   | 'website'
   | 'address'
+  | 'docTypeLabel'
   | 'pinCode'
   | 'countryName'
   | 'stateName'
@@ -187,11 +195,14 @@ export interface BranchHeaderFieldDef {
   isFooter?: boolean;
 }
 
-/** Stored inside Receipt_Templates Layout_Json: 1/0 toggle + order ONLY (zero Branch Master data stored) */
+/** Stored inside Receipt_Templates Layout_Json: 1/0 toggle + order + template-only override value + per-field fontSize/wrap */
 export interface BranchHeaderFieldFlag {
   id: BranchHeaderFieldId;
   enabled: 0 | 1;
   order: number;
+  value?: string;
+  fontSize?: number;
+  wrap?: boolean;
 }
 
 export const BRANCH_HEADER_FIELD_DEFS: BranchHeaderFieldDef[] = [
@@ -216,6 +227,7 @@ export const BRANCH_HEADER_FIELD_DEFS: BranchHeaderFieldDef[] = [
   { id: 'fssaiNo',      label: 'FSSAI No',        apiKey: 'FSSAI_No',       section: 'tax',          sectionLabel: 'Tax / Registration Details', prefix: 'FSSAI:',       defaultEnabled: 0 },
   // Receipt Header / Footer
   { id: 'header',       label: 'Header',          apiKey: 'Header',         section: 'headerFooter', sectionLabel: 'Receipt Header / Footer',    prefix: '',             defaultEnabled: 1 },
+  { id: 'docTypeLabel', label: 'Type',            apiKey: 'Document_Type_Label', section: 'headerFooter', sectionLabel: 'Header Title',          prefix: '',             defaultEnabled: 1 },
   { id: 'footer',       label: 'Footer',          apiKey: 'Footer',         section: 'headerFooter', sectionLabel: 'Receipt Header / Footer',    prefix: '',             defaultEnabled: 1, isFooter: true }
 ];
 

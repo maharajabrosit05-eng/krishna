@@ -445,11 +445,9 @@ export class LoginComponent implements OnInit {
             }
             this.toastService.show('success', `Opened financial year ${fy} (view only - billing disabled).`);
             this.router.navigate([isAdmin || this.authService.canAccessCategory('DASHBOARD') ? '/dashboard' : '/reports']);
-          } else if (isAdmin) {
-            // Admin lands on Dashboard, others (Manager, Cashier, Waiter) land directly on POS
-            this.router.navigate(['/dashboard']);
           } else {
-            this.router.navigate(['/pos']);
+            // Ellaa users-um Home page-ku: angirundhu POS View / Classic View select
+            this.router.navigate(['/home']);
           }
         } else {
           this.formError = res?.message || res?.Message || 'Invalid Credentials for the selected Branch.';

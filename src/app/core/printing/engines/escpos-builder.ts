@@ -15,13 +15,49 @@ export const PAPER_80MM_42: PaperProfile = { width: '80mm-42', charsPerLine: 42,
 export const PAPER_80MM: PaperProfile = { width: '80mm', charsPerLine: 48, dotWidth: 576 };
 export const PAPER_112MM: PaperProfile = { width: '112mm', charsPerLine: 64, dotWidth: 832 };
 
+export type CanonicalPaperSize = '58mm' | '80mm-42' | '80mm-48' | '112mm';
+
+/** Parses raw width token (e.g. '384', '504', '576-48', '832', '58mm', '80mm-42') into canonical paper size */
+export function normalizePaperSizeToken(rawWidth: any): CanonicalPaperSize | null {
+  const w = String(rawWidth ?? '').toLowerCase().trim();
+  if (!w) return null;
+  if (w.includes('58') || w === '384' || w.includes('2 inch')) return '58mm';
+  if (w.includes('112') || w === '832') return '112mm';
+  if (w.includes('42') || w === '504' || w.includes('70mm') || w.includes('72mm')) return '80mm-42';
+  if (w.includes('80') || w.includes('576') || w.includes('48')) return '80mm-48';
+  return null;
+}
+
+/**
+ * Extracts explicit counter paper size strictly from counter printer config (Printer_Width / Interface_Detail.Paper_Width / Paper_Width).
+ */
+export function extractCounterPaperSize(configOrWidth: any): CanonicalPaperSize | null {
+  if (!configOrWidth) return null;
+  if (typeof configOrWidth === 'string' || typeof configOrWidth === 'number') {
+    return normalizePaperSizeToken(configOrWidth);
+  }
+  let detailPaperWidth: any;
+  const rawDetail = configOrWidth.Interface_Detail ?? configOrWidth.interfaceDetail;
+  if (rawDetail) {
+    try {
+      const parsed = typeof rawDetail === 'string' ? JSON.parse(rawDetail) : rawDetail;
+      detailPaperWidth = parsed?.Paper_Width ?? parsed?.Printer_Width;
+    } catch {}
+  }
+  const candidates = [configOrWidth.Printer_Width, detailPaperWidth, configOrWidth.Paper_Width];
+  for (const cand of candidates) {
+    const token = normalizePaperSizeToken(cand);
+    if (token) return token;
+  }
+  return null;
+}
+
 /** Resolves paper profile cleanly across Standard 80mm (48 cols), Touch POS (42 cols), 58mm, and 112mm */
 export function resolvePaperProfile(width: string = '80mm-48'): PaperProfile {
-  const w = (width || '').toLowerCase().trim();
-  if (w.includes('58') || w === '384') return PAPER_58MM;
-  if (w.includes('112') || w === '832') return PAPER_112MM;
-  if (w.includes('42') || w === '504' || w.includes('70mm') || w === '72mm') return PAPER_80MM_42;
-  // Standard 80mm / 576 / 80mm-48 / 576-48 defaults to 48 columns
+  const token = normalizePaperSizeToken(width);
+  if (token === '58mm') return PAPER_58MM;
+  if (token === '112mm') return PAPER_112MM;
+  if (token === '80mm-42') return PAPER_80MM_42;
   return PAPER_80MM;
 }
 
@@ -211,6 +247,26 @@ export class ESCPOSBuilder {
     if (str) this.text(str);
     this.buffer.push(LF);
     return this;
+  }
+
+  /** Set hardware line spacing in dots (ESC 3 n) */
+  setLineSpacing(dots: number): this {
+    const n = Math.max(0, Math.min(255, Math.round(dots)));
+    this.buffer.push(ESC, 0x33, n);
+    return this;
+  }
+
+  /** Restore printer default line spacing (ESC 2) */
+  resetLineSpacing(): this {
+    this.buffer.push(ESC, 0x32);
+    return this;
+  }
+
+  /** Print a horizontal divider with tight vertical line spacing */
+  tightDivider(dots: number = 22, char?: string): this {
+    this.setLineSpacing(dots);
+    this.divider(char);
+    return this.resetLineSpacing();
   }
 
   /** Print a horizontal divider rule spanning the exact charsPerLine */

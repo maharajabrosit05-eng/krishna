@@ -91,8 +91,10 @@
           (keydown.enter)="navigateTo(item.url, item.active, item.name)"
         >
           <!-- Left: Title -->
+          <span class="item-icon-tile" [attr.data-sec]="sec.number">{{ itemInitials(item.name) }}</span>
           <div class="item-text-group">
             <span class="item-title">{{ item.name }}</span>
+            <span class="item-desc" *ngIf="item.description">{{ item.description }}</span>
           </div>
 
           <!-- Right: Status Dot / Badge & Chevron -->

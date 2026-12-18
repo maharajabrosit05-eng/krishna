@@ -33,6 +33,20 @@
           </select>
         </div>
 
+        @if (autoSaveState === 'saving') {
+          <span style="font-size: 11.5px; font-weight: 600; color: #2563EB; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 6px; padding: 4px 9px; white-space: nowrap;">
+            Saving ({{ branchCode }})...
+          </span>
+        } @else if (autoSaveState === 'saved') {
+          <span style="font-size: 11.5px; font-weight: 600; color: #15803D; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 6px; padding: 4px 9px; white-space: nowrap;">
+            Saved to DB ✓ ({{ branchCode }})
+          </span>
+        } @else if (autoSaveState === 'error') {
+          <span style="font-size: 11.5px; font-weight: 600; color: #DC2626; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 6px; padding: 4px 9px; white-space: nowrap;">
+            Auto-save failed
+          </span>
+        }
+
         <div class="ps-search-bar">
           <input type="text" [(ngModel)]="searchFilter" placeholder="Find a setting.. e.g. logo, paper size, tax" />
         </div>

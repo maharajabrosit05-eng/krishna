@@ -411,7 +411,9 @@
               [step]="isItemKg(fastSelectedItem) ? '0.001' : '1'"
               [min]="isItemKg(fastSelectedItem) ? '0.001' : '1'"
               [(ngModel)]="fastEntryQty"
-              (focus)="onFastQtyFocus()"
+              (focus)="onFastQtyFocus(); selectQtyText($event)"
+              (click)="selectQtyText($event)"
+              (blur)="onFastQtyBlur()"
               (keydown)="onFastQtyKeydown($event)" />
           </div>
 
@@ -572,7 +574,8 @@
 
       <!-- 1. Left Card: Order Charges & Delivery Details -->
       <div class="col-xl-5 col-lg-5 col-md-12 col-12" [class.z-index-datetime-active]="isDateTimePickerOpen">
-        <div class="preorder-card preorder-card--charges h-100" [class.z-index-datetime-active]="isDateTimePickerOpen">
+        <div class="preorder-card preorder-card--charges h-100" [class.z-index-datetime-active]="isDateTimePickerOpen"
+          (keydown)="onCardArrowNav($event)">
           <div class="preorder-card__header charges-header-banner d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2">
               <span class="preorder-card__badge-icon">🏷️</span>
@@ -820,7 +823,7 @@
 
       <!-- 2. Middle Card: Advance Payment (One by One Modes List) -->
       <div class="col-xl-3 col-lg-3 col-md-6 col-12">
-        <div class="preorder-card preorder-card--advance h-100 d-flex flex-column">
+        <div class="preorder-card preorder-card--advance h-100 d-flex flex-column" (keydown)="onCardArrowNav($event)">
           <div class="preorder-card__header advance-header-banner d-flex align-items-center justify-content-between flex-wrap gap-1 mb-1">
             <div class="d-flex align-items-center gap-1.5">
               <span class="preorder-card__badge-icon">💵</span>
@@ -1333,21 +1336,35 @@
       <div class="preorder-modal-body preorder-receipt-modal-body p-3" *ngIf="!isLoadingDetail && selectedOrderDetail">
         <div class="preorder-receipt-paper">
 
-          <!-- 1. Store Header (Synced with Branch Master + Print Studio) -->
+          <!-- 1. Store Header (Dynamic order: Heading -> Logo -> Details/Address) -->
           <div class="receipt-store-header text-center pb-1">
-            <img *ngIf="receiptLogoUrl" [src]="receiptLogoUrl" alt="Store Logo" class="receipt-store-logo" />
             <ng-container *ngIf="storeHeaderLines.length > 0; else legacyPreOrderHdr">
-              <div *ngFor="let ln of storeHeaderLines"
-                   [ngClass]="ln.isTitle ? 'receipt-store-name' : 'receipt-store-address'">{{ ln.text }}</div>
+              <div *ngFor="let ln of storeHeadingLines"
+                   class="receipt-store-name"
+                   [style.font-size.px]="15 + (ln.fontSize || 0) * 0.55"
+                   [style.white-space]="storeNameWrap ? 'normal' : 'nowrap'"
+                   [style.overflow]="storeNameWrap ? 'visible' : 'hidden'"
+                   [style.text-overflow]="storeNameWrap ? 'clip' : 'ellipsis'">{{ ln.text }}</div>
+              <img *ngIf="receiptLogoUrl" [src]="receiptLogoUrl" alt="Store Logo" class="receipt-store-logo" />
+              <div *ngFor="let ln of storeDetailLines"
+                   class="receipt-store-address"
+                   [style.font-size.px]="11.5 + (ln.fontSize || 0) * 0.55"
+                   [style.font-weight]="(ln.fontSize || 0) >= 4 ? '600' : 'normal'">{{ ln.text }}</div>
             </ng-container>
             <ng-template #legacyPreOrderHdr>
               <div class="receipt-store-name">{{ storeName }}</div>
+              <img *ngIf="receiptLogoUrl" [src]="receiptLogoUrl" alt="Store Logo" class="receipt-store-logo" />
               <div class="receipt-store-address" *ngIf="storeTagline">{{ storeTagline }}</div>
               <div class="receipt-store-address" *ngIf="storeAddress">{{ storeAddress }}</div>
               <div class="receipt-store-contact" *ngIf="storePhone">{{ storePhoneLabel }}: {{ storePhone }}</div>
               <div class="receipt-store-contact" *ngIf="storeGstin">GSTIN: {{ storeGstin }}</div>
             </ng-template>
           </div>
+
+          <ng-container *ngIf="storeDocTypeLines.length > 0">
+            <div class="receipt-dashed-divider"></div>
+            <div class="receipt-store-doctype" *ngFor="let dt of storeDocTypeLines">{{ dt }}</div>
+          </ng-container>
 
           <div class="receipt-dashed-divider"></div>
 

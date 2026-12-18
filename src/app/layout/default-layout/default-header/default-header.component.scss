@@ -120,3 +120,100 @@
   color: inherit;
   font-weight: 600;
 }
+
+/* ===== Profile pill (POS header maari) ===== */
+.hdr-profile__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 12px 4px 5px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  &:hover, &[aria-expanded="true"] { border-color: #c7d2fe; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.12); }
+}
+.hdr-profile__avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+}
+.hdr-profile__avatar--lg { width: 42px; height: 42px; font-size: 17px; }
+.hdr-profile__text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; min-width: 0; }
+.hdr-profile__name { font-size: 13.5px; font-weight: 800; color: #0f172a; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hdr-profile__role { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
+.hdr-profile__chev { color: #64748b; }
+.hdr-profile__menu {
+  min-width: 260px;
+  padding: 8px !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16) !important;
+  list-style: none;
+}
+.hdr-profile__menu-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.hdr-profile__menu-info { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.hdr-profile__meta { font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hdr-profile__item {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px !important;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hdr-profile__item:hover { color: #dc2626 !important; &:hover { background: #fef2f2 !important; } }
+
+.hdr-profile__item--danger { color: #fc0101 !important; &:hover { background: #fef2f2 !important; } }
+@media (max-width: 768px) { .hdr-profile__text { display: none; } }
+
+/* ===== Branch / Counter chips (label + full name) ===== */
+.hdr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 14px 4px 5px;
+  border-radius: 12px;
+  border: 1px solid var(--hc-border, #e2e8f0);
+  background: var(--hc-bg, #ffffff);
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  text-align: left;
+  max-width: 360px;
+  min-width: 0;
+}
+button.hdr-chip { cursor: pointer; transition: box-shadow 0.15s ease, transform 0.12s ease;
+  &:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); } }
+.hdr-chip__icon {
+  width: 34px; height: 34px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px; color: #ffffff;
+  background: var(--hc-icon, #64748b);
+}
+.hdr-chip__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.hdr-chip__label { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hc-label, #64748b); }
+.hdr-chip__value { font-size: 14px; font-weight: 700; color: var(--hc-value, #0f172a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hdr-chip--branch  { --hc-bg: #eff6ff; --hc-border: #bfdbfe; --hc-icon: linear-gradient(135deg, #2563eb, #4f46e5); --hc-label: #2563eb; --hc-value: #1e3a8a; }
+.hdr-chip--counter { --hc-bg: #ecfdf5; --hc-border: #a7f3d0; --hc-icon: linear-gradient(135deg, #059669, #10b981); --hc-label: #059669; --hc-value: #065f46; }
+@media (max-width: 992px) { .hdr-chip__icon { display: none; } .hdr-chip { max-width: 200px; padding-left: 12px; } }
+@media (max-width: 640px) { .hdr-chip--counter { display: none; } }

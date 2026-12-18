@@ -5,13 +5,22 @@
 export const environment = {
   production: false,
 
-  apiBaseUrl: 'http://localhost:5153',
-  apiUrl: 'http://localhost:5153',
+  // apiBaseUrl: 'http://localhost:5153',
+  // apiUrl: 'http://localhost:5153',
+
+  apiBaseUrl: 'https://posapi.brositpos.com',
+  apiUrl: 'https://posapi.brositpos.com',
+
+
+  // apiBaseUrl: 'https://krishnasweetsapi.brositpos.com',
+  // apiUrl: 'https://krishnasweetsapi.brositpos.com',
+
 
 
   // apiBaseUrl: 'https://krishnasweetsapi.brositecom.com',
   // apiUrl: 'https://krishnasweetsapi.brositecom.com',
 
+  
   //apiBaseUrl: 'https://bismillahapi.brositpos.com',
   // --- NEW LIVE CLOUD API (brositpos.com) ---
   //apiBaseUrl: 'https://smartposapi.brositpos.com',

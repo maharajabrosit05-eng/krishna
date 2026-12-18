@@ -217,4 +217,12 @@ export class MastersHubComponent implements OnInit {
     this.searchQuery = '';
     this.searchInputRef?.nativeElement?.focus();
   }
+
+  /** Card icon tile-ku 2 ezhuthu: "HSN & GST TAX" -> "HG", "PRODUCTS" -> "PR" */
+  itemInitials(name: string): string {
+    const words = String(name || '').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !['OF', 'AND', 'THE'].includes(w.toUpperCase()));
+    if (words.length === 0) return '•';
+    if (words.length === 1) return words[0].substring(0, 2).toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
 }

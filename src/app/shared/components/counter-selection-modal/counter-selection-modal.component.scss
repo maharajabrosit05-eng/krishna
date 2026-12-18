@@ -281,3 +281,189 @@
     padding: 14px 15px;
   }
 }
+
+/* ===== Counter cards v2: counter name mattum ===== */
+.cs-subtitle {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary, #64748b);
+}
+.cs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+.cs-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 118px;
+  padding: 18px 12px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+
+  &:hover {
+    border-color: #a5b4fc;
+    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.12);
+    transform: translateY(-2px);
+  }
+  &:focus-visible { outline: 3px solid rgba(79, 70, 229, 0.35); outline-offset: 2px; }
+}
+.cs-card__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4f46e5;
+  background: #eef2ff;
+}
+.cs-card__name {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #0f172a;
+  text-align: center;
+  line-height: 1.2;
+  word-break: break-word;
+}
+.cs-card--selected {
+  border-color: #4f46e5;
+  background: linear-gradient(180deg, #f5f7ff 0%, #eef2ff 100%);
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.16);
+  .cs-card__icon { color: #ffffff; background: #4f46e5; }
+  .cs-card__name { color: #3730a3; }
+}
+.cs-card__check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: #4f46e5;
+}
+.cs-card--locked { opacity: 0.55; cursor: not-allowed; }
+.cs-empty {
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--text-secondary, #64748b);
+}
+
+/* ===== v2: clean, premium counter picker ===== */
+.counter-modal-container {
+  border-radius: 22px !important;
+  overflow: hidden;
+  box-shadow: 0 30px 80px rgba(15, 23, 42, 0.35) !important;
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+}
+.cs-head {
+  padding: 20px 22px !important;
+  background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 70%) !important;
+  border-bottom: 1px solid #e5e7eb !important;
+}
+.cs-head__left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.cs-head__icon {
+  width: 46px; height: 46px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 14px; color: #ffffff;
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.3);
+}
+.cs-head .counter-modal-title { font-size: 1.15rem !important; font-weight: 800 !important; color: #0f172a !important; margin: 0 !important; }
+.cs-subtitle { font-size: 12.5px !important; color: #64748b !important; margin: 2px 0 0 !important; }
+
+.cs-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)) !important;
+  gap: 14px !important;
+  padding: 4px 2px !important;
+}
+.cs-card {
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  min-height: 150px;
+  padding: 20px 14px 16px !important;
+  border: 1.5px solid #e5e7eb !important;
+  border-radius: 18px !important;
+  background: #ffffff !important;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease !important;
+  &:hover { transform: translateY(-3px); border-color: #a5b4fc !important; box-shadow: 0 12px 26px rgba(79, 70, 229, 0.14) !important; }
+  &:focus-visible { outline: 3px solid rgba(79, 70, 229, 0.35); outline-offset: 2px; }
+}
+.cs-card__icon {
+  width: 56px !important; height: 56px !important;
+  border-radius: 16px !important;
+  display: inline-flex !important; align-items: center; justify-content: center;
+  color: #4f46e5 !important;
+  background: #eef2ff !important;
+}
+.cs-card__name { font-size: 15px !important; font-weight: 800 !important; color: #0f172a !important; letter-spacing: 0.01em; line-height: 1.2; }
+.cs-card__hint { font-size: 11.5px; font-weight: 600; color: #94a3b8; }
+.cs-card--selected {
+  border-color: #4f46e5 !important;
+  background: linear-gradient(180deg, #eef2ff 0%, #ffffff 100%) !important;
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14), 0 12px 26px rgba(79, 70, 229, 0.18) !important;
+  .cs-card__icon { color: #ffffff !important; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%) !important; }
+  .cs-card__name { color: #3730a3 !important; }
+  .cs-card__hint { color: #4f46e5; }
+}
+.cs-card__check {
+  top: 10px !important; right: 10px !important;
+  width: 22px !important; height: 22px !important;
+  background: #4f46e5 !important; color: #ffffff !important;
+  border-radius: 50% !important;
+}
+.counter-modal-footer { padding: 14px 22px !important; background: #fbfcfe; border-top: 1px solid #eef2f7; }
+.counter-modal-footer .btn-counter-close {
+  height: 42px; min-width: 110px; padding: 0 20px !important;
+  border-radius: 12px !important; border: 1.5px solid #cbd5e1 !important;
+  background: #ffffff !important; color: #334155 !important; font-weight: 700 !important;
+  &:hover { background: #f1f5f9 !important; }
+}
+
+/* ===== v3: icon illa, name mela + "Tap to select" keezha, select = green ===== */
+.cs-card__icon, .cs-head__icon { display: none !important; }
+.cs-card {
+  flex-direction: column !important;
+  min-height: 110px !important;
+  padding: 18px 14px !important;
+}
+.cs-card__text { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; width: 100%; }
+.cs-card__name {
+  display: block; width: 100%;
+  font-size: 16px !important; font-weight: 800 !important; color: #0f172a !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+}
+.cs-card__hint { display: block; font-size: 12px !important; font-weight: 600 !important; color: #94a3b8 !important; }
+.cs-card:hover { border-color: #86efac !important; box-shadow: 0 12px 26px rgba(22, 163, 74, 0.14) !important; }
+.cs-card--selected {
+  border-color: #16a34a !important;
+  background: linear-gradient(180deg, #dcfce7 0%, #f0fdf4 100%) !important;
+  box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.14), 0 12px 26px rgba(22, 163, 74, 0.16) !important;
+  .cs-card__name { color: #14532d !important; }
+  .cs-card__hint { color: #15803d !important; }
+}
+.cs-card__check { background: #16a34a !important; }
+.cs-head { background: #ffffff !important; }
+@media (max-width: 576px) {
+  .cs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .cs-card { min-height: 90px !important; }
+}

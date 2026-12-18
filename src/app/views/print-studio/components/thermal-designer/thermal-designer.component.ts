@@ -11,6 +11,8 @@ import { AppSettingsService } from '../../../app-settings/app-settings.service';
 import {
   saveBranchPrintExtras,
   buildBranchHeaderFieldStates,
+  getBranchFieldValue,
+  resolveBranchFieldOrder,
   ResolvedBranchHeaderState
 } from '../../../../core/printing/branch-print-extras';
 
@@ -20,7 +22,7 @@ import {
   BRANCH_HEADER_FIELD_DEFS, BranchHeaderFieldFlag
 } from '../../models/print-studio.model';
 import {
-  BUSINESS_TEMPLATES, STYLE_PRESETS_INFO, DEFAULT_RECEIPT_LAYOUT, THERMAL_FONT_FAMILIES
+  BUSINESS_TEMPLATES, STYLE_PRESETS_INFO, DEFAULT_RECEIPT_LAYOUT, THERMAL_FONT_FAMILIES, normalizeItemColumns
 } from '../../models/thermal-presets.data';
 
 @Component({
@@ -39,6 +41,8 @@ export class ThermalDesignerComponent {
     this._layout = val;
     if (val) {
       if (!val.header) val.header = { phoneLabel: 'Ph' };
+      if (!val.items) val.items = { ...DEFAULT_RECEIPT_LAYOUT.items };
+      val.items.columns = normalizeItemColumns(val.items.columns);
       this.ensureMetaFields();
       this.ensureBranchHeaderFields();
       this.rebuildBranchHeaderRows();
@@ -64,27 +68,42 @@ export class ThermalDesignerComponent {
   }
 
   branchHeaderRows: ResolvedBranchHeaderState[] = [];
+  docTypeRow: ResolvedBranchHeaderState | null = null;
 
   ensureBranchHeaderFields() {
     if (!this._layout) return;
+    if (!this._layout.header) this._layout.header = { phoneLabel: 'Ph', storeNameWrap: false };
     const existing = Array.isArray(this._layout.branchHeaderFields) ? this._layout.branchHeaderFields : [];
     const existingMap = new Map<string, BranchHeaderFieldFlag>();
     existing.forEach((f, idx) => {
       if (f?.id) {
+        const rawFs = Number((f as any).fontSize);
+        const fontSize = Number.isFinite(rawFs) ? Math.max(-6, Math.min(24, Math.round(rawFs))) : 0;
         existingMap.set(f.id, {
           id: f.id,
           enabled: f.enabled === 1 || (f.enabled as any) === true ? 1 : 0,
-          order: typeof f.order === 'number' ? f.order : idx
+          order: typeof f.order === 'number' ? f.order : idx,
+          ...(f.value !== undefined && f.value !== null ? { value: String(f.value) } : {}),
+          ...(fontSize !== 0 ? { fontSize } : {}),
+          ...(f.wrap !== undefined ? { wrap: !!f.wrap } : {})
         });
       }
     });
+
+    const resolvedWrap = this._layout.header.storeNameWrap !== undefined
+      ? !!this._layout.header.storeNameWrap
+      : !!existingMap.get('branchName')?.wrap;
+    this._layout.header.storeNameWrap = resolvedWrap;
 
     const normalized: BranchHeaderFieldFlag[] = BRANCH_HEADER_FIELD_DEFS.map((def, idx) => {
       const hit = existingMap.get(def.id);
       return {
         id: def.id,
         enabled: hit ? hit.enabled : def.defaultEnabled,
-        order: def.isFooter ? 999 : (hit ? hit.order : idx)
+        order: resolveBranchFieldOrder(def, idx, hit?.order, id => existingMap.get(id)?.order),
+        ...(hit && hit.value !== undefined ? { value: hit.value } : {}),
+        ...(hit && hit.fontSize ? { fontSize: hit.fontSize } : {}),
+        ...(def.id === 'branchName' ? { wrap: resolvedWrap } : {})
       };
     });
 
@@ -94,7 +113,9 @@ export class ThermalDesignerComponent {
   }
 
   private rebuildBranchHeaderRows(): void {
-    this.branchHeaderRows = buildBranchHeaderFieldStates(this._branchData, this._layout);
+    const allStates = buildBranchHeaderFieldStates(this._branchData, this._layout);
+    this.docTypeRow = allStates.find(r => r.id === 'docTypeLabel') || null;
+    this.branchHeaderRows = allStates.filter(r => r.id !== 'docTypeLabel');
   }
 
   ensureMetaFields() {
@@ -467,37 +488,41 @@ export class ThermalDesignerComponent {
   // ─── Store Header (Read-Only from Branch Master, 1/0 + Drag & Drop) ─────────
   updateHeader(field: string, value: any) {
     if (!this.layout.header) {
-      this.layout.header = { phoneLabel: 'Ph' };
+      this.layout.header = { phoneLabel: 'Ph', storeNameWrap: false };
     }
     (this.layout.header as any)[field] = value;
+    if (field === 'storeNameWrap') {
+      this.ensureBranchHeaderFields();
+      const bnItem = this.layout.branchHeaderFields?.find(f => f.id === 'branchName');
+      if (bnItem) {
+        bnItem.wrap = !!value;
+      }
+    }
     this.rebuildBranchHeaderRows();
     this.emit();
   }
 
-  dropBranchHeaderField(event: CdkDragDrop<ResolvedBranchHeaderState[]>) {
+  private reorderVisibleBranchFields(fromIdx: number, toIdx: number): void {
     this.ensureBranchHeaderFields();
+    const visible = [...this.branchHeaderRows];
+    if (fromIdx < 0 || fromIdx >= visible.length || toIdx < 0 || toIdx >= visible.length) return;
+    if (visible[fromIdx]?.isFooter || visible[toIdx]?.isFooter) return;
+    moveItemInArray(visible, fromIdx, toIdx);
+    const orderById = new Map<string, number>();
+    visible.forEach((r, idx) => orderById.set(r.id, r.isFooter ? 999 : idx));
     const list = this.layout.branchHeaderFields!;
-    const lastIdx = list.length - 1;
-    // Footer pinned at bottom
-    if (list[event.previousIndex]?.id === 'footer' || event.currentIndex >= lastIdx && list[lastIdx]?.id === 'footer') {
-      if (event.previousIndex === lastIdx || event.currentIndex === lastIdx) return;
-    }
-    moveItemInArray(list, event.previousIndex, event.currentIndex);
-    list.forEach((f, idx) => f.order = idx);
+    list.forEach(f => {
+      if (f.id === 'docTypeLabel') f.order = 998;
+      else f.order = orderById.get(f.id) ?? f.order;
+    });
+    list.sort((a, b) => a.order - b.order);
+    list.forEach((f, idx) => { f.order = f.id === 'footer' ? 999 : idx; });
     this.rebuildBranchHeaderRows();
     this.emit();
   }
 
   moveBranchHeaderField(idx: number, delta: -1 | 1) {
-    this.ensureBranchHeaderFields();
-    const list = this.layout.branchHeaderFields!;
-    const target = idx + delta;
-    if (target < 0 || target >= list.length) return;
-    if (list[idx]?.id === 'footer' || list[target]?.id === 'footer') return;
-    moveItemInArray(list, idx, target);
-    list.forEach((f, i) => f.order = i);
-    this.rebuildBranchHeaderRows();
-    this.emit();
+    this.reorderVisibleBranchFields(idx, idx + delta);
   }
 
   toggleBranchHeaderField(row: ResolvedBranchHeaderState) {
@@ -509,6 +534,90 @@ export class ThermalDesignerComponent {
     item.enabled = item.enabled === 1 ? 0 : 1;
     this.rebuildBranchHeaderRows();
     this.emit();
+  }
+
+  getBranchInputValue(row: ResolvedBranchHeaderState): string {
+    this.ensureBranchHeaderFields();
+    const item = this.layout.branchHeaderFields?.find(f => f.id === row.id);
+    if (item && item.value !== undefined && item.value !== null) {
+      return String(item.value);
+    }
+    return getBranchFieldValue(this._branchData, row.id) || row.rawValue || '';
+  }
+
+  onBranchFieldChange(row: ResolvedBranchHeaderState, value: string): void {
+    this.ensureBranchHeaderFields();
+    const item = this.layout.branchHeaderFields!.find(f => f.id === row.id);
+    if (item) {
+      item.value = value ?? '';
+    }
+    this.rebuildBranchHeaderRows();
+    this.emit();
+  }
+
+  getBranchFieldFontSize(row: ResolvedBranchHeaderState): number {
+    const item = this.layout?.branchHeaderFields?.find(f => f.id === row.id);
+    const val = Number(item?.fontSize ?? row.fontSize ?? 0);
+    return Number.isFinite(val) ? Math.max(-6, Math.min(24, Math.round(val))) : 0;
+  }
+
+  stepBranchFieldFontSize(row: ResolvedBranchHeaderState, delta: number): void {
+    if (!row.hasData) return;
+    this.ensureBranchHeaderFields();
+    const item = this.layout.branchHeaderFields!.find(f => f.id === row.id);
+    if (!item) return;
+    const next = Math.max(-6, Math.min(24, this.getBranchFieldFontSize(row) + delta));
+    if (next === 0) {
+      delete item.fontSize;
+    } else {
+      item.fontSize = next;
+    }
+    this.rebuildBranchHeaderRows();
+    this.emit();
+  }
+
+  resetBranchFieldFontSize(row: ResolvedBranchHeaderState): void {
+    if (!row.hasData || this.getBranchFieldFontSize(row) === 0) return;
+    this.ensureBranchHeaderFields();
+    const item = this.layout.branchHeaderFields!.find(f => f.id === row.id);
+    if (!item) return;
+    delete item.fontSize;
+    this.rebuildBranchHeaderRows();
+    this.emit();
+  }
+
+  formatBranchFieldFontSize(delta: number): string {
+    if (!delta) return 'Def';
+    return delta > 0 ? `+${delta}` : `${delta}`;
+  }
+
+  isMultilineBranchField(id: string): boolean {
+    return id === 'address' || id === 'header' || id === 'footer';
+  }
+
+  getBranchFieldMaxLength(id: string): number {
+    switch (id) {
+      case 'branchName':   return 150;
+      case 'phoneNo':
+      case 'mobileNo':
+      case 'stateCode':
+      case 'panNo':        return 20;
+      case 'pinCode':      return 10;
+      case 'fssaiNo':      return 30;
+      case 'gstUin':
+      case 'serviceTaxNo':
+      case 'cinNo':        return 50;
+      case 'city':
+      case 'stateName':
+      case 'countryName':
+      case 'docTypeLabel': return 100;
+      case 'email':        return 150;
+      case 'website':      return 250;
+      case 'address':      return 500;
+      case 'header':
+      case 'footer':       return 2000;
+      default:             return 200;
+    }
   }
 
   trackByHeaderFieldId(_: number, row: ResolvedBranchHeaderState) { return row.id; }
@@ -734,32 +843,47 @@ export class ThermalDesignerComponent {
   }
 
   // ─── Drag & Drop Columns ─────────────────────────────────────────────────────
+  private getMovableColumnBounds(): { first: number; last: number } {
+    const cols = this.layout.items.columns;
+    let first = -1;
+    let last = -1;
+    cols.forEach((c, idx) => {
+      if (!c.isFixed) {
+        if (first === -1) first = idx;
+        last = idx;
+      }
+    });
+    return { first, last };
+  }
+
   dropColumn(event: CdkDragDrop<ItemColumnItem[]>) {
-    // Item (index 0) always first, Amount (last index) always last
-    const maxIdx = this.layout.items.columns.length - 1;
-    if (event.previousIndex === 0 || event.currentIndex === 0) return;
-    if (event.previousIndex === maxIdx || event.currentIndex === maxIdx) return;
+    const { first, last } = this.getMovableColumnBounds();
+    if (first === -1) return;
+    if (event.previousIndex < first || event.previousIndex > last) return;
+    if (event.currentIndex < first || event.currentIndex > last) return;
     moveItemInArray(this.layout.items.columns, event.previousIndex, event.currentIndex);
     this.layout.items.columns.forEach((col, idx) => col.order = idx);
     this.emit();
   }
 
   moveColumnUp(idx: number) {
-    if (idx <= 1) return;
+    const { first } = this.getMovableColumnBounds();
+    if (first === -1 || idx <= first) return;
     moveItemInArray(this.layout.items.columns, idx, idx - 1);
     this.layout.items.columns.forEach((col, i) => col.order = i);
     this.emit();
   }
 
   moveColumnDown(idx: number) {
-    if (idx >= this.layout.items.columns.length - 2) return;
+    const { last } = this.getMovableColumnBounds();
+    if (last === -1 || idx >= last) return;
     moveItemInArray(this.layout.items.columns, idx, idx + 1);
     this.layout.items.columns.forEach((col, i) => col.order = i);
     this.emit();
   }
 
   toggleColumn(col: ItemColumnItem) {
-    if (col.isFixed) return;
+    if (col.isFixed && col.id !== 'sno') return;
     col.enabled = !col.enabled;
     this.emit();
   }
