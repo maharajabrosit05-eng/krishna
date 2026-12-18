@@ -1,5 +1,5 @@
 .report-category-page {
-  font-family: 'Inter', sans-serif;
+  font-family: "Inter", sans-serif;
 }
 
 .form-select,
@@ -68,13 +68,13 @@
 }
 
 /* Bill-wise report premium highlight style on the last 5 columns only */
-.bill-wise-highlight ::ng-deep .table th:nth-last-child(-n+5) {
+.bill-wise-highlight ::ng-deep .table th:nth-last-child(-n + 5) {
   background: #dbeafe !important;
   color: #1e40af !important;
   border-color: #bfdbfe !important;
 }
 
-.bill-wise-highlight ::ng-deep .table td:nth-last-child(-n+5) {
+.bill-wise-highlight ::ng-deep .table td:nth-last-child(-n + 5) {
   background: #f0f6ff !important;
   border-color: #dbeafe !important;
   color: #1e293b !important;
@@ -133,7 +133,9 @@
   color: #3b82f6;
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  transition: transform 0.2s ease, background 0.15s ease;
+  transition:
+    transform 0.2s ease,
+    background 0.15s ease;
 }
 
 .expand-toggle-btn.expanded {
@@ -203,13 +205,21 @@
 .executive-card {
   border: 1px solid rgba(0, 0, 0, 0.08) !important;
   border-radius: 12px !important;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04), 0 0 1px 1px rgba(0, 0, 0, 0.05) !important;
-  transition: box-shadow 0.25s ease, transform 0.2s ease;
+  box-shadow:
+    0 4px 20px -2px rgba(0, 0, 0, 0.08),
+    0 2px 6px -1px rgba(0, 0, 0, 0.04),
+    0 0 1px 1px rgba(0, 0, 0, 0.05) !important;
+  transition:
+    box-shadow 0.25s ease,
+    transform 0.2s ease;
   background: #ffffff !important;
 }
 
 .executive-card:hover {
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.06), 0 0 1px 1px rgba(0, 0, 0, 0.06) !important;
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.12),
+    0 4px 12px rgba(0, 0, 0, 0.06),
+    0 0 1px 1px rgba(0, 0, 0, 0.06) !important;
 }
 
 .executive-card-header {
@@ -228,7 +238,9 @@
   color: #3b82f6;
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  transition: transform 0.2s ease, background 0.15s ease;
+  transition:
+    transform 0.2s ease,
+    background 0.15s ease;
 }
 
 .accordion-arrow-btn.expanded {
@@ -348,7 +360,7 @@
 
 /* Professional Day Book / Turnover Adjustment Unified Enterprise Theme */
 .report-category-page {
-  font-family: 'Inter', sans-serif;
+  font-family: "Inter", sans-serif;
 
   // ===== TOP HEADER BAR (DAY BOOK STYLE - APPLIED ACROSS ALL REPORTS) =====
   .daybook-header {
@@ -1162,7 +1174,13 @@
     table-layout: auto;
     border-collapse: separate;
     border-spacing: 0;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    font-family:
+      "Plus Jakarta Sans",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif !important;
 
     thead {
       position: sticky;
@@ -1235,7 +1253,10 @@
     justify-content: space-between;
     box-shadow: 0 -2px 6px rgba(15, 23, 42, 0.05);
     z-index: 10;
-    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif !important;
+    font-family:
+      "Plus Jakarta Sans",
+      -apple-system,
+      sans-serif !important;
 
     .footer-left {
       display: flex;
@@ -1490,16 +1511,37 @@
    ============================================================================ */
 .report-category-page.sales-report-bold {
   .summary-stat-pill .stat-value {
-    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    font-family:
+      "Plus Jakarta Sans",
+      "Inter",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif !important;
     font-weight: 800 !important;
   }
 
   /* Standard DataTable Reports (Bill-wise, Item-wise, Day Summary, Order Type, Top Products, Collection, Mode Breakup, GST Report, Cancelled Bills) */
   ::ng-deep app-data-table .variant-table {
-    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    font-family:
+      "Plus Jakarta Sans",
+      "Inter",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif !important;
 
     thead th {
-      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-family:
+        "Plus Jakarta Sans",
+        "Inter",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif !important;
       font-size: 12px !important;
       font-weight: 800 !important;
       letter-spacing: 0.04em !important;
@@ -1512,7 +1554,14 @@
     }
 
     tbody td {
-      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-family:
+        "Plus Jakarta Sans",
+        "Inter",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif !important;
       font-size: 14px !important;
       font-weight: 800 !important;
       color: #0f172a !important;
@@ -1523,7 +1572,14 @@
     }
 
     tbody td.mono-num {
-      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-family:
+        "Plus Jakarta Sans",
+        "Inter",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif !important;
       font-size: 14px !important;
       font-weight: 800 !important;
       font-variant-numeric: tabular-nums !important;
@@ -1540,7 +1596,14 @@
   /* Sales Summary (Vertical 2-Column Table) */
   .sales-summary-vertical-container {
     .sales-summary-vertical-table {
-      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-family:
+        "Plus Jakarta Sans",
+        "Inter",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif !important;
 
       thead th {
         font-size: 12.5px !important;
@@ -1565,7 +1628,14 @@
 
         .sales-summary-value,
         .sales-summary-value.font-mono-data {
-          font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+          font-family:
+            "Plus Jakarta Sans",
+            "Inter",
+            -apple-system,
+            BlinkMacSystemFont,
+            "Segoe UI",
+            Roboto,
+            sans-serif !important;
           font-size: 14.5px !important;
           font-weight: 800 !important;
           font-variant-numeric: tabular-nums !important;
@@ -1601,13 +1671,27 @@
   /* Executive Sales Summary */
   .executive-summary-container {
     .font-mono-data {
-      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-family:
+        "Plus Jakarta Sans",
+        "Inter",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif !important;
       font-variant-numeric: tabular-nums !important;
       font-weight: 800 !important;
     }
 
     .table {
-      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-family:
+        "Plus Jakarta Sans",
+        "Inter",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif !important;
 
       thead th {
         font-size: 12px !important;
@@ -1617,7 +1701,14 @@
       }
 
       tbody td {
-        font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        font-family:
+          "Plus Jakarta Sans",
+          "Inter",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif !important;
         font-size: 14px !important;
         font-weight: 800 !important;
         color: #0f172a !important;
@@ -1652,7 +1743,14 @@
   /* Turnover Adjustment (Sales Trim) */
   .sales-trim-wrapper {
     .font-mono-data {
-      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-family:
+        "Plus Jakarta Sans",
+        "Inter",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif !important;
       font-variant-numeric: tabular-nums !important;
     }
 
@@ -1661,7 +1759,14 @@
     }
 
     .daybook-table {
-      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-family:
+        "Plus Jakarta Sans",
+        "Inter",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif !important;
 
       thead tr th {
         font-size: 12px !important;
@@ -1703,7 +1808,14 @@
     }
 
     .daybook-docked-footer {
-      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-family:
+        "Plus Jakarta Sans",
+        "Inter",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif !important;
 
       .footer-title {
         font-size: 13.5px !important;
@@ -1713,7 +1825,14 @@
       .footer-col strong,
       .footer-col-orig-amount,
       .footer-col-adj-amount {
-        font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        font-family:
+          "Plus Jakarta Sans",
+          "Inter",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif !important;
         font-size: 14px !important;
         font-weight: 800 !important;
         font-variant-numeric: tabular-nums !important;
@@ -1728,7 +1847,7 @@
       color: var(--text-primary, #f8fafc) !important;
     }
 
-    .bill-wise-highlight ::ng-deep .table td:nth-last-child(-n+5) {
+    .bill-wise-highlight ::ng-deep .table td:nth-last-child(-n + 5) {
       background: rgba(30, 64, 175, 0.18) !important;
       border-color: rgba(59, 130, 246, 0.35) !important;
       color: var(--text-primary, #f8fafc) !important;
@@ -1843,7 +1962,7 @@
     border: 1px solid #cbd5e1;
     border-top: 1.5px solid #cbd5e1;
     border-radius: 0 0 8px 8px;
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif !important;
     font-size: 12.5px;
     font-weight: 700;
     color: #0f172a;
@@ -1858,7 +1977,11 @@
       z-index: 9 !important;
 
       tr.tbl-tfoot-row td {
-        background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%) !important;
+        background: linear-gradient(
+          180deg,
+          #f8fafc 0%,
+          #f1f5f9 100%
+        ) !important;
         border-top: 2px solid #86efac !important;
         border-right: 1px solid #e2e8f0 !important;
         border-bottom: none !important;
@@ -1873,7 +1996,7 @@
       }
 
       .tfoot-label-text {
-        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+        font-family: "Plus Jakarta Sans", "Inter", sans-serif !important;
         font-size: 13.5px !important;
         font-weight: 800 !important;
         color: #334155 !important;
@@ -1897,7 +2020,7 @@
         }
 
         .tfoot-qty-value {
-          font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+          font-family: "Plus Jakarta Sans", "Inter", sans-serif !important;
           font-size: 15.5px !important;
           font-weight: 800 !important;
           color: #1d4ed8 !important;
@@ -1929,7 +2052,7 @@
           line-height: 1.25;
 
           .pair-label {
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+            font-family: "Plus Jakarta Sans", "Inter", sans-serif !important;
             font-size: 12.5px !important;
             font-weight: 700 !important;
             color: #475569 !important;
@@ -1937,7 +2060,7 @@
           }
 
           .pair-value {
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+            font-family: "Plus Jakarta Sans", "Inter", sans-serif !important;
             font-size: 13.5px !important;
             font-weight: 800 !important;
             color: #0f172a !important;
@@ -2000,7 +2123,7 @@
         align-items: flex-end;
 
         .tfoot-breakdown-line {
-          font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+          font-family: "Plus Jakarta Sans", "Inter", sans-serif !important;
           font-size: 12.5px !important;
           font-weight: 700 !important;
           color: #475569 !important;
@@ -2106,7 +2229,11 @@
     .sales-summary-vertical-table {
       tfoot.tbl-sticky-tfoot {
         tr.tbl-tfoot-row td {
-          background: linear-gradient(180deg, #131b2e 0%, #0f172a 100%) !important;
+          background: linear-gradient(
+            180deg,
+            #131b2e 0%,
+            #0f172a 100%
+          ) !important;
           border-top-color: #047857 !important;
           border-right-color: #1e293b !important;
         }
@@ -2237,29 +2364,31 @@
   /* Table body / header / footer font */
   ::ng-deep app-data-table .variant-table tbody td,
   ::ng-deep table.table tbody td {
-    font-size: clamp(11.5px, .82vw, 13px) !important;
+    font-size: clamp(11.5px, 0.82vw, 13px) !important;
     font-weight: 600 !important;
-    padding-top: clamp(4px, .4vw, 6px) !important;
-    padding-bottom: clamp(4px, .4vw, 6px) !important;
-    padding-left: clamp(6px, .6vw, 10px) !important;
-    padding-right: clamp(6px, .6vw, 10px) !important;
+    padding-top: clamp(4px, 0.4vw, 6px) !important;
+    padding-bottom: clamp(4px, 0.4vw, 6px) !important;
+    padding-left: clamp(6px, 0.6vw, 10px) !important;
+    padding-right: clamp(6px, 0.6vw, 10px) !important;
     white-space: nowrap;
   }
   ::ng-deep app-data-table .variant-table thead th,
   ::ng-deep table.table thead th {
-    font-size: clamp(10.5px, .75vw, 11.5px) !important;
+    font-size: clamp(10.5px, 0.75vw, 11.5px) !important;
     font-weight: 800 !important;
-    padding-top: clamp(6px, .5vw, 8px) !important;
-    padding-bottom: clamp(6px, .5vw, 8px) !important;
+    padding-top: clamp(6px, 0.5vw, 8px) !important;
+    padding-bottom: clamp(6px, 0.5vw, 8px) !important;
     white-space: nowrap;
   }
   ::ng-deep app-data-table .variant-table tfoot td,
   ::ng-deep app-data-table .variant-table tfoot th,
   ::ng-deep table.table tfoot td,
   ::ng-deep table.table tfoot th {
-    font-size: clamp(11.5px, .85vw, 13px) !important;
+    font-size: clamp(11.5px, 0.85vw, 13px) !important;
   }
-  ::ng-deep [class*="footer-col"] { font-size: clamp(11.5px, .85vw, 13px) !important; }
+  ::ng-deep [class*="footer-col"] {
+    font-size: clamp(11.5px, 0.85vw, 13px) !important;
+  }
 
   /* Wide table: page-ai thallaama table-kulla side scroll */
   ::ng-deep app-data-table .data-table-scroll-container,
@@ -2270,26 +2399,53 @@
 
   /* Header: title + filters wrap aagum */
   .daybook-header {
-    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px 14px;
   }
-  .page-title { font-size: clamp(17px, 1.6vw, 22px) !important; }
+  .page-title {
+    font-size: clamp(17px, 1.6vw, 22px) !important;
+  }
   .header-actions {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
   }
-  .grand-total-label { font-size: clamp(12px, 1vw, 14px) !important; }
-  .grand-total-qty { font-size: clamp(12.5px, 1vw, 14px) !important; }
-  .grand-total-amount { font-size: clamp(13px, 1.1vw, 15px) !important; }
-  .grand-total-pct { font-size: clamp(12px, 1vw, 13.5px) !important; }
-  .summary-stat-pill { height: auto; min-height: 30px; }
+  .grand-total-label {
+    font-size: clamp(12px, 1vw, 14px) !important;
+  }
+  .grand-total-qty {
+    font-size: clamp(12.5px, 1vw, 14px) !important;
+  }
+  .grand-total-amount {
+    font-size: clamp(13px, 1.1vw, 15px) !important;
+  }
+  .grand-total-pct {
+    font-size: clamp(12px, 1vw, 13.5px) !important;
+  }
+  .summary-stat-pill {
+    height: auto;
+    min-height: 30px;
+  }
 }
 
 /* Tablet */
 @media (max-width: 991.98px) {
   .report-category-page.report-category-page {
-    .header-actions { width: 100%; }
-    .header-actions > * { flex: 1 1 calc(50% - 8px); min-width: 0; }
+    .header-actions {
+      width: 100%;
+    }
+    .header-actions > * {
+      flex: 1 1 calc(50% - 8px);
+      min-width: 0;
+    }
     ::ng-deep .compact-select-wrap,
-    ::ng-deep .header-select { max-width: 100%; }
+    ::ng-deep .header-select {
+      max-width: 100%;
+    }
   }
 }
 
@@ -2298,15 +2454,30 @@
   .report-category-page.report-category-page {
     padding-left: 6px !important;
     padding-right: 6px !important;
-    .header-actions > * { flex: 1 1 100%; }
-    .summary-stat-pill { flex: 1 1 calc(50% - 6px); justify-content: space-between; }
+    .header-actions > * {
+      flex: 1 1 100%;
+    }
+    .summary-stat-pill {
+      flex: 1 1 calc(50% - 6px);
+      justify-content: space-between;
+    }
     ::ng-deep app-data-table .variant-table tbody td,
-    ::ng-deep table.table tbody td { font-size: 11.5px !important; }
+    ::ng-deep table.table tbody td {
+      font-size: 11.5px !important;
+    }
     ::ng-deep app-data-table .variant-table thead th,
-    ::ng-deep table.table thead th { font-size: 10.5px !important; }
-    ::ng-deep .tbl-controls-row { flex-wrap: wrap; gap: 6px; }
+    ::ng-deep table.table thead th {
+      font-size: 10.5px !important;
+    }
+    ::ng-deep .tbl-controls-row {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
     ::ng-deep .tbl-search-wrap,
-    ::ng-deep .tbl-search-input { width: 100% !important; max-width: 100% !important; }
+    ::ng-deep .tbl-search-input {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
   }
 }
 
@@ -2314,12 +2485,15 @@
 .report-category-page.report-category-page {
   ::ng-deep table td,
   ::ng-deep table th {
-    font-size: clamp(11.5px, .82vw, 13px) !important;
+    font-size: clamp(11.5px, 0.82vw, 13px) !important;
   }
-  ::ng-deep table thead th { font-size: clamp(10.5px, .75vw, 11.5px) !important; }
+  ::ng-deep table thead th {
+    font-size: clamp(10.5px, 0.75vw, 11.5px) !important;
+  }
   ::ng-deep table td [style*="font-size"],
   ::ng-deep table th[style*="font-size"],
-  ::ng-deep table td .fs-5, ::ng-deep table td .fs-6,
+  ::ng-deep table td .fs-5,
+  ::ng-deep table td .fs-6,
   ::ng-deep table td .category-title-text,
   ::ng-deep table td .grand-total-label,
   ::ng-deep table td .grand-total-qty,
@@ -2327,7 +2501,9 @@
   ::ng-deep table td .grand-total-pct {
     font-size: inherit !important;
   }
-  ::ng-deep table td .badge { font-size: 10px !important; }
+  ::ng-deep table td .badge {
+    font-size: 10px !important;
+  }
 
   /* From / To flatpickr field (flatpickr create panra input-ku component style varaadhu, adhanaala ng-deep) */
   ::ng-deep .compact-date-range input.fp-alt-input.fp-alt-input.fp-alt-input {
@@ -2347,18 +2523,439 @@
 }
 
 /* Date / Time column bold venaam: normal */
-.report-category-page.report-category-page.report-category-page ::ng-deep app-data-table .variant-table tbody td.dt-date-cell.dt-date-cell {
+.report-category-page.report-category-page.report-category-page
+  ::ng-deep
+  app-data-table
+  .variant-table
+  tbody
+  td.dt-date-cell.dt-date-cell {
   font-weight: 500 !important;
 }
 
-/* Sales Summary: section header (BILLING & REVENUE SUMMARY...) bold, ulla irukkura rows normal */
-.report-category-page.report-category-page.report-category-page {
-  .sales-summary-vertical-table .sales-summary-section-row td {
-    font-weight: 800 !important;
+/* Sales Summary: Table Header, Section Headings & Rows font-size + bold */
+.report-category-page.sales-report-bold.sales-viewport-table
+  .sales-summary-vertical-container
+  .sales-summary-vertical-table {
+
+  /* 1. Top Table Heading (PARTICULARS | VALUE) */
+  thead th {
+    font-family: "Inter", "Plus Jakarta Sans", -apple-system, sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.03em !important;
+    height: 38px !important;
   }
-  .sales-summary-vertical-table .sales-summary-data-row td,
-  .sales-summary-vertical-table .sales-summary-data-row td.sales-summary-label,
-  .sales-summary-vertical-table .sales-summary-data-row td.sales-summary-value {
+
+  /* 2. Group Headings (BILLING & REVENUE SUMMARY, PAYMENT MODE BREAKUP, ORDER CHANNEL BREAKUP) */
+  tbody tr.sales-summary-section-row td,
+  tbody tr.sales-summary-section-row:hover td {
+    font-family: "Inter", "Plus Jakarta Sans", -apple-system, sans-serif !important;
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.04em !important;
+  }
+
+  /* 3. Data Rows (Date / Period, Total Revenue, Cash Sales...) */
+  tbody tr.sales-summary-data-row td,
+  tbody tr.sales-summary-data-row td.sales-summary-label,
+  tbody tr.sales-summary-data-row td.sales-summary-value {
+    font-family: "Inter", "Plus Jakarta Sans", -apple-system, sans-serif !important;
+    font-size: 13.5px !important;
     font-weight: 500 !important;
+  }
+
+  /* 4. Total Highlight Row inside body (if any) */
+  tbody tr.sales-summary-total-row td.sales-summary-label,
+  tbody tr.sales-summary-total-row td.sales-summary-value {
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+  }
+}
+
+// -----------------------------------------------------------------------------
+
+/* ============================================================================
+   ALL REPORTS (EXCEPT SALES SUMMARY & EXECUTIVE SUMMARY) — TABLE UI ONLY
+   Preserves existing sticky TOTAL SUMMARY footer on all other reports.
+   ============================================================================ */
+.report-category-page.sales-report-bold .daybook-table-card.reports-clean-table-ui,
+.report-category-page.sales-viewport-table
+  .daybook-table-card.reports-clean-table-ui {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
+
+  ::ng-deep app-data-table {
+    font-family:
+      "Inter",
+      "Plus Jakarta Sans",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif !important;
+
+    .tbl-controls-row.tbl-controls-variant {
+      padding: 8px 12px !important;
+      background-color: #ffffff !important;
+      border-bottom: 1px solid #e5e7eb !important;
+    }
+
+    .tbl-search-input {
+      font-family:
+        "Inter",
+        "Plus Jakarta Sans",
+        -apple-system,
+        sans-serif !important;
+      font-size: 12.5px !important;
+      font-weight: 400 !important;
+      height: 32px !important;
+      border-radius: 6px !important;
+    }
+
+    .variant-table {
+      font-family:
+        "Inter",
+        "Plus Jakarta Sans",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif !important;
+      border: 1px solid #e5e7eb !important;
+      border-top: none !important;
+      border-collapse: separate !important;
+      border-spacing: 0 !important;
+
+      thead th {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 10 !important;
+        font-family:
+          "Inter",
+          "Plus Jakarta Sans",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif !important;
+        font-size: 15px !important;
+        font-weight: 700 !important;
+        text-transform: none !important;
+        letter-spacing: 0 !important;
+        color: #2b7de9 !important;
+        background: #f5f7fa !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        border-right: 1px solid #e2e8f0 !important;
+        box-shadow: none !important;
+        height: 34px !important;
+        line-height: 1.25 !important;
+        padding: 7px 24px 7px 12px !important;
+        white-space: nowrap !important;
+
+        &:first-child {
+          padding: 7px 12px !important;
+          > span.small {
+            display: none !important;
+          }
+        }
+
+        &:last-child {
+          border-right: none !important;
+        }
+
+        > span.small {
+          position: absolute;
+          right: 8px;
+          top: 50%;
+          transform: translateY(-50%);
+          font-size: 10px !important;
+          color: #60a5fa !important;
+          opacity: 0.9;
+          margin-left: 0 !important;
+        }
+      }
+
+      tbody tr,
+      tbody tr.clickable-row {
+        height: 30px !important;
+        background-color: #ffffff !important;
+
+        &:hover {
+          background-color: #f8fafc !important;
+        }
+      }
+
+      tbody td,
+      tbody td.mono-num,
+      tbody td.dt-date-cell {
+        font-family:
+          "Inter",
+          "Plus Jakarta Sans",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif !important;
+        font-size: 14px !important;
+        font-weight: 500 !important;
+        color: #1f2937 !important;
+        background-color: transparent !important;
+        border-bottom: 1px solid #eaeef4 !important;
+        border-right: 1px solid #eaeef4 !important;
+        padding: 5px 12px !important;
+        height: 30px !important;
+        line-height: 1.3 !important;
+        letter-spacing: 0 !important;
+        font-variant-numeric: tabular-nums !important;
+
+        &:last-child {
+          border-right: none !important;
+        }
+      }
+
+      tbody td .badge-variant {
+        font-family: "Inter", "Plus Jakarta Sans", sans-serif !important;
+        font-size: 11px !important;
+        font-weight: 500 !important;
+        padding: 2px 8px !important;
+      }
+    }
+
+    .tbl-footer {
+      flex-shrink: 0 !important;
+      padding: 6px 12px !important;
+      background-color: #f8fafc !important;
+      border-top: 1px solid #e2e8f0 !important;
+
+      .tbl-count-label {
+        font-family: "Inter", "Plus Jakarta Sans", sans-serif !important;
+        font-size: 11.5px !important;
+        font-weight: 500 !important;
+        color: #475569 !important;
+      }
+    }
+  }
+
+  /* Custom Tables (Category-wise & Turnover Adjustment) — Footers Untouched */
+  table.category-tree-table,
+  .sales-trim-wrapper table.daybook-table {
+    font-family:
+      "Inter",
+      "Plus Jakarta Sans",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif !important;
+    border: 1px solid #e5e7eb !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+
+    thead th {
+      font-family:
+        "Inter",
+        "Plus Jakarta Sans",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif !important;
+      font-size: 15px !important;
+      font-weight: 700 !important;
+      text-transform: none !important;
+      letter-spacing: 0 !important;
+      color: #2b7de9 !important;
+      background: #f5f7fa !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      border-right: 1px solid #e2e8f0 !important;
+      box-shadow: none !important;
+      height: 34px !important;
+      padding: 7px 12px !important;
+      white-space: nowrap !important;
+
+      &:last-child {
+        border-right: none !important;
+      }
+    }
+
+    tbody td {
+      font-family:
+        "Inter",
+        "Plus Jakarta Sans",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif !important;
+      font-size: 14px !important;
+      font-weight: 500 !important;
+      color: #1f2937 !important;
+      border-bottom: 1px solid #eaeef4 !important;
+      border-right: 1px solid #eaeef4 !important;
+      padding: 6px 12px !important;
+      font-variant-numeric: tabular-nums !important;
+
+      &:last-child {
+        border-right: none !important;
+      }
+    }
+  }
+}
+
+/* ============================================================================
+   ALL REPORTS (EXCEPT SALES SUMMARY & EXECUTIVE SUMMARY) — STATIC BLUE TOTAL FOOTER
+   ============================================================================ */
+.report-category-page.sales-report-bold .daybook-table-card.reports-clean-table-ui,
+.report-category-page.sales-viewport-table
+  .daybook-table-card.reports-clean-table-ui {
+  ::ng-deep app-data-table .variant-table tfoot.tbl-sticky-tfoot,
+  table.category-tree-table tfoot.tbl-sticky-tfoot {
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 12 !important;
+
+    tr.tbl-tfoot-row td {
+      position: sticky !important;
+      bottom: 0 !important;
+      z-index: 12 !important;
+      background: #eff6ff !important;
+      border-top: 2px solid #93c5fd !important;
+      border-right: 1px solid #dbeafe !important;
+      border-bottom: 1px solid #dbeafe !important;
+      box-shadow: 0 -2px 6px rgba(15, 23, 42, 0.06) !important;
+      padding: 7px 12px !important;
+      height: 34px !important;
+
+      &:last-child {
+        border-right: none !important;
+      }
+    }
+
+    .tfoot-label-text {
+      font-family:
+        "Inter",
+        "Plus Jakarta Sans",
+        -apple-system,
+        sans-serif !important;
+      font-size: 16px !important;
+      font-weight: 800 !important;
+      color: #1e3a8a !important;
+      text-transform: none !important;
+      letter-spacing: 0 !important;
+    }
+
+    .tfoot-col-total-stack {
+      width: 100%;
+      align-items: flex-end !important;
+      gap: 0 !important;
+
+      .tfoot-sub-caption {
+        display: none !important;
+      }
+    }
+
+    td[style*="text-align: center"] .tfoot-col-total-stack {
+      align-items: center !important;
+    }
+
+    td[style*="text-align: left"] .tfoot-col-total-stack {
+      align-items: flex-start !important;
+    }
+
+    .tfoot-qty-value {
+      font-family:
+        "Inter",
+        "Plus Jakarta Sans",
+        -apple-system,
+        sans-serif !important;
+      font-size: 15px !important;
+      font-weight: 700 !important;
+      color: #1e3a8a !important;
+      font-variant-numeric: tabular-nums !important;
+    }
+  }
+}
+
+/* ============================================================================
+   DARK MODE — TABLE UI + STATIC BLUE TOTAL FOOTER (ALL REPORTS)
+   ============================================================================ */
+:host-context([data-theme="dark"]) {
+  .report-category-page.sales-report-bold
+    .daybook-table-card.reports-clean-table-ui,
+  .report-category-page.sales-viewport-table
+    .daybook-table-card.reports-clean-table-ui {
+    background: var(--bg-secondary, #0f172a);
+    border-color: #334155;
+
+    ::ng-deep app-data-table {
+      .tbl-controls-row.tbl-controls-variant,
+      .tbl-footer {
+        background-color: var(--bg-secondary, #0f172a) !important;
+        border-color: #334155 !important;
+      }
+
+      .variant-table {
+        border-color: #334155 !important;
+
+        thead th {
+          background: #1e293b !important;
+          color: #60a5fa !important;
+          border-color: #334155 !important;
+        }
+
+        tbody tr,
+        tbody tr.clickable-row {
+          background-color: var(--bg-secondary, #0f172a) !important;
+
+          &:hover {
+            background-color: rgba(255, 255, 255, 0.04) !important;
+          }
+        }
+
+        tbody td,
+        tbody td.mono-num,
+        tbody td.dt-date-cell {
+          color: var(--text-primary, #e2e8f0) !important;
+          border-color: #1e293b !important;
+        }
+      }
+    }
+
+    table.category-tree-table,
+    .sales-trim-wrapper table.daybook-table {
+      border-color: #334155 !important;
+
+      thead th {
+        background: #1e293b !important;
+        color: #60a5fa !important;
+        border-color: #334155 !important;
+      }
+
+      tbody td {
+        color: var(--text-primary, #e2e8f0) !important;
+        border-color: #1e293b !important;
+      }
+    }
+
+    ::ng-deep app-data-table .variant-table tfoot.tbl-sticky-tfoot,
+    table.category-tree-table tfoot.tbl-sticky-tfoot {
+      tr.tbl-tfoot-row td {
+        position: sticky !important;
+        bottom: 0 !important;
+        z-index: 12 !important;
+        background: #172554 !important;
+        border-top: 2px solid #3b82f6 !important;
+        border-right: 1px solid #1e3a8a !important;
+        border-bottom: 1px solid #1e3a8a !important;
+        box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.35) !important;
+      }
+
+      .tfoot-label-text,
+      .tfoot-qty-value {
+        color: #dbeafe !important;
+      }
+    }
   }
 }

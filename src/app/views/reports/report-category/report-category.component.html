@@ -1,83 +1,70 @@
 <div class="masters-layout-container">
-      <div>
-        <div class="report-category-page container-fluid px-4 py-3 sales-report-bold sales-viewport-table">
-          <!-- ===== TOP HEADER BAR (DAY BOOK STYLE) ===== -->
-          <header class="daybook-header mb-3">
-            <div class="header-left">
-              <button type="button" class="btn-back" (click)="goBack()" title="Back to Reports" aria-label="Back">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="19" y1="12" x2="5" y2="12"></line>
-                  <polyline points="12 19 5 12 12 5"></polyline>
-                </svg>
-              </button>
-              <div class="title-meta">
-                <span class="breadcrumb-text">Reports / {{ getCategoryDisplayName() }}</span>
-                <h1 class="page-title">{{ activeReportName }}</h1>
-              </div>
+  <div>
+    <div class="report-category-page container-fluid px-4 py-3 sales-report-bold sales-viewport-table">
+      <!-- ===== TOP HEADER BAR (DAY BOOK STYLE) ===== -->
+      <header class="daybook-header mb-3">
+        <div class="header-left">
+          <button type="button" class="btn-back" (click)="goBack()" title="Back to Reports" aria-label="Back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <div class="title-meta">
+            <span class="breadcrumb-text">Reports / {{ getCategoryDisplayName() }}</span>
+            <h1 class="page-title">{{ activeReportName }}</h1>
+          </div>
+        </div>
+
+        <!-- Header Actions (Branch, Counter, Date Range, Thermal Prints, Export, Refresh) -->
+        <div class="header-actions">
+          <!-- Branch Selector -->
+          <div class="compact-select-wrap" [class.disabled]="!isAdmin" title="Filter by Branch">
+            <svg class="select-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18M3 7v14M21 7v14M6 11h2M6 15h2M11 11h2M11 15h2M16 11h2M16 15h2M3 7l9-4 9 4"></path>
+            </svg>
+            <select class="header-select" [(ngModel)]="selectedBranchCode" (change)="onBranchChange()"
+              [disabled]="!isAdmin">
+              <option *ngIf="isAdmin" value="ALL">All Branches</option>
+              <option *ngFor="let br of branches" [value]="br.Branch_Code">
+                {{ br.Branch_Name }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Counter / Till Selector (if enabled) -->
+          <div *ngIf="isCounterShiftEnabled" class="compact-select-wrap" [class.disabled]="!isAdmin"
+            title="Filter by Counter">
+            <select class="header-select" [(ngModel)]="selectedTill" (change)="onFilterChange()" [disabled]="!isAdmin">
+              <option *ngIf="isAdmin" value="ALL">All Counters</option>
+              <option *ngFor="let c of counters" [value]="c.Counter_Code || c.Till_Code">
+                {{ c.Counter_Name || c.Counter_Code }}
+              </option>
+            </select>
+          </div>
+
+          <!-- From Date / To Date: thani thani field (flatpickr). Maathuna udane table filter aagum -->
+          <div class="compact-date-range compact-date-range--single" title="From Date">
+            <div class="date-input-group">
+              <span class="date-label">From</span>
+              <input type="text" appFlatpickr [fpValue]="fromDate" [fpMin]="fyRange.start" [fpMax]="fyRange.end"
+                class="header-date-input" [(ngModel)]="fromDate" (change)="onReportDateChange('from')"
+                aria-label="From Date" />
             </div>
+          </div>
+          <div class="compact-date-range compact-date-range--single" title="To Date">
+            <div class="date-input-group">
+              <span class="date-label">To</span>
+              <input type="text" appFlatpickr [fpValue]="toDate" [fpMin]="(fromDate || fyRange.start)"
+                [fpMax]="fyRange.end" class="header-date-input" [(ngModel)]="toDate" (change)="onReportDateChange('to')"
+                aria-label="To Date" />
+            </div>
+          </div>
 
-            <!-- Header Actions (Branch, Counter, Date Range, Thermal Prints, Export, Refresh) -->
-            <div class="header-actions">
-              <!-- Branch Selector -->
-              <div class="compact-select-wrap" [class.disabled]="!isAdmin" title="Filter by Branch">
-                <svg class="select-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 21h18M3 7v14M21 7v14M6 11h2M6 15h2M11 11h2M11 15h2M16 11h2M16 15h2M3 7l9-4 9 4"></path>
-                </svg>
-                <select class="header-select" [(ngModel)]="selectedBranchCode" (change)="onBranchChange()" [disabled]="!isAdmin">
-                  <option *ngIf="isAdmin" value="ALL">All Branches</option>
-                  <option *ngFor="let br of branches" [value]="br.Branch_Code">
-                    {{ br.Branch_Name }}
-                  </option>
-                </select>
-              </div>
-
-              <!-- Counter / Till Selector (if enabled) -->
-              <div *ngIf="isCounterShiftEnabled" class="compact-select-wrap" [class.disabled]="!isAdmin" title="Filter by Counter">
-                <select class="header-select" [(ngModel)]="selectedTill" (change)="onFilterChange()" [disabled]="!isAdmin">
-                  <option *ngIf="isAdmin" value="ALL">All Counters</option>
-                  <option *ngFor="let c of counters" [value]="c.Counter_Code || c.Till_Code">
-                    {{ c.Counter_Name || c.Counter_Code }}
-                  </option>
-                </select>
-              </div>
-
-              <!-- From Date / To Date: thani thani field (flatpickr). Maathuna udane table filter aagum -->
-              <div class="compact-date-range compact-date-range--single" title="From Date">
-                <div class="date-input-group">
-                  <span class="date-label">From</span>
-                  <input
-                    type="text"
-                    appFlatpickr
-                    [fpValue]="fromDate"
-                    [fpMin]="fyRange.start"
-                    [fpMax]="fyRange.end"
-                    class="header-date-input"
-                    [(ngModel)]="fromDate"
-                    (change)="onReportDateChange('from')"
-                    aria-label="From Date"
-                  />
-                </div>
-              </div>
-              <div class="compact-date-range compact-date-range--single" title="To Date">
-                <div class="date-input-group">
-                  <span class="date-label">To</span>
-                  <input
-                    type="text"
-                    appFlatpickr
-                    [fpValue]="toDate"
-                    [fpMin]="(fromDate || fyRange.start)"
-                    [fpMax]="fyRange.end"
-                    class="header-date-input"
-                    [(ngModel)]="toDate"
-                    (change)="onReportDateChange('to')"
-                    aria-label="To Date"
-                  />
-                </div>
-              </div>
-
-              <!-- Thermal Print Action Buttons for Subcategories that support thermal print (Commented out - Export only) -->
-              <!-- Category-wise: Item Wise & Category Wise (Disabled)
+          <!-- Thermal Print Action Buttons for Subcategories that support thermal print (Commented out - Export only) -->
+          <!-- Category-wise: Item Wise & Category Wise (Disabled)
               <ng-container *ngIf="activeSubcategory === 'category-wise'">
                 <button
                   type="button"
@@ -110,7 +97,7 @@
               </ng-container>
               -->
 
-              <!-- Executive Summary: Print Summary (Disabled)
+          <!-- Executive Summary: Print Summary (Disabled)
               <ng-container *ngIf="activeSubcategory === 'executive-summary'">
                 <button
                   type="button"
@@ -129,7 +116,7 @@
               </ng-container>
               -->
 
-              <!-- Sales Summary: Print Summary (Disabled)
+          <!-- Sales Summary: Print Summary (Disabled)
               <ng-container *ngIf="activeSubcategory === 'sales-summary'">
                 <button
                   type="button"
@@ -148,7 +135,7 @@
               </ng-container>
               -->
 
-              <!-- Item Wise: Print Items (Disabled)
+          <!-- Item Wise: Print Items (Disabled)
               <ng-container *ngIf="activeSubcategory === 'item-wise'">
                 <button
                   type="button"
@@ -167,971 +154,999 @@
               </ng-container>
               -->
 
-              <!-- Export Dropdown Button -->
-              <div class="dropdown position-relative export-dropdown-container" *ngIf="activeSubcategory !== 'sales-trim'">
-                <button
-                  type="button"
-                  class="btn-outline-action"
-                  (click)="toggleExportDropdown($event)"
-                  [disabled]="loading || ((!tableData || tableData.length === 0) && !executiveSummaryData)"
-                  title="Export Report"
-                >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
-                  </svg>
-                  <span>Export</span>
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
-                </button>
+          <!-- Export Dropdown Button -->
+          <div class="dropdown position-relative export-dropdown-container" *ngIf="activeSubcategory !== 'sales-trim'">
+            <button type="button" class="btn-outline-action" (click)="toggleExportDropdown($event)"
+              [disabled]="loading || ((!tableData || tableData.length === 0) && !executiveSummaryData)"
+              title="Export Report">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+              </svg>
+              <span>Export</span>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
 
-                <!-- Dropdown Menu -->
-                <div class="export-dropdown-menu" *ngIf="showExportMenu">
-                  <button class="export-chip-btn export-excel-btn" type="button" (click)="exportToExcel()" title="Export to Excel (.xls)">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                      <polyline points="14 2 14 8 20 8"/>
-                      <line x1="8" y1="13" x2="16" y2="13"/>
-                      <line x1="8" y1="17" x2="16" y2="17"/>
-                      <polyline points="10 9 9 9 8 9"/>
+            <!-- Dropdown Menu -->
+            <div class="export-dropdown-menu" *ngIf="showExportMenu">
+              <button class="export-chip-btn export-excel-btn" type="button" (click)="exportToExcel()"
+                title="Export to Excel (.xls)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="8" y1="13" x2="16" y2="13" />
+                  <line x1="8" y1="17" x2="16" y2="17" />
+                  <polyline points="10 9 9 9 8 9" />
+                </svg>
+                <span>Excel (.xls)</span>
+              </button>
+
+              <div class="export-divider"></div>
+
+              <button class="export-chip-btn export-pdf-btn" type="button" (click)="exportToPDF()"
+                title="Export to PDF Document">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                  <line x1="10" y1="9" x2="8" y2="9" />
+                </svg>
+                <span>PDF Document</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Refresh Action Button -->
+          <button type="button" class="btn-outline-action" (click)="onRefreshClick()"
+            [disabled]="loading || salesTrimLoading" title="Refresh data">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round" [class.spinning]="loading || salesTrimLoading">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>{{ (loading || salesTrimLoading) ? 'Loading...' : 'Refresh' }}</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="daybook-table-card shadow-sm"
+        [class.reports-clean-table-ui]="activeSubcategory !== 'sales-summary' && activeSubcategory !== 'executive-summary'"
+        [class.bill-wise-clean-ui]="activeSubcategory === 'bill-wise'">
+
+        <!-- Table Body -->
+        <div class="card-body p-0">
+          <!-- Special Hierarchical Collapsible View for Category-wise Sales -->
+          <div *ngIf="activeSubcategory === 'category-wise'" class="category-hierarchical-container p-3">
+            <!-- Toolbar for Category-wise -->
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
+              <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 380px;">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text bg-light border-end-0 text-muted">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
                     </svg>
-                    <span>Excel (.xls)</span>
-                  </button>
-
-                  <div class="export-divider"></div>
-
-                  <button class="export-chip-btn export-pdf-btn" type="button" (click)="exportToPDF()" title="Export to PDF Document">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                      <polyline points="14 2 14 8 20 8"/>
-                      <line x1="16" y1="13" x2="8" y2="13"/>
-                      <line x1="16" y1="17" x2="8" y2="17"/>
-                      <line x1="10" y1="9" x2="8" y2="9"/>
-                    </svg>
-                    <span>PDF Document</span>
-                  </button>
+                  </span>
+                  <input type="text" class="form-control form-control-sm border-start-0"
+                    placeholder="Search category or item name..." [(ngModel)]="categorySearchText"
+                    (ngModelChange)="onCategorySearchChange()" />
+                  <button *ngIf="categorySearchText" class="btn btn-sm btn-outline-secondary border-start-0"
+                    type="button" (click)="categorySearchText = ''; onCategorySearchChange()">✕</button>
                 </div>
               </div>
 
-              <!-- Refresh Action Button -->
-              <button type="button" class="btn-outline-action" (click)="onRefreshClick()" [disabled]="loading || salesTrimLoading" title="Refresh data">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" [class.spinning]="loading || salesTrimLoading">
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                  <path d="M3 3v5h5"></path>
-                </svg>
-                <span>{{ (loading || salesTrimLoading) ? 'Loading...' : 'Refresh' }}</span>
-              </button>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button"
+                  class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1.5 font-weight-600 rounded-pill px-3"
+                  (click)="toggleAllCategories()" [disabled]="!tableData || tableData.length === 0">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path *ngIf="!allCategoriesExpanded" d="M7 11l5 5 5-5M7 5l5 5 5-5" />
+                    <path *ngIf="allCategoriesExpanded" d="M7 13l5-5 5 5M7 19l5-5 5 5" />
+                  </svg>
+                  <span>{{ allCategoriesExpanded ? 'Collapse All' : 'Expand All' }}</span>
+                </button>
+              </div>
             </div>
-          </header>
 
-          <div class="daybook-table-card shadow-sm" [class.bill-wise-highlight]="activeSubcategory === 'bill-wise'">
+            <!-- Loading State -->
+            <div *ngIf="loading" class="text-center py-5">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+              </div>
+              <div class="text-muted mt-2 font-weight-500">Loading category sales report...</div>
+            </div>
 
-            <!-- Table Body -->
-            <div class="card-body p-0">
-              <!-- Special Hierarchical Collapsible View for Category-wise Sales -->
-              <div *ngIf="activeSubcategory === 'category-wise'" class="category-hierarchical-container p-3">
-                <!-- Toolbar for Category-wise -->
-                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
-                  <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 380px;">
-                    <div class="input-group input-group-sm">
-                      <span class="input-group-text bg-light border-end-0 text-muted">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                      </span>
-                      <input
-                        type="text"
-                        class="form-control form-control-sm border-start-0"
-                        placeholder="Search category or item name..."
-                        [(ngModel)]="categorySearchText"
-                        (ngModelChange)="onCategorySearchChange()"
-                      />
-                      <button *ngIf="categorySearchText" class="btn btn-sm btn-outline-secondary border-start-0" type="button" (click)="categorySearchText = ''; onCategorySearchChange()">✕</button>
-                    </div>
-                  </div>
+            <!-- Hierarchical Table -->
+            <div *ngIf="!loading && getFilteredCategoryData().length > 0"
+              class="table-responsive rounded border shadow-sm category-scroll-wrap"
+              (scroll)="onCategoryScroll($event)">
+              <table class="table align-middle mb-0 category-tree-table">
+                <thead class="table-light border-bottom">
+                  <tr style="font-size: 13px; letter-spacing: 0.3px;">
+                    <th style="width: 50px;" class="text-center text-muted font-weight-600">#</th>
+                    <th class="text-dark font-weight-800" style="font-size: 13.5px;">Category Name</th>
+                    <th class="text-center text-secondary font-weight-600" style="width: 140px;">Qty Sold</th>
+                    <th class="text-end text-secondary font-weight-600" style="width: 240px;">Total Revenue</th>
+                    <th class="text-end text-secondary font-weight-600" style="width: 150px;">Contribution %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <ng-container *ngFor="let cat of getVisibleCategoryData(); let i = index">
+                    <!-- Category Header Row -->
+                    <tr class="category-header-row cursor-pointer" (click)="toggleCategory(cat)">
+                      <td class="text-center"
+                        style="font-weight: 800 !important; font-size: 14px; color: #0f172a !important;">{{ cat.sno }}
+                      </td>
+                      <td>
+                        <div class="d-flex align-items-center gap-2">
+                          <button type="button" class="btn btn-sm btn-icon expand-toggle-btn me-1"
+                            [class.expanded]="cat.expanded" (click)="$event.stopPropagation(); toggleCategory(cat)"
+                            title="Toggle Items">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                              stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                              <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                          </button>
+                          <span class="category-title-text"
+                            style="font-weight: 800 !important; font-size: 15px; color: #0f172a !important; letter-spacing: 0.3px;">{{
+                            cat.category_Name }}</span>
+                          <span
+                            class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-0.5"
+                            style="font-size: 11px; font-weight: 700 !important;">
+                            {{ cat.items?.length || 0 }} {{ (cat.items?.length === 1) ? 'item' : 'items' }}
+                          </span>
+                        </div>
+                      </td>
+                      <td class="text-center">
+                        <span class="badge bg-light border shadow-2xs px-3 py-1.5"
+                          style="font-size: 14px; font-weight: 800 !important; color: #0f172a !important;">
+                          {{ cat.total_Qty }}
+                        </span>
+                      </td>
+                      <td class="text-end"
+                        style="font-size: 15px; font-weight: 800 !important; color: #0f172a !important;">
+                        ₹{{ (cat.total_Amount || 0) | number:'1.2-2' }}
+                      </td>
+                      <td class="text-end">
+                        <span class="badge bg-info-subtle text-info-emphasis px-2.5 py-1.5 rounded-pill"
+                          style="font-size: 13px; font-weight: 800 !important;">
+                          {{ (cat.contribution_Percentage || 0) | number:'1.2-2' }}%
+                        </span>
+                      </td>
+                    </tr>
 
-                  <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1.5 font-weight-600 rounded-pill px-3"
-                      (click)="toggleAllCategories()"
-                      [disabled]="!tableData || tableData.length === 0"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path *ngIf="!allCategoriesExpanded" d="M7 11l5 5 5-5M7 5l5 5 5-5"/>
-                        <path *ngIf="allCategoriesExpanded" d="M7 13l5-5 5 5M7 19l5-5 5 5"/>
-                      </svg>
-                      <span>{{ allCategoriesExpanded ? 'Collapse All' : 'Expand All' }}</span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Loading State -->
-                <div *ngIf="loading" class="text-center py-5">
-                  <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                  </div>
-                  <div class="text-muted mt-2 font-weight-500">Loading category sales report...</div>
-                </div>
-
-                <!-- Hierarchical Table -->
-                <div *ngIf="!loading && getFilteredCategoryData().length > 0" class="table-responsive rounded border shadow-sm category-scroll-wrap" (scroll)="onCategoryScroll($event)">
-                  <table class="table align-middle mb-0 category-tree-table">
-                    <thead class="table-light border-bottom">
-                      <tr style="font-size: 13px; letter-spacing: 0.3px;">
-                        <th style="width: 50px;" class="text-center text-muted font-weight-600">#</th>
-                        <th class="text-dark font-weight-800" style="font-size: 13.5px;">Category Name</th>
-                        <th class="text-center text-secondary font-weight-600" style="width: 140px;">Qty Sold</th>
-                        <th class="text-end text-secondary font-weight-600" style="width: 240px;">Total Revenue</th>
-                        <th class="text-end text-secondary font-weight-600" style="width: 150px;">Contribution %</th>
+                    <!-- Sub-Items Rows (Cleanly aligned in the SAME main table columns, indented further to right, no row divider lines) -->
+                    <ng-container *ngIf="cat.expanded">
+                      <tr *ngFor="let item of cat.items; let isLast = last" class="category-item-row"
+                        [class.last-category-item]="isLast">
+                        <td class="text-center border-0"></td>
+                        <td class="border-0">
+                          <div class="d-flex align-items-center gap-2" style="padding-left: 6rem;">
+                            <span class="text-muted" style="font-size: 13px; line-height: 1;">•</span>
+                            <span class="text-body" style="font-size: 13px; font-weight: 400;">{{ item.product_Name
+                              }}</span>
+                            <span *ngIf="item.variant_Name" class="badge bg-light text-secondary border rounded-pill"
+                              style="font-size: 10px; font-weight: 400;">
+                              {{ item.variant_Name }}
+                            </span>
+                          </div>
+                        </td>
+                        <td class="text-center text-body border-0" style="font-size: 13px; font-weight: 400;">
+                          {{ item.qty }}
+                        </td>
+                        <td class="text-end text-body border-0" style="font-size: 13px; font-weight: 400;">
+                          ₹{{ (item.amount || 0) | number:'1.2-2' }}
+                        </td>
+                        <td class="text-end text-muted border-0" style="font-size: 12px; font-weight: 400;">
+                          {{ (item.category_Share_Pct || 0) | number:'1.2-2' }}%
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      <ng-container *ngFor="let cat of getVisibleCategoryData(); let i = index">
-                        <!-- Category Header Row -->
-                        <tr class="category-header-row cursor-pointer" (click)="toggleCategory(cat)">
-                          <td class="text-center" style="font-weight: 800 !important; font-size: 14px; color: #0f172a !important;">{{ cat.sno }}</td>
-                          <td>
-                            <div class="d-flex align-items-center gap-2">
-                              <button
-                                type="button"
-                                class="btn btn-sm btn-icon expand-toggle-btn me-1"
-                                [class.expanded]="cat.expanded"
-                                (click)="$event.stopPropagation(); toggleCategory(cat)"
-                                title="Toggle Items"
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                  <polyline points="9 18 15 12 9 6"></polyline>
-                                </svg>
-                              </button>
-                              <span class="category-title-text" style="font-weight: 800 !important; font-size: 15px; color: #0f172a !important; letter-spacing: 0.3px;">{{ cat.category_Name }}</span>
-                              <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-0.5" style="font-size: 11px; font-weight: 700 !important;">
-                                {{ cat.items?.length || 0 }} {{ (cat.items?.length === 1) ? 'item' : 'items' }}
-                              </span>
-                            </div>
-                          </td>
-                          <td class="text-center">
-                            <span class="badge bg-light border shadow-2xs px-3 py-1.5" style="font-size: 14px; font-weight: 800 !important; color: #0f172a !important;">
-                              {{ cat.total_Qty }}
-                            </span>
-                          </td>
-                          <td class="text-end" style="font-size: 15px; font-weight: 800 !important; color: #0f172a !important;">
-                            ₹{{ (cat.total_Amount || 0) | number:'1.2-2' }}
-                          </td>
-                          <td class="text-end">
-                            <span class="badge bg-info-subtle text-info-emphasis px-2.5 py-1.5 rounded-pill" style="font-size: 13px; font-weight: 800 !important;">
-                              {{ (cat.contribution_Percentage || 0) | number:'1.2-2' }}%
-                            </span>
-                          </td>
-                        </tr>
-
-                        <!-- Sub-Items Rows (Cleanly aligned in the SAME main table columns, indented further to right, no row divider lines) -->
-                        <ng-container *ngIf="cat.expanded">
-                          <tr
-                            *ngFor="let item of cat.items; let isLast = last"
-                            class="category-item-row"
-                            [class.last-category-item]="isLast"
-                          >
-                            <td class="text-center border-0"></td>
-                            <td class="border-0">
-                              <div class="d-flex align-items-center gap-2" style="padding-left: 6rem;">
-                                <span class="text-muted" style="font-size: 13px; line-height: 1;">•</span>
-                                <span class="text-body" style="font-size: 13px; font-weight: 400;">{{ item.product_Name }}</span>
-                                <span *ngIf="item.variant_Name" class="badge bg-light text-secondary border rounded-pill" style="font-size: 10px; font-weight: 400;">
-                                  {{ item.variant_Name }}
-                                </span>
-                              </div>
-                            </td>
-                            <td class="text-center text-body border-0" style="font-size: 13px; font-weight: 400;">
-                              {{ item.qty }}
-                            </td>
-                            <td class="text-end text-body border-0" style="font-size: 13px; font-weight: 400;">
-                              ₹{{ (item.amount || 0) | number:'1.2-2' }}
-                            </td>
-                            <td class="text-end text-muted border-0" style="font-size: 12px; font-weight: 400;">
-                              {{ (item.category_Share_Pct || 0) | number:'1.2-2' }}%
-                            </td>
-                          </tr>
-                        </ng-container>
-                      </ng-container>
-                    </tbody>
-                    <tfoot class="category-grand-total-footer tbl-sticky-tfoot border-top-2">
+                    </ng-container>
+                  </ng-container>
+                </tbody>
+                                   <tfoot class="category-grand-total-footer tbl-sticky-tfoot">
                       <tr class="grand-total-row tbl-tfoot-row align-middle">
                         <td></td>
                         <td class="text-start">
-                          <span class="tfoot-label-text">TOTAL SUMMARY</span>
+                          <span class="tfoot-label-text">Total</span>
                         </td>
                         <td class="text-center">
-                          <div class="tfoot-col-total-stack">
-                            <span class="tfoot-sub-caption">Total Qty</span>
-                            <span class="tfoot-qty-value">{{ getCategoryGrandTotalQty() }}</span>
-                          </div>
+                          <span class="tfoot-qty-value">{{ getCategoryGrandTotalQty() | number:'1.2-2' }}</span>
                         </td>
                         <td class="text-end">
-                          <div class="tfoot-breakdown-pair-stack">
-                            <div class="tfoot-breakdown-pair-row">
-                              <span class="pair-label">Total Revenue</span>
-                              <span class="pair-value">₹{{ getCategoryGrandTotalAmount() | number:'1.2-2' }}</span>
-                            </div>
-                            <div class="tfoot-breakdown-pair-row is-tax" *ngIf="!categorySearchText.trim()">
-                              <span class="pair-label">Tax (GST)</span>
-                              <span class="pair-value">{{ salesDaySummaryTax > 0 ? '+ ' : '' }}₹{{ salesDaySummaryTax | number:'1.2-2' }}</span>
-                            </div>
-                            <div class="tfoot-breakdown-pair-row is-discount" *ngIf="!categorySearchText.trim()">
-                              <span class="pair-label">Discount</span>
-                              <span class="pair-value">{{ salesExecDiscount > 0 ? '- ' : '' }}₹{{ absNum(salesExecDiscount) | number:'1.2-2' }}</span>
-                            </div>
-                            <div class="tfoot-breakdown-pair-row"
-                              *ngIf="!categorySearchText.trim()"
-                              [class.is-adj-neg]="salesExecRoundOff < 0"
-                              [class.is-adj-pos]="salesExecRoundOff > 0">
-                              <span class="pair-label">Round Off</span>
-                              <span class="pair-value">{{ salesExecRoundOff !== 0 ? (salesExecRoundOff < 0 ? '- ' : '+ ') : '' }}₹{{ absNum(salesExecRoundOff) | number:'1.2-2' }}</span>
-                            </div>
-                            <div class="tfoot-breakdown-pair-row"
-                              *ngIf="!categorySearchText.trim() && getCategoryChargesAdjustment() !== 0"
-                              [class.is-adj-neg]="getCategoryChargesAdjustment() < 0"
-                              [class.is-adj-pos]="getCategoryChargesAdjustment() > 0">
-                              <span class="pair-label">Charges / Adj</span>
-                              <span class="pair-value">{{ getCategoryChargesAdjustment() < 0 ? '- ' : '+ ' }}₹{{ absNum(getCategoryChargesAdjustment()) | number:'1.2-2' }}</span>
-                            </div>
-                            <div class="tfoot-breakdown-pair-row is-total">
-                              <span class="pair-label">Grand Total</span>
-                              <span class="pair-value">₹{{ (getCategoryGrandTotalAmount() + (categorySearchText.trim() ? 0 : (salesDaySummaryTax - salesExecDiscount + salesExecRoundOff + getCategoryChargesAdjustment()))) | number:'1.2-2' }}</span>
-                            </div>
-                          </div>
+                          <span class="tfoot-qty-value">{{ getCategoryGrandTotalAmount() | number:'1.2-2' }}</span>
                         </td>
-                        <td class="text-end grand-total-pct pe-3">
-                          100.00%
+                        <td class="text-end pe-3">
+                          <span class="tfoot-qty-value">100.00%</span>
                         </td>
                       </tr>
                     </tfoot>
-                  </table>
-                </div>
-                <div *ngIf="!loading && getFilteredCategoryData().length > 0" class="sales-custom-tbl-footer">
-                  <span>Showing 1–{{ getVisibleCategoryData().length }} of {{ getFilteredCategoryData().length }}</span>
-                </div>
+              </table>
+            </div>
+            <div *ngIf="!loading && getFilteredCategoryData().length > 0" class="sales-custom-tbl-footer">
+              <span>Showing 1–{{ getVisibleCategoryData().length }} of {{ getFilteredCategoryData().length }}</span>
+            </div>
 
-                <!-- Empty State -->
-                <div *ngIf="!loading && getFilteredCategoryData().length === 0" class="text-center py-5">
-                  <div class="text-muted fs-5 mb-2">No category sales data found</div>
-                  <p class="text-secondary small mb-0">Try changing branch, date filter, or clear search query.</p>
-                </div>
+            <!-- Empty State -->
+            <div *ngIf="!loading && getFilteredCategoryData().length === 0" class="text-center py-5">
+              <div class="text-muted fs-5 mb-2">No category sales data found</div>
+              <p class="text-secondary small mb-0">Try changing branch, date filter, or clear search query.</p>
+            </div>
+          </div>
+
+          <!-- Special Heading-wise Executive Sales Summary View (Stacked 4 Sections One-by-One Collapsible Accordion) -->
+          <div *ngIf="false && activeSubcategory === 'executive-summary'" class="executive-summary-container p-3">
+            <!-- Toolbar for Executive Summary -->
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
+              <div class="d-flex align-items-center gap-2">
+                <span class="fs-5">📊</span>
+                <h5 class="mb-0 font-weight-700 text-dark">Executive Sales Summary</h5>
               </div>
 
-              <!-- Special Heading-wise Executive Sales Summary View (Stacked 4 Sections One-by-One Collapsible Accordion) -->
-              <div *ngIf="activeSubcategory === 'executive-summary'" class="executive-summary-container p-3">
-                <!-- Toolbar for Executive Summary -->
-                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="fs-5">📊</span>
-                    <h5 class="mb-0 font-weight-700 text-dark">Executive Sales Summary</h5>
-                  </div>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button"
+                  class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1.5 font-weight-600 rounded-pill px-3"
+                  (click)="toggleAllExecutiveSections()" [disabled]="!executiveSummaryData">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path *ngIf="!allExecutiveExpanded" d="M7 11l5 5 5-5M7 5l5 5 5-5" />
+                    <path *ngIf="allExecutiveExpanded" d="M7 13l5-5 5 5M7 19l5-5 5 5" />
+                  </svg>
+                  <span>{{ allExecutiveExpanded ? 'Collapse All' : 'Expand All' }}</span>
+                </button>
 
-                  <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1.5 font-weight-600 rounded-pill px-3"
-                      (click)="toggleAllExecutiveSections()"
-                      [disabled]="!executiveSummaryData"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path *ngIf="!allExecutiveExpanded" d="M7 11l5 5 5-5M7 5l5 5 5-5"/>
-                        <path *ngIf="allExecutiveExpanded" d="M7 13l5-5 5 5M7 19l5-5 5 5"/>
-                      </svg>
-                      <span>{{ allExecutiveExpanded ? 'Collapse All' : 'Expand All' }}</span>
-                    </button>
-
-                    <!-- Summary Pills -->
-                    <div class="summary-stat-pill animate-fade-in text-nowrap" *ngIf="executiveSummaryData">
-                      <span class="stat-label text-secondary">Net Sales:</span>
-                      <span class="stat-value text-success font-weight-700">₹{{ (executiveSummaryData.billing_Success?.net_Sales || 0) | number:'1.2-2' }}</span>
-                    </div>
-                    <div class="summary-stat-pill animate-fade-in text-nowrap" *ngIf="executiveSummaryData">
-                      <span class="stat-label text-secondary">Orders:</span>
-                      <span class="stat-value text-primary font-weight-700">{{ executiveSummaryData.billing_Success?.order_Count || 0 }}</span>
-                    </div>
-                    <div class="summary-stat-pill animate-fade-in text-nowrap" *ngIf="executiveSummaryData">
-                      <span class="stat-label text-secondary">Cancelled:</span>
-                      <span class="stat-value text-danger font-weight-700">{{ executiveSummaryData.billing_Cancel?.order_Count || 0 }}</span>
-                    </div>
-                    <div class="summary-stat-pill animate-fade-in text-nowrap" *ngIf="executiveSummaryData">
-                      <span class="stat-label text-secondary">Collection:</span>
-                      <span class="stat-value text-info font-weight-700">₹{{ getExecutivePaymentModesTotalAmount() | number:'1.2-2' }}</span>
-                    </div>
-                  </div>
+                <!-- Summary Pills -->
+                <div class="summary-stat-pill animate-fade-in text-nowrap" *ngIf="executiveSummaryData">
+                  <span class="stat-label text-secondary">Net Sales:</span>
+                  <span class="stat-value text-success font-weight-700">₹{{
+                    (executiveSummaryData.billing_Success?.net_Sales || 0) | number:'1.2-2' }}</span>
                 </div>
-
-                <!-- Loading State -->
-                <div *ngIf="loading" class="text-center py-5">
-                  <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                  </div>
-                  <div class="text-muted mt-2 font-weight-500">Loading executive sales report...</div>
+                <div class="summary-stat-pill animate-fade-in text-nowrap" *ngIf="executiveSummaryData">
+                  <span class="stat-label text-secondary">Orders:</span>
+                  <span class="stat-value text-primary font-weight-700">{{
+                    executiveSummaryData.billing_Success?.order_Count || 0 }}</span>
                 </div>
-
-                <!-- Content when loaded: 4 Sections Stacked One by One with Accordions -->
-                <div *ngIf="!loading && executiveSummaryData" class="animate-fade-in">
-                  
-                  <div class="row g-4">
-                    
-                    <!-- 1. Billing (Success) Section (Full Width Accordion) -->
-                    <div class="col-12">
-                      <div class="card executive-card shadow-sm border rounded-3 overflow-hidden bg-white">
-                        <div
-                          class="card-header executive-card-header bg-success bg-opacity-10 border-bottom border-success border-opacity-25 py-3 px-4 d-flex align-items-center justify-content-between"
-                          (click)="toggleSec(1)"
-                        >
-                          <div class="d-flex align-items-center gap-3">
-                            <button type="button" class="accordion-arrow-btn" [class.expanded]="sec1Expanded">
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                            </button>
-                            <h5 class="mb-0 font-weight-700 text-dark">1. Billing (Success)</h5>
-                          </div>
-                          <div class="d-flex align-items-center gap-2 flex-wrap" (click)="$event.stopPropagation()">
-                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
-                              {{ executiveSummaryData.billing_Success?.order_Count || 0 }} Orders
-                            </span>
-                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
-                              Net Sales: ₹{{ (executiveSummaryData.billing_Success?.net_Sales || 0) | number:'1.2-2' }}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div *ngIf="sec1Expanded" class="card-body p-4 animate-fade-in">
-                          <!-- 4 Highlight KPI Cards in a Row -->
-                          <div class="row g-3 mb-4">
-                            <div class="col-lg-3 col-sm-6 col-12">
-                              <div class="p-3 rounded-3 bg-light border h-100">
-                                <div class="text-secondary small font-weight-600 mb-1">Total Orders</div>
-                                <div class="font-weight-800 text-dark fs-4">{{ executiveSummaryData.billing_Success?.order_Count || 0 }}</div>
-                              </div>
-                            </div>
-
-                            <div class="col-lg-3 col-sm-6 col-12">
-                              <div class="p-3 rounded-3 bg-light border h-100">
-                                <div class="text-secondary small font-weight-600 mb-1">Invoice Nos.</div>
-                                <div class="font-weight-700 text-primary font-mono-data fs-6 text-truncate" [title]="executiveSummaryData.billing_Success?.invoice_Nos_Range || '-'">
-                                  {{ executiveSummaryData.billing_Success?.invoice_Nos_Range || '-' }}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div class="col-lg-3 col-sm-6 col-12">
-                              <div class="p-3 rounded-3 border h-100" style="background: rgba(37, 99, 235, 0.06); border-color: rgba(37, 99, 235, 0.2) !important;">
-                                <div class="text-primary small font-weight-600 mb-1">Grand Total</div>
-                                <div class="font-weight-800 text-primary fs-4">₹{{ (executiveSummaryData.billing_Success?.grand_Total || 0) | number:'1.2-2' }}</div>
-                              </div>
-                            </div>
-
-                            <div class="col-lg-3 col-sm-6 col-12">
-                              <div class="p-3 rounded-3 border h-100" style="background: rgba(5, 150, 105, 0.06); border-color: rgba(5, 150, 105, 0.2) !important;">
-                                <div class="text-success small font-weight-600 mb-1">Net Sales</div>
-                                <div class="font-weight-800 text-success fs-4">₹{{ (executiveSummaryData.billing_Success?.net_Sales || 0) | number:'1.2-2' }}</div>
-                              </div>
-                            </div>
-                          </div>
-
-                          <!-- Financial Breakdown List Table -->
-                          <div class="border rounded-3 overflow-hidden">
-                            <div class="bg-light px-3 py-2 border-bottom font-weight-700 text-secondary small text-uppercase">
-                              Charges & Deductions Breakdown
-                            </div>
-                            <div class="table-responsive">
-                              <table class="table table-hover align-middle mb-0">
-                                <tbody>
-                                  <tr class="border-bottom border-light">
-                                    <td class="text-secondary py-2.5 font-weight-500 ps-3">Sub Total :</td>
-                                    <td class="text-end font-weight-600 text-dark py-2.5 pe-3">₹{{ (executiveSummaryData.billing_Success?.sub_Total || 0) | number:'1.2-2' }}</td>
-                                  </tr>
-                                  <tr class="border-bottom border-light">
-                                    <td class="text-secondary py-2.5 font-weight-500 ps-3">Tax (GST) :</td>
-                                    <td class="text-end font-weight-600 text-info py-2.5 pe-3">+ ₹{{ (executiveSummaryData.billing_Success?.gst_Amount || salesDaySummaryTax || 0) | number:'1.2-2' }}</td>
-                                  </tr>
-                                  <tr class="border-bottom border-light">
-                                    <td class="text-secondary py-2.5 font-weight-500 ps-3">Discount :</td>
-                                    <td class="text-end font-weight-600 text-danger py-2.5 pe-3">- ₹{{ (executiveSummaryData.billing_Success?.discount || 0) | number:'1.2-2' }}</td>
-                                  </tr>
-                                  <tr class="border-bottom border-light">
-                                    <td class="text-secondary py-2.5 font-weight-500 ps-3">Delivery Charge :</td>
-                                    <td class="text-end font-weight-500 text-secondary py-2.5 pe-3">₹{{ (executiveSummaryData.billing_Success?.delivery_Charge || 0) | number:'1.2-2' }}</td>
-                                  </tr>
-                                  <tr class="border-bottom border-light">
-                                    <td class="text-secondary py-2.5 font-weight-500 ps-3">Container Charge :</td>
-                                    <td class="text-end font-weight-500 text-secondary py-2.5 pe-3">₹{{ (executiveSummaryData.billing_Success?.container_Charge || 0) | number:'1.2-2' }}</td>
-                                  </tr>
-                                  <tr class="border-bottom border-light">
-                                    <td class="text-secondary py-2.5 font-weight-500 ps-3">Service Charge :</td>
-                                    <td class="text-end font-weight-500 text-secondary py-2.5 pe-3">₹{{ (executiveSummaryData.billing_Success?.service_Charge || 0) | number:'1.2-2' }}</td>
-                                  </tr>
-                                  <tr class="border-bottom border-light">
-                                    <td class="text-secondary py-2.5 font-weight-500 ps-3">Additional Charge :</td>
-                                    <td class="text-end font-weight-500 text-secondary py-2.5 pe-3">₹{{ (executiveSummaryData.billing_Success?.additional_Charge || 0) | number:'1.2-2' }}</td>
-                                  </tr>
-                                  <tr class="border-bottom border-light">
-                                    <td class="text-secondary py-2.5 font-weight-500 ps-3">Round Off :</td>
-                                    <td class="text-end font-weight-500 text-secondary py-2.5 pe-3">₹{{ (executiveSummaryData.billing_Success?.round_Off || 0) | number:'1.2-2' }}</td>
-                                  </tr>
-                                  <tr>
-                                    <td class="text-secondary py-2.5 font-weight-500 ps-3">Waived off :</td>
-                                    <td class="text-end font-weight-500 text-secondary py-2.5 pe-3">₹{{ (executiveSummaryData.billing_Success?.waived_Off || 0) | number:'1.2-2' }}</td>
-                                  </tr>
-                                </tbody>
-                              </table>
-                            </div>
-                          </div>
-
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- 2. Billing (Cancel) Section (Full Width Accordion) -->
-                    <div class="col-12">
-                      <div class="card executive-card shadow-sm border rounded-3 overflow-hidden bg-white">
-                        <div
-                          class="card-header executive-card-header bg-danger bg-opacity-10 border-bottom border-danger border-opacity-25 py-3 px-4 d-flex align-items-center justify-content-between"
-                          (click)="toggleSec(2)"
-                        >
-                          <div class="d-flex align-items-center gap-3">
-                            <button type="button" class="accordion-arrow-btn" [class.expanded]="sec2Expanded">
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                            </button>
-                            <h5 class="mb-0 font-weight-700 text-dark">2. Billing (Cancel)</h5>
-                          </div>
-                          <div class="d-flex align-items-center gap-2 flex-wrap" (click)="$event.stopPropagation()">
-                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
-                              {{ executiveSummaryData.billing_Cancel?.order_Count || 0 }} Cancelled
-                            </span>
-                            <span class="badge bg-secondary bg-opacity-10 text-dark border border-secondary border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
-                              Amount: ₹{{ (executiveSummaryData.billing_Cancel?.amount || 0) | number:'1.2-2' }}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div *ngIf="sec2Expanded" class="card-body p-4 animate-fade-in">
-                          <div class="row g-3">
-                            <div class="col-md-6 col-12">
-                              <div class="p-3 rounded-3 bg-light border">
-                                <div class="text-secondary small font-weight-600 mb-1">Cancelled Orders</div>
-                                <div class="font-weight-800 text-danger fs-4">{{ executiveSummaryData.billing_Cancel?.order_Count || 0 }}</div>
-                              </div>
-                            </div>
-                            <div class="col-md-6 col-12">
-                              <div class="p-3 rounded-3 bg-light border">
-                                <div class="text-secondary small font-weight-600 mb-1">Cancelled Amount</div>
-                                <div class="font-weight-800 text-danger fs-4">₹{{ (executiveSummaryData.billing_Cancel?.amount || 0) | number:'1.2-2' }}</div>
-                              </div>
-                            </div>
-                          </div>
-
-                          <div class="alert alert-light border mt-3 mb-0 text-secondary small py-2.5 px-3 rounded-2 d-flex align-items-center gap-2">
-                            <span class="fs-5">ℹ️</span>
-                            <span>Cancelled KOT orders are tracked separately for audit and are not included in Grand Total or Net Revenue.</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- 3. Order Type Breakdown Section (Full Width Accordion) -->
-                    <div class="col-12">
-                      <div class="card executive-card shadow-sm border rounded-3 overflow-hidden bg-white">
-                        <div
-                          class="card-header executive-card-header bg-light border-bottom py-3 px-4 d-flex align-items-center justify-content-between"
-                          (click)="toggleSec(3)"
-                        >
-                          <div class="d-flex align-items-center gap-3">
-                            <button type="button" class="accordion-arrow-btn" [class.expanded]="sec3Expanded">
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                            </button>
-                            <h5 class="mb-0 font-weight-700 text-dark">3. Order Type Breakdown</h5>
-                          </div>
-                          <div class="d-flex align-items-center gap-2 flex-wrap" (click)="$event.stopPropagation()">
-                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
-                              {{ getExecutiveOrderTypesTotalQty() }} Orders
-                            </span>
-                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
-                              Total: ₹{{ getExecutiveOrderTypesTotalAmount() | number:'1.2-2' }}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div *ngIf="sec3Expanded" class="card-body p-0 animate-fade-in">
-                          <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                              <thead class="table-light">
-                                <tr>
-                                  <th class="ps-4 py-3 text-secondary font-weight-600">Order Type</th>
-                                  <th class="text-center py-3 text-secondary font-weight-600">Count</th>
-                                  <th class="text-end pe-4 py-3 text-secondary font-weight-600">Total (₹)</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                <tr *ngFor="let ot of executiveSummaryData.order_Types" class="border-bottom">
-                                  <td class="ps-4 py-3 font-weight-600 text-dark">{{ ot.order_Type }}</td>
-                                  <td class="text-center py-3 font-weight-600 text-primary">{{ ot.count }}</td>
-                                  <td class="text-end pe-4 py-3 font-weight-700 text-success">₹{{ (ot.total_Amount || 0) | number:'1.2-2' }}</td>
-                                </tr>
-                                <tr *ngIf="!executiveSummaryData.order_Types || executiveSummaryData.order_Types.length === 0">
-                                  <td colspan="3" class="text-center text-muted py-4">No order type records found</td>
-                                </tr>
-                              </tbody>
-                              <tfoot *ngIf="executiveSummaryData.order_Types && executiveSummaryData.order_Types.length > 0" class="table-light border-top">
-                                <tr class="font-weight-700 align-middle">
-                                  <td class="ps-4 py-3 text-uppercase text-secondary">Total:</td>
-                                  <td class="text-center py-3 text-primary">{{ getExecutiveOrderTypesTotalQty() }}</td>
-                                  <td class="text-end pe-4 py-3 text-success">₹{{ getExecutiveOrderTypesTotalAmount() | number:'1.2-2' }}</td>
-                                </tr>
-                              </tfoot>
-                            </table>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- 4. Payment Mode Breakdown Section (Full Width Accordion) -->
-                    <div class="col-12">
-                      <div class="card executive-card shadow-sm border rounded-3 overflow-hidden bg-white">
-                        <div
-                          class="card-header executive-card-header bg-light border-bottom py-3 px-4 d-flex align-items-center justify-content-between"
-                          (click)="toggleSec(4)"
-                        >
-                          <div class="d-flex align-items-center gap-3">
-                            <button type="button" class="accordion-arrow-btn" [class.expanded]="sec4Expanded">
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                            </button>
-                            <h5 class="mb-0 font-weight-700 text-dark">4. Payment Mode Breakdown</h5>
-                          </div>
-                          <div class="d-flex align-items-center gap-2 flex-wrap" (click)="$event.stopPropagation()">
-                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
-                              Total: ₹{{ getExecutivePaymentModesTotalAmount() | number:'1.2-2' }}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div *ngIf="sec4Expanded" class="card-body p-0 animate-fade-in">
-                          <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                              <thead class="table-light">
-                                <tr>
-                                  <th class="ps-4 py-3 text-secondary font-weight-600">Payment Type</th>
-                                  <th class="text-end pe-4 py-3 text-secondary font-weight-600">Total (₹)</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                <tr *ngFor="let pm of executiveSummaryData.payment_Modes" class="border-bottom">
-                                  <td class="ps-4 py-3 font-weight-600 text-dark d-flex align-items-center gap-2">
-                                    <span>{{ pm.payment_Type }} :</span>
-                                  </td>
-                                  <td class="text-end pe-4 py-3 font-weight-700 text-dark">₹{{ (pm.total_Amount || 0) | number:'1.2-2' }}</td>
-                                </tr>
-                                <tr *ngIf="!executiveSummaryData.payment_Modes || executiveSummaryData.payment_Modes.length === 0">
-                                  <td colspan="2" class="text-center text-muted py-4">No payment mode records found</td>
-                                </tr>
-                              </tbody>
-                              <tfoot *ngIf="executiveSummaryData.payment_Modes && executiveSummaryData.payment_Modes.length > 0" class="table-light border-top">
-                                <tr class="font-weight-700 align-middle">
-                                  <td class="ps-4 py-3 text-uppercase text-secondary">Total:</td>
-                                  <td class="text-end pe-4 py-3 text-primary">₹{{ getExecutivePaymentModesTotalAmount() | number:'1.2-2' }}</td>
-                                </tr>
-                              </tfoot>
-                            </table>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                  </div>
-
+                <div class="summary-stat-pill animate-fade-in text-nowrap" *ngIf="executiveSummaryData">
+                  <span class="stat-label text-secondary">Cancelled:</span>
+                  <span class="stat-value text-danger font-weight-700">{{
+                    executiveSummaryData.billing_Cancel?.order_Count || 0 }}</span>
                 </div>
-
-                <!-- Empty State -->
-                <div *ngIf="!loading && !executiveSummaryData" class="text-center py-5">
-                  <div class="text-muted fs-5 mb-2">No executive sales summary data found</div>
-                  <p class="text-secondary small mb-0">Try changing branch or date filter.</p>
+                <div class="summary-stat-pill animate-fade-in text-nowrap" *ngIf="executiveSummaryData">
+                  <span class="stat-label text-secondary">Collection:</span>
+                  <span class="stat-value text-info font-weight-700">₹{{ getExecutivePaymentModesTotalAmount() |
+                    number:'1.2-2' }}</span>
                 </div>
               </div>
+            </div>
 
-              <!-- Dedicated Vertical 2-Column View for Sales Summary -->
-              <div *ngIf="activeSubcategory === 'sales-summary'" class="sales-summary-vertical-container p-3 animate-fade-in">
-                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
-                  <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 340px;">
-                    <div class="input-group input-group-sm">
-                      <span class="input-group-text bg-light border-end-0 text-muted">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                      </span>
-                      <input
-                        type="text"
-                        class="form-control form-control-sm border-start-0"
-                        placeholder="Search metric..."
-                        [(ngModel)]="salesSummarySearchText"
-                      />
-                      <button *ngIf="salesSummarySearchText" class="btn btn-sm btn-outline-secondary border-start-0" type="button" (click)="salesSummarySearchText = ''">✕</button>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Loading State -->
-                <div *ngIf="loading" class="text-center py-5">
-                  <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                  </div>
-                  <div class="text-muted mt-2 font-weight-500">Loading sales summary...</div>
-                </div>
-
-                <!-- Vertical 2-Column Table -->
-                <div *ngIf="!loading && getSalesSummaryVerticalRows().length > 0" class="table-responsive rounded border shadow-sm sales-summary-table-wrap">
-                  <table class="table table-hover align-middle mb-0 sales-summary-vertical-table">
-                    <thead>
-                      <tr>
-                        <th class="ps-4 py-2.5">Particulars</th>
-                        <th class="text-end pe-4 py-2.5">Value</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <ng-container *ngFor="let item of getSalesSummaryVerticalRows()">
-                        <tr *ngIf="item.isSectionHeader" class="sales-summary-section-row">
-                          <td colspan="2" class="ps-4 py-2 font-weight-700 text-uppercase">
-                            {{ item.section }}
-                          </td>
-                        </tr>
-                        <tr *ngIf="!item.isSectionHeader" class="sales-summary-data-row" [class.sales-summary-total-row]="item.isTotal">
-                          <td class="ps-4 py-2.5 sales-summary-label">
-                            {{ item.label }}
-                          </td>
-                          <td
-                            class="text-end pe-4 py-2.5 font-mono-data sales-summary-value"
-                            [class.text-success]="item.isTotal"
-                            [class.text-danger]="item.isDanger"
-                          >
-                            {{ item.value }}
-                          </td>
-                        </tr>
-                      </ng-container>
-                    </tbody>
-                    <tfoot class="tbl-sticky-tfoot">
-                      <tr class="tbl-tfoot-row">
-                        <td class="ps-4">
-                          <span class="tfoot-label-text">TOTAL SUMMARY</span>
-                        </td>
-                        <td class="pe-4 text-end">
-                          <div class="tfoot-breakdown-pair-stack">
-                            <div class="tfoot-breakdown-pair-row">
-                              <span class="pair-label">Total Revenue</span>
-                              <span class="pair-value">₹{{ getSalesSummaryTotals().subTotal | number:'1.2-2' }}</span>
-                            </div>
-                            <div class="tfoot-breakdown-pair-row is-tax">
-                              <span class="pair-label">Tax (GST)</span>
-                              <span class="pair-value">{{ getSalesSummaryTotals().taxAmount > 0 ? '+ ' : '' }}₹{{ getSalesSummaryTotals().taxAmount | number:'1.2-2' }}</span>
-                            </div>
-                            <div class="tfoot-breakdown-pair-row is-discount">
-                              <span class="pair-label">Discount</span>
-                              <span class="pair-value">{{ salesExecDiscount > 0 ? '- ' : '' }}₹{{ absNum(salesExecDiscount) | number:'1.2-2' }}</span>
-                            </div>
-                            <div class="tfoot-breakdown-pair-row"
-                              [class.is-adj-neg]="salesExecRoundOff < 0"
-                              [class.is-adj-pos]="salesExecRoundOff > 0">
-                              <span class="pair-label">Round Off</span>
-                              <span class="pair-value">{{ salesExecRoundOff !== 0 ? (salesExecRoundOff < 0 ? '- ' : '+ ') : '' }}₹{{ absNum(salesExecRoundOff) | number:'1.2-2' }}</span>
-                            </div>
-                            <div class="tfoot-breakdown-pair-row"
-                              *ngIf="getSalesSummaryChargesAdjustment() !== 0"
-                              [class.is-adj-neg]="getSalesSummaryChargesAdjustment() < 0"
-                              [class.is-adj-pos]="getSalesSummaryChargesAdjustment() > 0">
-                              <span class="pair-label">Charges / Adj</span>
-                              <span class="pair-value">{{ getSalesSummaryChargesAdjustment() < 0 ? '- ' : '+ ' }}₹{{ absNum(getSalesSummaryChargesAdjustment()) | number:'1.2-2' }}</span>
-                            </div>
-                            <div class="tfoot-breakdown-pair-row is-total">
-                              <span class="pair-label">Grand Total</span>
-                              <span class="pair-value">₹{{ getSalesSummaryTotals().totalRevenue | number:'1.2-2' }}</span>
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-                <div *ngIf="!loading && getSalesSummaryVerticalRows().length > 0" class="sales-custom-tbl-footer" style="max-width: 780px; margin: 0 auto;">
-                  <span>Showing 1–{{ getSalesSummaryVerticalRows().length }} of {{ getSalesSummaryVerticalRows().length }}</span>
-                </div>
-
-                <!-- Empty State -->
-                <div *ngIf="!loading && getSalesSummaryVerticalRows().length === 0" class="text-center py-5">
-                  <div class="text-muted fs-5 mb-2">No sales summary data found</div>
-                  <p class="text-secondary small mb-0">Try changing branch, date filter, or clear search query.</p>
-                </div>
+            <!-- Loading State -->
+            <div *ngIf="loading" class="text-center py-5">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
               </div>
+              <div class="text-muted mt-2 font-weight-500">Loading executive sales report...</div>
+            </div>
 
-              <!-- Standard Data Table for all other reports (Professional Billman Master Style) -->
-              <app-data-table
-                *ngIf="activeSubcategory !== 'category-wise' && activeSubcategory !== 'executive-summary' && activeSubcategory !== 'sales-trim' && activeSubcategory !== 'sales-summary'"
-                [variantPilot]="true"
-                [data]="tableData"
-                [columns]="tableColumns"
-                [loading]="loading"
-                [hasActions]="false"
-                [progressiveChunkSize]="60"
-                [scrollMaxHeight]="'min(calc(100dvh - 228px), 680px)'"
-                [showScrollHint]="false"
-                [footerSummary]="salesFooterSummary"
-              ></app-data-table>
+            <!-- Content when loaded: 4 Sections Stacked One by One with Accordions -->
+            <div *ngIf="!loading && executiveSummaryData" class="animate-fade-in">
 
-              <!-- ========================================================================= -->
-              <!-- Dedicated Turnover Adjustment Screen (Sales Trimming & Target Engine)    -->
-              <!-- ========================================================================= -->
-              <div *ngIf="activeSubcategory === 'sales-trim'" class="sales-trim-wrapper px-4 pb-4 pt-3 animate-fade-in">
-                <!-- Feedback Toast / Alert -->
-                <div *ngIf="trimFeedbackMessage" class="alert d-flex align-items-center justify-content-between p-3 mb-3 rounded-3 shadow-sm border-0"
-                  [ngClass]="trimFeedbackType === 'success' ? 'alert-success text-success bg-success-subtle' : 'alert-danger text-danger bg-danger-subtle'">
-                  <div class="d-flex align-items-center gap-2 font-weight-600 fs-6">
-                    <span *ngIf="trimFeedbackType === 'success'">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                      </svg>
-                    </span>
-                    <span *ngIf="trimFeedbackType !== 'success'">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="12" y1="8" x2="12" y2="12"></line>
-                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                      </svg>
-                    </span>
-                    <span>{{ trimFeedbackMessage }}</span>
-                  </div>
-                  <button type="button" class="btn-close" (click)="trimFeedbackMessage = ''" aria-label="Close"></button>
-                </div>
+              <div class="row g-4">
 
-                <!-- ===== DAY BOOK STYLE TOOLBAR ===== -->
-                <div class="daybook-toolbar mb-3">
-                  <!-- Left: Target Ratio Input & Apply Button -->
-                  <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <div class="compact-select-wrap">
-                      <span class="text-secondary small font-weight-600">Target Cash Ratio:</span>
-                      <input
-                        #trimPercentageInput
-                        id="trimPercentageInput"
-                        type="number"
-                        class="header-select font-mono-data"
-                        style="width: 58px; min-width: 58px;"
-                        min="1"
-                        max="100"
-                        [value]="salesTrimPercentage"
-                        (input)="onTrimPercentageInput($event)"
-                        (keydown)="onTrimPercentageKeyDown($event)"
-                        (paste)="onTrimPercentagePaste($event)"
-                        (blur)="onTrimPercentageBlur($event)"
-                        [disabled]="isApplyingTrim"
-                        placeholder="%"
-                        autofocus
-                      />
-                      <span class="font-weight-700 text-secondary">%</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      class="btn btn-primary d-inline-flex align-items-center gap-1.5 font-weight-600 shadow-sm"
-                      style="height: 38px; border-radius: 8px; font-size: 13px; padding: 0 1.15rem;"
-                      (click)="openTrimModal()"
-                      [disabled]="salesTrimLoading || !salesTrimData?.metrics?.original_Cash_Sales"
-                    >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                      <span>Apply Adjustment</span>
-                    </button>
-                  </div>
-
-                  <!-- Right: Total Products Count & Search Input -->
-                  <div class="toolbar-right">
-                    <div class="total-count-text">
-                      Total products <strong class="count-num">{{ (salesTrimData?.items || []).length }}</strong>
-                    </div>
-
-                    <div class="search-input-wrap">
-                      <svg class="search-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                      </svg>
-                      <input
-                        type="text"
-                        class="daybook-search-field"
-                        placeholder="Filter item or category..."
-                        [(ngModel)]="salesTrimSearchText"
-                      />
-                      <button *ngIf="salesTrimSearchText" type="button" class="btn-clear" (click)="salesTrimSearchText = ''" title="Clear">✕</button>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- ===== DAY BOOK STYLE COMPACT KPI BAR ===== -->
-                <div class="daybook-kpi-bar mb-3">
-                  <!-- 1. Digital / Bank Turnover -->
-                  <div class="kpi-item">
-                    <span class="kpi-title">DIGITAL / BANK</span>
-                    <span class="kpi-val text-primary font-mono-data">₹{{ (salesTrimData?.metrics?.digital_Sales || 0) | number:'1.2-2' }}</span>
-                    <span class="badge bg-success-subtle text-success ms-1" style="font-size: 11px;">🔒 Locked</span>
-                  </div>
-
-                  <div class="kpi-divider"></div>
-
-                  <!-- 2. Current Cash Turnover -->
-                  <div class="kpi-item">
-                    <span class="kpi-title">CURRENT CASH</span>
-                    <span class="kpi-val text-dark font-mono-data">₹{{ (salesTrimData?.metrics?.original_Cash_Sales || 0) | number:'1.2-2' }}</span>
-                    <span class="text-secondary small font-mono-data">({{ getTrimOriginalCashBills() }} bills)</span>
-                  </div>
-
-                  <div class="kpi-divider"></div>
-
-                  <!-- 3. Target Adjusted Cash -->
-                  <div class="kpi-item">
-                    <span class="kpi-title">ADJUSTED CASH</span>
-                    <span class="kpi-val text-success font-mono-data">₹{{ (salesTrimData?.metrics?.target_Cash_Sales || 0) | number:'1.2-2' }}</span>
-                    <div class="d-flex align-items-center gap-1 mt-0.5">
-                      <span class="badge bg-primary-subtle text-primary" style="font-size: 11px;">{{ salesTrimPercentage }}% Target</span>
-                      <span class="badge bg-success-subtle text-success" style="font-size: 11px;">100% Bills Preserved</span>
-                    </div>
-                  </div>
-
-                  <div class="kpi-divider"></div>
-
-                  <!-- 4. Trimmed Reduction -->
-                  <div class="kpi-item">
-                    <span class="kpi-title">TRIMMED AMOUNT</span>
-                    <span class="kpi-val text-danger font-mono-data">-₹{{ getTrimReductionAmount() | number:'1.2-2' }}</span>
-                    <span class="text-muted small">({{ 100 - salesTrimPercentage }}%)</span>
-                  </div>
-                </div>
-
-                <!-- ===== DAY BOOK STYLE TABLE CARD & DOCKED FOOTER ===== -->
-                <div class="daybook-table-card">
-                  <!-- Loading state -->
-                  <div *ngIf="salesTrimLoading" class="text-center py-5">
-                    <div class="spinner-border text-primary mb-2" role="status"></div>
-                    <div class="text-secondary font-weight-600">Calculating discrete integer turnover simulation...</div>
-                  </div>
-
-                  <!-- Scrollable Table Body -->
-                  <div *ngIf="!salesTrimLoading" class="table-responsive daybook-scroll-wrapper">
-                    <table class="table daybook-table mb-0">
-                      <thead>
-                        <tr>
-                          <th style="width: 45px;" class="text-center">#</th>
-                          <th>PRODUCT NAME</th>
-                          <th style="width: 140px;">CATEGORY</th>
-                          <th style="width: 110px;" class="text-end">AVG RATE</th>
-                          <th style="width: 110px;" class="text-center">ORIGINAL QTY</th>
-                          <th style="width: 110px;" class="text-center">ADJUSTED QTY</th>
-                          <th style="width: 125px;" class="text-end">ORIGINAL CASH</th>
-                          <th style="width: 125px;" class="text-end pe-4">ADJUSTED CASH</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr *ngFor="let it of getFilteredTrimItems(); let idx = index" class="trim-table-row">
-                          <td class="text-center text-muted small">{{ idx + 1 }}</td>
-                          <td>
-                            <span class="font-weight-600 text-dark">{{ it.product_Name }}</span>
-                          </td>
-                          <td>
-                            <span class="text-secondary small">{{ it.category_Code }}</span>
-                          </td>
-                          <td class="text-end font-mono-data">₹{{ (it.avg_Rate || 0) | number:'1.2-2' }}</td>
-                          <td class="text-center font-mono-data">{{ it.original_Qty }}</td>
-                          <td class="text-center font-mono-data font-weight-700 text-primary">
-                            {{ it.adjusted_Qty }}
-                          </td>
-                          <td class="text-end font-mono-data text-secondary">₹{{ (it.original_Amount || 0) | number:'1.2-2' }}</td>
-                          <td class="text-end pe-4 font-mono-data font-weight-700 text-success">₹{{ (it.adjusted_Amount || 0) | number:'1.2-2' }}</td>
-                        </tr>
-                        <tr *ngIf="!salesTrimData?.items || salesTrimData.items.length === 0">
-                          <td colspan="8" class="text-center py-5 text-muted">
-                            <div class="fs-5 mb-1">No eligible cash transactions found</div>
-                            <p class="small mb-0 text-secondary">Try selecting a different date range or branch.</p>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <!-- STATIC BOTTOM DOCKED FOOTER (EXACTLY MATCHING DAY BOOK IMAGE 1) -->
-                  <div class="daybook-docked-footer" *ngIf="!salesTrimLoading && salesTrimData?.items && salesTrimData.items.length > 0">
-                    <div class="footer-left ps-3">
-                      <span class="footer-title">Total products</span>
-                      <span class="footer-count">({{ (salesTrimData?.items || []).length }} items)</span>
-                    </div>
-                    <div class="footer-right d-flex align-items-center">
-                      <div class="footer-col text-center" style="width: 110px;">
-                        <span class="footer-sub-label">Orig Qty:</span>
-                        <strong class="font-mono-data text-dark ms-1">{{ getTrimItemsTotalOriginalQty() }}</strong>
-                      </div>
-                      <div class="footer-col text-center" style="width: 110px;">
-                        <span class="footer-sub-label">Adj Qty:</span>
-                        <strong class="font-mono-data text-primary ms-1">{{ getTrimItemsTotalAdjustedQty() }}</strong>
-                      </div>
-                      <div class="footer-col-orig-amount text-end text-secondary" style="width: 125px;">
-                        ₹{{ getTrimItemsTotalOriginalAmount() | number:'1.2-2' }}
-                      </div>
-                      <div class="footer-col-adj-amount text-end pe-4" style="width: 125px;">
-                        ₹{{ getTrimItemsTotalAdjustedAmount() | number:'1.2-2' }}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Turnover Confirmation Modal -->
-                <div *ngIf="showTrimConfirmModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);">
-                  <div class="modal-dialog modal-dialog-centered" style="max-width: 500px;">
-                    <div class="modal-content border-0 shadow-lg rounded-3">
-                      <div class="modal-header border-bottom py-3 px-4">
-                        <h5 class="modal-title font-weight-700 text-dark d-flex align-items-center gap-2">
-                          <span>Apply Turnover Adjustment</span>
-                        </h5>
-                        <button type="button" class="btn-close" (click)="closeTrimModal()" [disabled]="isApplyingTrim"></button>
-                      </div>
-                      <div class="modal-body p-4">
-                        <p class="text-secondary mb-3">
-                          Are you sure you want to calibrate cash sales for <strong>{{ activeBranchName }}</strong> between
-                          <strong>{{ fromDate }}</strong> and <strong>{{ toDate }}</strong> to <strong>{{ salesTrimPercentage }}%</strong>?
-                        </p>
-
-                        <div class="p-3 rounded-3 mb-3" style="background: var(--bg-primary);">
-                          <div class="d-flex justify-content-between mb-2">
-                            <span class="text-secondary small">Original Cash Turnover:</span>
-                            <span class="font-weight-700 text-dark">₹{{ (salesTrimData?.metrics?.original_Cash_Sales || 0) | number:'1.2-2' }}</span>
-                          </div>
-                          <div class="d-flex justify-content-between mb-2">
-                            <span class="text-secondary small">Adjusted Target Cash:</span>
-                            <span class="font-weight-800 text-primary">₹{{ (salesTrimData?.metrics?.target_Cash_Sales || 0) | number:'1.2-2' }}</span>
-                          </div>
-                          <div class="d-flex justify-content-between mb-2">
-                            <span class="text-secondary small">Total Bills Preserved:</span>
-                            <span class="font-weight-700 text-success">{{ getTrimOriginalCashBills() }} Bills (100% Retained)</span>
-                          </div>
-                          <div class="d-flex justify-content-between border-top pt-2">
-                            <span class="text-secondary small">Cash Turnover Trimmed:</span>
-                            <span class="font-weight-700 text-danger">-₹{{ getTrimReductionAmount() | number:'1.2-2' }}</span>
-                          </div>
-                        </div>
-
-                        <div class="small text-muted d-flex align-items-center gap-1.5">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                <!-- 1. Billing (Success) Section (Full Width Accordion) -->
+                <div class="col-12">
+                  <div class="card executive-card shadow-sm border rounded-3 overflow-hidden bg-white">
+                    <div
+                      class="card-header executive-card-header bg-success bg-opacity-10 border-bottom border-success border-opacity-25 py-3 px-4 d-flex align-items-center justify-content-between"
+                      (click)="toggleSec(1)">
+                      <div class="d-flex align-items-center gap-3">
+                        <button type="button" class="accordion-arrow-btn" [class.expanded]="sec1Expanded">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="3">
+                            <polyline points="9 18 15 12 9 6"></polyline>
                           </svg>
-                          <span>All digital, card and UPI payments remain 100% immutable and locked.</span>
+                        </button>
+                        <h5 class="mb-0 font-weight-700 text-dark">1. Billing (Success)</h5>
+                      </div>
+                      <div class="d-flex align-items-center gap-2 flex-wrap" (click)="$event.stopPropagation()">
+                        <span
+                          class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
+                          {{ executiveSummaryData.billing_Success?.order_Count || 0 }} Orders
+                        </span>
+                        <span
+                          class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
+                          Net Sales: ₹{{ (executiveSummaryData.billing_Success?.net_Sales || 0) | number:'1.2-2' }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div *ngIf="sec1Expanded" class="card-body p-4 animate-fade-in">
+                      <!-- 4 Highlight KPI Cards in a Row -->
+                      <div class="row g-3 mb-4">
+                        <div class="col-lg-3 col-sm-6 col-12">
+                          <div class="p-3 rounded-3 bg-light border h-100">
+                            <div class="text-secondary small font-weight-600 mb-1">Total Orders</div>
+                            <div class="font-weight-800 text-dark fs-4">{{
+                              executiveSummaryData.billing_Success?.order_Count || 0 }}</div>
+                          </div>
+                        </div>
+
+                        <div class="col-lg-3 col-sm-6 col-12">
+                          <div class="p-3 rounded-3 bg-light border h-100">
+                            <div class="text-secondary small font-weight-600 mb-1">Invoice Nos.</div>
+                            <div class="font-weight-700 text-primary font-mono-data fs-6 text-truncate"
+                              [title]="executiveSummaryData.billing_Success?.invoice_Nos_Range || '-'">
+                              {{ executiveSummaryData.billing_Success?.invoice_Nos_Range || '-' }}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="col-lg-3 col-sm-6 col-12">
+                          <div class="p-3 rounded-3 border h-100"
+                            style="background: rgba(37, 99, 235, 0.06); border-color: rgba(37, 99, 235, 0.2) !important;">
+                            <div class="text-primary small font-weight-600 mb-1">Grand Total</div>
+                            <div class="font-weight-800 text-primary fs-4">₹{{
+                              (executiveSummaryData.billing_Success?.grand_Total || 0) | number:'1.2-2' }}</div>
+                          </div>
+                        </div>
+
+                        <div class="col-lg-3 col-sm-6 col-12">
+                          <div class="p-3 rounded-3 border h-100"
+                            style="background: rgba(5, 150, 105, 0.06); border-color: rgba(5, 150, 105, 0.2) !important;">
+                            <div class="text-success small font-weight-600 mb-1">Net Sales</div>
+                            <div class="font-weight-800 text-success fs-4">₹{{
+                              (executiveSummaryData.billing_Success?.net_Sales || 0) | number:'1.2-2' }}</div>
+                          </div>
                         </div>
                       </div>
-                      <div class="modal-footer border-top py-3 px-4">
-                        <button type="button" class="btn btn-secondary px-3" (click)="closeTrimModal()" [disabled]="isApplyingTrim">Cancel</button>
-                        <button type="button" class="btn btn-primary px-4 font-weight-700 d-flex align-items-center gap-2" (click)="confirmApplyTrim()" [disabled]="isApplyingTrim">
-                          <span *ngIf="isApplyingTrim" class="spinner-border spinner-border-sm" role="status"></span>
-                          <span>{{ isApplyingTrim ? 'Applying...' : 'Confirm & Apply' }}</span>
+
+                      <!-- Financial Breakdown List Table -->
+                      <div class="border rounded-3 overflow-hidden">
+                        <div
+                          class="bg-light px-3 py-2 border-bottom font-weight-700 text-secondary small text-uppercase">
+                          Charges & Deductions Breakdown
+                        </div>
+                        <div class="table-responsive">
+                          <table class="table table-hover align-middle mb-0">
+                            <tbody>
+                              <tr class="border-bottom border-light">
+                                <td class="text-secondary py-2.5 font-weight-500 ps-3">Sub Total :</td>
+                                <td class="text-end font-weight-600 text-dark py-2.5 pe-3">₹{{
+                                  (executiveSummaryData.billing_Success?.sub_Total || 0) | number:'1.2-2' }}</td>
+                              </tr>
+                              <tr class="border-bottom border-light">
+                                <td class="text-secondary py-2.5 font-weight-500 ps-3">Tax (GST) :</td>
+                                <td class="text-end font-weight-600 text-info py-2.5 pe-3">+ ₹{{
+                                  (executiveSummaryData.billing_Success?.gst_Amount || salesDaySummaryTax || 0) |
+                                  number:'1.2-2' }}</td>
+                              </tr>
+                              <tr class="border-bottom border-light">
+                                <td class="text-secondary py-2.5 font-weight-500 ps-3">Discount :</td>
+                                <td class="text-end font-weight-600 text-danger py-2.5 pe-3">- ₹{{
+                                  (executiveSummaryData.billing_Success?.discount || 0) | number:'1.2-2' }}</td>
+                              </tr>
+                              <tr class="border-bottom border-light">
+                                <td class="text-secondary py-2.5 font-weight-500 ps-3">Delivery Charge :</td>
+                                <td class="text-end font-weight-500 text-secondary py-2.5 pe-3">₹{{
+                                  (executiveSummaryData.billing_Success?.delivery_Charge || 0) | number:'1.2-2' }}</td>
+                              </tr>
+                              <tr class="border-bottom border-light">
+                                <td class="text-secondary py-2.5 font-weight-500 ps-3">Container Charge :</td>
+                                <td class="text-end font-weight-500 text-secondary py-2.5 pe-3">₹{{
+                                  (executiveSummaryData.billing_Success?.container_Charge || 0) | number:'1.2-2' }}</td>
+                              </tr>
+                              <tr class="border-bottom border-light">
+                                <td class="text-secondary py-2.5 font-weight-500 ps-3">Service Charge :</td>
+                                <td class="text-end font-weight-500 text-secondary py-2.5 pe-3">₹{{
+                                  (executiveSummaryData.billing_Success?.service_Charge || 0) | number:'1.2-2' }}</td>
+                              </tr>
+                              <tr class="border-bottom border-light">
+                                <td class="text-secondary py-2.5 font-weight-500 ps-3">Additional Charge :</td>
+                                <td class="text-end font-weight-500 text-secondary py-2.5 pe-3">₹{{
+                                  (executiveSummaryData.billing_Success?.additional_Charge || 0) | number:'1.2-2' }}
+                                </td>
+                              </tr>
+                              <tr class="border-bottom border-light">
+                                <td class="text-secondary py-2.5 font-weight-500 ps-3">Round Off :</td>
+                                <td class="text-end font-weight-500 text-secondary py-2.5 pe-3">₹{{
+                                  (executiveSummaryData.billing_Success?.round_Off || 0) | number:'1.2-2' }}</td>
+                              </tr>
+                              <tr>
+                                <td class="text-secondary py-2.5 font-weight-500 ps-3">Waived off :</td>
+                                <td class="text-end font-weight-500 text-secondary py-2.5 pe-3">₹{{
+                                  (executiveSummaryData.billing_Success?.waived_Off || 0) | number:'1.2-2' }}</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2. Billing (Cancel) Section (Full Width Accordion) -->
+                <div class="col-12">
+                  <div class="card executive-card shadow-sm border rounded-3 overflow-hidden bg-white">
+                    <div
+                      class="card-header executive-card-header bg-danger bg-opacity-10 border-bottom border-danger border-opacity-25 py-3 px-4 d-flex align-items-center justify-content-between"
+                      (click)="toggleSec(2)">
+                      <div class="d-flex align-items-center gap-3">
+                        <button type="button" class="accordion-arrow-btn" [class.expanded]="sec2Expanded">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="3">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                          </svg>
                         </button>
+                        <h5 class="mb-0 font-weight-700 text-dark">2. Billing (Cancel)</h5>
+                      </div>
+                      <div class="d-flex align-items-center gap-2 flex-wrap" (click)="$event.stopPropagation()">
+                        <span
+                          class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
+                          {{ executiveSummaryData.billing_Cancel?.order_Count || 0 }} Cancelled
+                        </span>
+                        <span
+                          class="badge bg-secondary bg-opacity-10 text-dark border border-secondary border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
+                          Amount: ₹{{ (executiveSummaryData.billing_Cancel?.amount || 0) | number:'1.2-2' }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div *ngIf="sec2Expanded" class="card-body p-4 animate-fade-in">
+                      <div class="row g-3">
+                        <div class="col-md-6 col-12">
+                          <div class="p-3 rounded-3 bg-light border">
+                            <div class="text-secondary small font-weight-600 mb-1">Cancelled Orders</div>
+                            <div class="font-weight-800 text-danger fs-4">{{
+                              executiveSummaryData.billing_Cancel?.order_Count || 0 }}</div>
+                          </div>
+                        </div>
+                        <div class="col-md-6 col-12">
+                          <div class="p-3 rounded-3 bg-light border">
+                            <div class="text-secondary small font-weight-600 mb-1">Cancelled Amount</div>
+                            <div class="font-weight-800 text-danger fs-4">₹{{
+                              (executiveSummaryData.billing_Cancel?.amount || 0) | number:'1.2-2' }}</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        class="alert alert-light border mt-3 mb-0 text-secondary small py-2.5 px-3 rounded-2 d-flex align-items-center gap-2">
+                        <span class="fs-5">ℹ️</span>
+                        <span>Cancelled KOT orders are tracked separately for audit and are not included in Grand Total
+                          or Net Revenue.</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
+                <!-- 3. Order Type Breakdown Section (Full Width Accordion) -->
+                <div class="col-12">
+                  <div class="card executive-card shadow-sm border rounded-3 overflow-hidden bg-white">
+                    <div
+                      class="card-header executive-card-header bg-light border-bottom py-3 px-4 d-flex align-items-center justify-content-between"
+                      (click)="toggleSec(3)">
+                      <div class="d-flex align-items-center gap-3">
+                        <button type="button" class="accordion-arrow-btn" [class.expanded]="sec3Expanded">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="3">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                          </svg>
+                        </button>
+                        <h5 class="mb-0 font-weight-700 text-dark">3. Order Type Breakdown</h5>
+                      </div>
+                      <div class="d-flex align-items-center gap-2 flex-wrap" (click)="$event.stopPropagation()">
+                        <span
+                          class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
+                          {{ getExecutiveOrderTypesTotalQty() }} Orders
+                        </span>
+                        <span
+                          class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
+                          Total: ₹{{ getExecutiveOrderTypesTotalAmount() | number:'1.2-2' }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div *ngIf="sec3Expanded" class="card-body p-0 animate-fade-in">
+                      <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                          <thead class="table-light">
+                            <tr>
+                              <th class="ps-4 py-3 text-secondary font-weight-600">Order Type</th>
+                              <th class="text-center py-3 text-secondary font-weight-600">Count</th>
+                              <th class="text-end pe-4 py-3 text-secondary font-weight-600">Total (₹)</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr *ngFor="let ot of executiveSummaryData.order_Types" class="border-bottom">
+                              <td class="ps-4 py-3 font-weight-600 text-dark">{{ ot.order_Type }}</td>
+                              <td class="text-center py-3 font-weight-600 text-primary">{{ ot.count }}</td>
+                              <td class="text-end pe-4 py-3 font-weight-700 text-success">₹{{ (ot.total_Amount || 0) |
+                                number:'1.2-2' }}</td>
+                            </tr>
+                            <tr
+                              *ngIf="!executiveSummaryData.order_Types || executiveSummaryData.order_Types.length === 0">
+                              <td colspan="3" class="text-center text-muted py-4">No order type records found</td>
+                            </tr>
+                          </tbody>
+                          <tfoot *ngIf="executiveSummaryData.order_Types && executiveSummaryData.order_Types.length > 0"
+                            class="table-light border-top">
+                            <tr class="font-weight-700 align-middle">
+                              <td class="ps-4 py-3 text-uppercase text-secondary">Total:</td>
+                              <td class="text-center py-3 text-primary">{{ getExecutiveOrderTypesTotalQty() }}</td>
+                              <td class="text-end pe-4 py-3 text-success">₹{{ getExecutiveOrderTypesTotalAmount() |
+                                number:'1.2-2' }}</td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 4. Payment Mode Breakdown Section (Full Width Accordion) -->
+                <div class="col-12">
+                  <div class="card executive-card shadow-sm border rounded-3 overflow-hidden bg-white">
+                    <div
+                      class="card-header executive-card-header bg-light border-bottom py-3 px-4 d-flex align-items-center justify-content-between"
+                      (click)="toggleSec(4)">
+                      <div class="d-flex align-items-center gap-3">
+                        <button type="button" class="accordion-arrow-btn" [class.expanded]="sec4Expanded">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="3">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                          </svg>
+                        </button>
+                        <h5 class="mb-0 font-weight-700 text-dark">4. Payment Mode Breakdown</h5>
+                      </div>
+                      <div class="d-flex align-items-center gap-2 flex-wrap" (click)="$event.stopPropagation()">
+                        <span
+                          class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 font-weight-700 px-3 py-1.5 rounded-pill fs-6">
+                          Total: ₹{{ getExecutivePaymentModesTotalAmount() | number:'1.2-2' }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div *ngIf="sec4Expanded" class="card-body p-0 animate-fade-in">
+                      <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                          <thead class="table-light">
+                            <tr>
+                              <th class="ps-4 py-3 text-secondary font-weight-600">Payment Type</th>
+                              <th class="text-end pe-4 py-3 text-secondary font-weight-600">Total (₹)</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr *ngFor="let pm of executiveSummaryData.payment_Modes" class="border-bottom">
+                              <td class="ps-4 py-3 font-weight-600 text-dark d-flex align-items-center gap-2">
+                                <span>{{ pm.payment_Type }} :</span>
+                              </td>
+                              <td class="text-end pe-4 py-3 font-weight-700 text-dark">₹{{ (pm.total_Amount || 0) |
+                                number:'1.2-2' }}</td>
+                            </tr>
+                            <tr
+                              *ngIf="!executiveSummaryData.payment_Modes || executiveSummaryData.payment_Modes.length === 0">
+                              <td colspan="2" class="text-center text-muted py-4">No payment mode records found</td>
+                            </tr>
+                          </tbody>
+                          <tfoot
+                            *ngIf="executiveSummaryData.payment_Modes && executiveSummaryData.payment_Modes.length > 0"
+                            class="table-light border-top">
+                            <tr class="font-weight-700 align-middle">
+                              <td class="ps-4 py-3 text-uppercase text-secondary">Total:</td>
+                              <td class="text-end pe-4 py-3 text-primary">₹{{ getExecutivePaymentModesTotalAmount() |
+                                number:'1.2-2' }}</td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- Empty State -->
+            <div *ngIf="!loading && !executiveSummaryData" class="text-center py-5">
+              <div class="text-muted fs-5 mb-2">No executive sales summary data found</div>
+              <p class="text-secondary small mb-0">Try changing branch or date filter.</p>
+            </div>
+          </div>
+
+          <!-- Dedicated Vertical 2-Column View for Sales Summary -->
+          <div *ngIf="activeSubcategory === 'sales-summary'"
+            class="sales-summary-vertical-container p-3 animate-fade-in">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
+              <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 340px;">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text bg-light border-end-0 text-muted">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                  </span>
+                  <input type="text" class="form-control form-control-sm border-start-0" placeholder="Search metric..."
+                    [(ngModel)]="salesSummarySearchText" />
+                  <button *ngIf="salesSummarySearchText" class="btn btn-sm btn-outline-secondary border-start-0"
+                    type="button" (click)="salesSummarySearchText = ''">✕</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Loading State -->
+            <div *ngIf="loading" class="text-center py-5">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+              </div>
+              <div class="text-muted mt-2 font-weight-500">Loading sales summary...</div>
+            </div>
+
+            <!-- Vertical 2-Column Table -->
+            <div *ngIf="!loading && getSalesSummaryVerticalRows().length > 0"
+              class="table-responsive rounded border shadow-sm sales-summary-table-wrap">
+              <table class="table table-hover align-middle mb-0 sales-summary-vertical-table">
+                <thead>
+                  <tr>
+                    <th class="ps-4 py-2.5">Particulars</th>
+                    <th class="text-end pe-4 py-2.5">Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <ng-container *ngFor="let item of getSalesSummaryVerticalRows()">
+                    <tr *ngIf="item.isSectionHeader" class="sales-summary-section-row">
+                      <td colspan="2" class="ps-4 py-2 font-weight-700 text-uppercase">
+                        {{ item.section }}
+                      </td>
+                    </tr>
+                    <tr *ngIf="!item.isSectionHeader" class="sales-summary-data-row"
+                      [class.sales-summary-total-row]="item.isTotal">
+                      <td class="ps-4 py-2.5 sales-summary-label">
+                        {{ item.label }}
+                      </td>
+                      <td class="text-end pe-4 py-2.5 font-mono-data sales-summary-value"
+                        [class.text-success]="item.isTotal" [class.text-danger]="item.isDanger">
+                        {{ item.value }}
+                      </td>
+                    </tr>
+                  </ng-container>
+                </tbody>
+                <!-- <tfoot class="tbl-sticky-tfoot">
+                  <tr class="tbl-tfoot-row">
+                    <td class="ps-4">
+                      <span class="tfoot-label-text">TOTAL SUMMARY</span>
+                    </td>
+                    <td class="pe-4 text-end">
+                      <div class="tfoot-breakdown-pair-stack">
+                        <div class="tfoot-breakdown-pair-row">
+                          <span class="pair-label">Total Revenue</span>
+                          <span class="pair-value">₹{{ getSalesSummaryTotals().subTotal | number:'1.2-2' }}</span>
+                        </div>
+                        <div class="tfoot-breakdown-pair-row is-tax">
+                          <span class="pair-label">Tax (GST)</span>
+                          <span class="pair-value">{{ getSalesSummaryTotals().taxAmount > 0 ? '+ ' : '' }}₹{{
+                            getSalesSummaryTotals().taxAmount | number:'1.2-2' }}</span>
+                        </div>
+                        <div class="tfoot-breakdown-pair-row is-discount">
+                          <span class="pair-label">Discount</span>
+                          <span class="pair-value">{{ salesExecDiscount > 0 ? '- ' : '' }}₹{{ absNum(salesExecDiscount)
+                            | number:'1.2-2' }}</span>
+                        </div>
+                        <div class="tfoot-breakdown-pair-row" [class.is-adj-neg]="salesExecRoundOff < 0"
+                          [class.is-adj-pos]="salesExecRoundOff > 0">
+                          <span class="pair-label">Round Off</span>
+                          <span class="pair-value">{{ salesExecRoundOff !== 0 ? (salesExecRoundOff < 0 ? '- ' : '+ ' )
+                              : '' }}₹{{ absNum(salesExecRoundOff) | number:'1.2-2' }}</span>
+                        </div>
+                        <div class="tfoot-breakdown-pair-row" *ngIf="getSalesSummaryChargesAdjustment() !== 0"
+                          [class.is-adj-neg]="getSalesSummaryChargesAdjustment() < 0"
+                          [class.is-adj-pos]="getSalesSummaryChargesAdjustment() > 0">
+                          <span class="pair-label">Charges / Adj</span>
+                          <span class="pair-value">{{ getSalesSummaryChargesAdjustment() < 0 ? '- ' : '+ ' }}₹{{
+                              absNum(getSalesSummaryChargesAdjustment()) | number:'1.2-2' }}</span>
+                        </div>
+                        <div class="tfoot-breakdown-pair-row is-total">
+                          <span class="pair-label">Grand Total</span>
+                          <span class="pair-value">₹{{ getSalesSummaryTotals().totalRevenue | number:'1.2-2' }}</span>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                </tfoot> -->
+              </table>
+            </div>
+            <div *ngIf="!loading && getSalesSummaryVerticalRows().length > 0" class="sales-custom-tbl-footer"
+              style="max-width: 780px; margin: 0 auto;">
+              <span>Showing 1–{{ getSalesSummaryVerticalRows().length }} of {{ getSalesSummaryVerticalRows().length
+                }}</span>
+            </div>
+
+            <!-- Empty State -->
+            <div *ngIf="!loading && getSalesSummaryVerticalRows().length === 0" class="text-center py-5">
+              <div class="text-muted fs-5 mb-2">No sales summary data found</div>
+              <p class="text-secondary small mb-0">Try changing branch, date filter, or clear search query.</p>
+            </div>
+          </div>
+
+          <!-- Standard Data Table for all other reports (Professional Billman Master Style) -->
+          <app-data-table
+            *ngIf="activeSubcategory !== 'category-wise' && activeSubcategory !== 'executive-summary' && activeSubcategory !== 'sales-trim' && activeSubcategory !== 'sales-summary'"
+            [variantPilot]="true" [data]="tableData" [columns]="tableColumns" [loading]="loading" [hasActions]="false"
+            [progressiveChunkSize]="60" [scrollMaxHeight]="'min(calc(100dvh - 228px), 680px)'" [showScrollHint]="false"
+            [footerSummary]="salesFooterSummary"></app-data-table>
+
+          <!-- ========================================================================= -->
+          <!-- Dedicated Turnover Adjustment Screen (Sales Trimming & Target Engine)    -->
+          <!-- ========================================================================= -->
+          <div *ngIf="activeSubcategory === 'sales-trim'" class="sales-trim-wrapper px-4 pb-4 pt-3 animate-fade-in">
+            <!-- Feedback Toast / Alert -->
+            <div *ngIf="trimFeedbackMessage"
+              class="alert d-flex align-items-center justify-content-between p-3 mb-3 rounded-3 shadow-sm border-0"
+              [ngClass]="trimFeedbackType === 'success' ? 'alert-success text-success bg-success-subtle' : 'alert-danger text-danger bg-danger-subtle'">
+              <div class="d-flex align-items-center gap-2 font-weight-600 fs-6">
+                <span *ngIf="trimFeedbackType === 'success'">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                  </svg>
+                </span>
+                <span *ngIf="trimFeedbackType !== 'success'">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                  </svg>
+                </span>
+                <span>{{ trimFeedbackMessage }}</span>
+              </div>
+              <button type="button" class="btn-close" (click)="trimFeedbackMessage = ''" aria-label="Close"></button>
+            </div>
+
+            <!-- ===== DAY BOOK STYLE TOOLBAR ===== -->
+            <div class="daybook-toolbar mb-3">
+              <!-- Left: Target Ratio Input & Apply Button -->
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="compact-select-wrap">
+                  <span class="text-secondary small font-weight-600">Target Cash Ratio:</span>
+                  <input #trimPercentageInput id="trimPercentageInput" type="number"
+                    class="header-select font-mono-data" style="width: 58px; min-width: 58px;" min="1" max="100"
+                    [value]="salesTrimPercentage" (input)="onTrimPercentageInput($event)"
+                    (keydown)="onTrimPercentageKeyDown($event)" (paste)="onTrimPercentagePaste($event)"
+                    (blur)="onTrimPercentageBlur($event)" [disabled]="isApplyingTrim" placeholder="%" autofocus />
+                  <span class="font-weight-700 text-secondary">%</span>
+                </div>
+
+                <button type="button"
+                  class="btn btn-primary d-inline-flex align-items-center gap-1.5 font-weight-600 shadow-sm"
+                  style="height: 38px; border-radius: 8px; font-size: 13px; padding: 0 1.15rem;"
+                  (click)="openTrimModal()"
+                  [disabled]="salesTrimLoading || !salesTrimData?.metrics?.original_Cash_Sales">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <span>Apply Adjustment</span>
+                </button>
+              </div>
+
+              <!-- Right: Total Products Count & Search Input -->
+              <div class="toolbar-right">
+                <div class="total-count-text">
+                  Total products <strong class="count-num">{{ (salesTrimData?.items || []).length }}</strong>
+                </div>
+
+                <div class="search-input-wrap">
+                  <svg class="search-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input type="text" class="daybook-search-field" placeholder="Filter item or category..."
+                    [(ngModel)]="salesTrimSearchText" />
+                  <button *ngIf="salesTrimSearchText" type="button" class="btn-clear" (click)="salesTrimSearchText = ''"
+                    title="Clear">✕</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== DAY BOOK STYLE COMPACT KPI BAR ===== -->
+            <div class="daybook-kpi-bar mb-3">
+              <!-- 1. Digital / Bank Turnover -->
+              <div class="kpi-item">
+                <span class="kpi-title">DIGITAL / BANK</span>
+                <span class="kpi-val text-primary font-mono-data">₹{{ (salesTrimData?.metrics?.digital_Sales || 0) |
+                  number:'1.2-2' }}</span>
+                <span class="badge bg-success-subtle text-success ms-1" style="font-size: 11px;">🔒 Locked</span>
+              </div>
+
+              <div class="kpi-divider"></div>
+
+              <!-- 2. Current Cash Turnover -->
+              <div class="kpi-item">
+                <span class="kpi-title">CURRENT CASH</span>
+                <span class="kpi-val text-dark font-mono-data">₹{{ (salesTrimData?.metrics?.original_Cash_Sales || 0) |
+                  number:'1.2-2' }}</span>
+                <span class="text-secondary small font-mono-data">({{ getTrimOriginalCashBills() }} bills)</span>
+              </div>
+
+              <div class="kpi-divider"></div>
+
+              <!-- 3. Target Adjusted Cash -->
+              <div class="kpi-item">
+                <span class="kpi-title">ADJUSTED CASH</span>
+                <span class="kpi-val text-success font-mono-data">₹{{ (salesTrimData?.metrics?.target_Cash_Sales || 0) |
+                  number:'1.2-2' }}</span>
+                <div class="d-flex align-items-center gap-1 mt-0.5">
+                  <span class="badge bg-primary-subtle text-primary" style="font-size: 11px;">{{ salesTrimPercentage }}%
+                    Target</span>
+                  <span class="badge bg-success-subtle text-success" style="font-size: 11px;">100% Bills
+                    Preserved</span>
+                </div>
+              </div>
+
+              <div class="kpi-divider"></div>
+
+              <!-- 4. Trimmed Reduction -->
+              <div class="kpi-item">
+                <span class="kpi-title">TRIMMED AMOUNT</span>
+                <span class="kpi-val text-danger font-mono-data">-₹{{ getTrimReductionAmount() | number:'1.2-2'
+                  }}</span>
+                <span class="text-muted small">({{ 100 - salesTrimPercentage }}%)</span>
+              </div>
+            </div>
+
+            <!-- ===== DAY BOOK STYLE TABLE CARD & DOCKED FOOTER ===== -->
+            <div class="daybook-table-card">
+              <!-- Loading state -->
+              <div *ngIf="salesTrimLoading" class="text-center py-5">
+                <div class="spinner-border text-primary mb-2" role="status"></div>
+                <div class="text-secondary font-weight-600">Calculating discrete integer turnover simulation...</div>
+              </div>
+
+              <!-- Scrollable Table Body -->
+              <div *ngIf="!salesTrimLoading" class="table-responsive daybook-scroll-wrapper">
+                <table class="table daybook-table mb-0">
+                  <thead>
+                    <tr>
+                      <th style="width: 45px;" class="text-center">#</th>
+                      <th>PRODUCT NAME</th>
+                      <th style="width: 140px;">CATEGORY</th>
+                      <th style="width: 110px;" class="text-end">AVG RATE</th>
+                      <th style="width: 110px;" class="text-center">ORIGINAL QTY</th>
+                      <th style="width: 110px;" class="text-center">ADJUSTED QTY</th>
+                      <th style="width: 125px;" class="text-end">ORIGINAL CASH</th>
+                      <th style="width: 125px;" class="text-end pe-4">ADJUSTED CASH</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let it of getFilteredTrimItems(); let idx = index" class="trim-table-row">
+                      <td class="text-center text-muted small">{{ idx + 1 }}</td>
+                      <td>
+                        <span class="font-weight-600 text-dark">{{ it.product_Name }}</span>
+                      </td>
+                      <td>
+                        <span class="text-secondary small">{{ it.category_Code }}</span>
+                      </td>
+                      <td class="text-end font-mono-data">₹{{ (it.avg_Rate || 0) | number:'1.2-2' }}</td>
+                      <td class="text-center font-mono-data">{{ it.original_Qty }}</td>
+                      <td class="text-center font-mono-data font-weight-700 text-primary">
+                        {{ it.adjusted_Qty }}
+                      </td>
+                      <td class="text-end font-mono-data text-secondary">₹{{ (it.original_Amount || 0) | number:'1.2-2'
+                        }}</td>
+                      <td class="text-end pe-4 font-mono-data font-weight-700 text-success">₹{{ (it.adjusted_Amount ||
+                        0) | number:'1.2-2' }}</td>
+                    </tr>
+                    <tr *ngIf="!salesTrimData?.items || salesTrimData.items.length === 0">
+                      <td colspan="8" class="text-center py-5 text-muted">
+                        <div class="fs-5 mb-1">No eligible cash transactions found</div>
+                        <p class="small mb-0 text-secondary">Try selecting a different date range or branch.</p>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- STATIC BOTTOM DOCKED FOOTER (EXACTLY MATCHING DAY BOOK IMAGE 1) -->
+              <div class="daybook-docked-footer"
+                *ngIf="!salesTrimLoading && salesTrimData?.items && salesTrimData.items.length > 0">
+                <div class="footer-left ps-3">
+                  <span class="footer-title">Total products</span>
+                  <span class="footer-count">({{ (salesTrimData?.items || []).length }} items)</span>
+                </div>
+                <div class="footer-right d-flex align-items-center">
+                  <div class="footer-col text-center" style="width: 110px;">
+                    <span class="footer-sub-label">Orig Qty:</span>
+                    <strong class="font-mono-data text-dark ms-1">{{ getTrimItemsTotalOriginalQty() }}</strong>
+                  </div>
+                  <div class="footer-col text-center" style="width: 110px;">
+                    <span class="footer-sub-label">Adj Qty:</span>
+                    <strong class="font-mono-data text-primary ms-1">{{ getTrimItemsTotalAdjustedQty() }}</strong>
+                  </div>
+                  <div class="footer-col-orig-amount text-end text-secondary" style="width: 125px;">
+                    ₹{{ getTrimItemsTotalOriginalAmount() | number:'1.2-2' }}
+                  </div>
+                  <div class="footer-col-adj-amount text-end pe-4" style="width: 125px;">
+                    ₹{{ getTrimItemsTotalAdjustedAmount() | number:'1.2-2' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Turnover Confirmation Modal -->
+            <div *ngIf="showTrimConfirmModal" class="modal fade show d-block" tabindex="-1"
+              style="background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);">
+              <div class="modal-dialog modal-dialog-centered" style="max-width: 500px;">
+                <div class="modal-content border-0 shadow-lg rounded-3">
+                  <div class="modal-header border-bottom py-3 px-4">
+                    <h5 class="modal-title font-weight-700 text-dark d-flex align-items-center gap-2">
+                      <span>Apply Turnover Adjustment</span>
+                    </h5>
+                    <button type="button" class="btn-close" (click)="closeTrimModal()"
+                      [disabled]="isApplyingTrim"></button>
+                  </div>
+                  <div class="modal-body p-4">
+                    <p class="text-secondary mb-3">
+                      Are you sure you want to calibrate cash sales for <strong>{{ activeBranchName }}</strong> between
+                      <strong>{{ fromDate }}</strong> and <strong>{{ toDate }}</strong> to <strong>{{
+                        salesTrimPercentage }}%</strong>?
+                    </p>
+
+                    <div class="p-3 rounded-3 mb-3" style="background: var(--bg-primary);">
+                      <div class="d-flex justify-content-between mb-2">
+                        <span class="text-secondary small">Original Cash Turnover:</span>
+                        <span class="font-weight-700 text-dark">₹{{ (salesTrimData?.metrics?.original_Cash_Sales || 0) |
+                          number:'1.2-2' }}</span>
+                      </div>
+                      <div class="d-flex justify-content-between mb-2">
+                        <span class="text-secondary small">Adjusted Target Cash:</span>
+                        <span class="font-weight-800 text-primary">₹{{ (salesTrimData?.metrics?.target_Cash_Sales || 0)
+                          | number:'1.2-2' }}</span>
+                      </div>
+                      <div class="d-flex justify-content-between mb-2">
+                        <span class="text-secondary small">Total Bills Preserved:</span>
+                        <span class="font-weight-700 text-success">{{ getTrimOriginalCashBills() }} Bills (100%
+                          Retained)</span>
+                      </div>
+                      <div class="d-flex justify-content-between border-top pt-2">
+                        <span class="text-secondary small">Cash Turnover Trimmed:</span>
+                        <span class="font-weight-700 text-danger">-₹{{ getTrimReductionAmount() | number:'1.2-2'
+                          }}</span>
+                      </div>
+                    </div>
+
+                    <div class="small text-muted d-flex align-items-center gap-1.5">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                      </svg>
+                      <span>All digital, card and UPI payments remain 100% immutable and locked.</span>
+                    </div>
+                  </div>
+                  <div class="modal-footer border-top py-3 px-4">
+                    <button type="button" class="btn btn-secondary px-3" (click)="closeTrimModal()"
+                      [disabled]="isApplyingTrim">Cancel</button>
+                    <button type="button" class="btn btn-primary px-4 font-weight-700 d-flex align-items-center gap-2"
+                      (click)="confirmApplyTrim()" [disabled]="isApplyingTrim">
+                      <span *ngIf="isApplyingTrim" class="spinner-border spinner-border-sm" role="status"></span>
+                      <span>{{ isApplyingTrim ? 'Applying...' : 'Confirm & Apply' }}</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
           </div>
         </div>
+
       </div>
     </div>
+  </div>
+</div>

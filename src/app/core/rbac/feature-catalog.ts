@@ -618,15 +618,15 @@ export const SMARTPOS_FEATURE_CATALOG: FeatureCategory[] = [
             defaultAllowed: true,
             defaultRoles: ['ADMIN', 'MANAGER']
           },
-          {
-            fieldKey: 'RPT_EXECUTIVE_SALES_SUMMARY',
-            displayName: 'Executive Sales Summary',
-            description: 'High-level executive overview of revenue & collections',
-            displayOrder: 3,
-            mode: 'ALL',
-            defaultAllowed: true,
-            defaultRoles: ['ADMIN', 'MANAGER']
-          },
+          // {
+          //   fieldKey: 'RPT_EXECUTIVE_SALES_SUMMARY',
+          //   displayName: 'Executive Sales Summary',
+          //   description: 'High-level executive overview of revenue & collections',
+          //   displayOrder: 3,
+          //   mode: 'ALL',
+          //   defaultAllowed: true,
+          //   defaultRoles: ['ADMIN', 'MANAGER']
+          // },
           {
             fieldKey: 'RPT_ITEM_WISE',
             displayName: 'Item Wise Report',

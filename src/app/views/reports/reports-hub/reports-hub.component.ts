@@ -118,14 +118,14 @@ export class ReportsHubComponent implements OnInit {
             active: true,
             searchKeywords: 'sales summary daily sales total revenue net amount tax count'
           },
-          {
-            id: 'executive-summary',
-            name: 'Executive Sales Summary',
-            description: 'Executive overview of revenue & collections',
-            category: 'sales',
-            active: true,
-            searchKeywords: 'executive summary management snapshot high level revenue collection'
-          },
+          // {
+          //   id: 'executive-summary',
+          //   name: 'Executive Sales Summary',
+          //   description: 'Executive overview of revenue & collections',
+          //   category: 'sales',
+          //   active: true,
+          //   searchKeywords: 'executive summary management snapshot high level revenue collection'
+          // },
           {
             id: 'item-wise',
             name: 'Item-wise Report',

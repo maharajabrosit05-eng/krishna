@@ -1901,314 +1901,294 @@ export class ReportCategoryComponent implements OnInit, OnDestroy, AfterViewInit
   private buildSalesFooterSummary(): TableFooterSummary | null {
     if (!this.tableData || this.tableData.length === 0) return null;
 
-    const sumKey = (k: string) => (this.tableData || []).reduce((acc, r) => acc + (Number(r?.[k]) || 0), 0);
-    const tax = this.salesDaySummaryTax;
-
     switch (this.activeSubcategory) {
-      case 'item-wise': {
-        const baseRev = sumKey('total_Amount');
+      case 'item-wise':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'total_Qty', label: 'Total Qty', autoSum: true, format: 'decimal' }
-          ],
-          breakdownLabelColKey: 'total_Amount',
-          breakdownValueColKey: 'total_Amount',
-          breakdown: this.buildStandardSalesBreakdown('total_Amount', true, baseRev)
+            { key: 'total_Qty', label: '', autoSum: true, format: 'decimal' },
+            { key: 'total_Amount', label: '', autoSum: true, format: 'decimal' }
+          ]
         };
-      }
 
       case 'bill-wise':
         return {
-          title: 'TOTAL SUMMARY',
-          breakdownLabelColKey: 'grand_Total',
-          breakdownValueColKey: 'grand_Total',
-          breakdown: this.buildStandardSalesBreakdown('grand_Total', false)
+          title: 'Total',
+          columnTotals: [
+            { key: 'sub_Total', label: '', autoSum: true, format: 'decimal' },
+            { key: 'tax_Amount', label: '', autoSum: true, format: 'decimal' },
+            { key: 'grand_Total', label: '', autoSum: true, format: 'decimal' }
+          ]
         };
 
       case 'day-summary': {
         const dynamicPmTotals = (this.tableColumns || [])
           .filter(c => c.key.startsWith('pm_'))
-          .map(c => ({ key: c.key, label: c.label, autoSum: true, format: 'currency' as const }));
+          .map(c => ({ key: c.key, label: '', autoSum: true, format: 'decimal' as const }));
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'total_Bills', label: 'Total Bills', autoSum: true, format: 'integer' },
+            { key: 'net_Revenue', label: '', autoSum: true, format: 'decimal' },
+            { key: 'total_Bills', label: '', autoSum: true, format: 'integer' },
+            { key: 'total_GST', label: '', autoSum: true, format: 'decimal' },
             ...dynamicPmTotals,
-            { key: 'cash_Amount', label: 'Cash Sales', autoSum: true, format: 'currency' },
-            { key: 'upi_Amount', label: 'UPI Sales', autoSum: true, format: 'currency' },
-            { key: 'card_Amount', label: 'Card Sales', autoSum: true, format: 'currency' },
-            { key: 'cancelled_Count', label: 'Cancelled', autoSum: true, format: 'integer' }
-          ],
-          breakdownLabelColKey: 'net_Revenue',
-          breakdownValueColKey: 'net_Revenue',
-          breakdown: this.buildStandardSalesBreakdown('net_Revenue', false)
+            { key: 'cash_Amount', label: '', autoSum: true, format: 'decimal' },
+            { key: 'upi_Amount', label: '', autoSum: true, format: 'decimal' },
+            { key: 'card_Amount', label: '', autoSum: true, format: 'decimal' },
+            { key: 'total_Revenue', label: '', autoSum: true, format: 'decimal' },
+            { key: 'cancelled_Count', label: '', autoSum: true, format: 'integer' }
+          ]
         };
       }
 
       case 'order-type':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'total_Bills', label: 'Total Bills', autoSum: true, format: 'integer' }
-          ],
-          breakdownLabelColKey: 'total_Revenue',
-          breakdownValueColKey: 'total_Revenue',
-          breakdown: this.buildStandardSalesBreakdown('total_Revenue', false)
+            { key: 'total_Bills', label: '', autoSum: true, format: 'integer' },
+            { key: 'total_Revenue', label: '', autoSum: true, format: 'decimal' },
+            { key: 'total_GST', label: '', autoSum: true, format: 'decimal' }
+          ]
         };
 
-      case 'top-products': {
-        const topSum = sumKey('total_Revenue');
-        const matchesDayTotal = this.tableData.length < 10 || Math.abs(topSum - this.salesDaySummarySubTotal) < 1;
-        const breakdown = matchesDayTotal
-          ? this.buildStandardSalesBreakdown('total_Revenue', true, topSum)
-          : [
-              { label: 'Top 10 Revenue', autoSumKey: 'total_Revenue', isTotal: true },
-              { label: 'Day Sub Total', value: this.salesDaySummarySubTotal, hideWhenFiltered: true },
-              { label: 'Day Tax (GST)', value: tax, isTax: true, hideWhenFiltered: true },
-              { label: 'Day Discount', value: this.salesExecDiscount, isDiscount: true, hideWhenFiltered: true },
-              { label: 'Day Round Off', value: this.salesExecRoundOff, isRoundOff: true, hideWhenFiltered: true },
-              { label: 'Day Grand Total', value: this.salesDaySummaryNetRevenue, isTotal: true, hideWhenFiltered: true }
-            ];
+      case 'top-products':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'total_Qty', label: 'Total Qty', autoSum: true, format: 'decimal' }
-          ],
-          breakdownLabelColKey: 'total_Revenue',
-          breakdownValueColKey: 'total_Revenue',
-          breakdown
+            { key: 'total_Qty', label: '', autoSum: true, format: 'decimal' },
+            { key: 'total_Revenue', label: '', autoSum: true, format: 'decimal' }
+          ]
         };
-      }
 
       case 'collection':
         return {
-          title: 'TOTAL SUMMARY',
-          breakdownLabelColKey: 'paid_Amount',
-          breakdownValueColKey: 'paid_Amount',
-          breakdown: this.buildStandardSalesBreakdown('paid_Amount', false)
+          title: 'Total',
+          columnTotals: [
+            { key: 'paid_Amount', label: '', autoSum: true, format: 'decimal' }
+          ]
         };
 
       case 'mode-breakup':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'percentage_Of_Total', label: 'Share %', autoSum: true, format: 'decimal' }
-          ],
-          breakdownLabelColKey: 'total_Amount',
-          breakdownValueColKey: 'total_Amount',
-          breakdown: this.buildStandardSalesBreakdown('total_Amount', false)
+            { key: 'total_Amount', label: '', autoSum: true, format: 'decimal' },
+            { key: 'percentage_Of_Total', label: '', autoSum: true, format: 'decimal' }
+          ]
         };
 
       case 'hourly-trend':
       case 'table-revenue':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'total_Bills', label: 'Total Bills', autoSum: true, format: 'integer' }
-          ],
-          breakdownLabelColKey: 'total_Revenue',
-          breakdownValueColKey: 'total_Revenue',
-          breakdown: this.buildStandardSalesBreakdown('total_Revenue', false)
+            { key: 'total_Bills', label: '', autoSum: true, format: 'integer' },
+            { key: 'total_Revenue', label: '', autoSum: true, format: 'decimal' }
+          ]
         };
 
       case 'cancelled-bills':
         return {
-          title: 'TOTAL SUMMARY',
-          breakdownLabelColKey: 'grand_Total',
-          breakdownValueColKey: 'grand_Total',
-          breakdown: [
-            { label: 'Total Revenue', autoSumKey: 'grand_Total' },
-            { label: 'Tax (GST)', value: 0, isTax: true, hideWhenFiltered: true },
-            { label: 'Discount', value: 0, isDiscount: true, hideWhenFiltered: true },
-            { label: 'Round Off', value: 0, isRoundOff: true, hideWhenFiltered: true },
-            { label: 'Grand Total', autoSumKey: 'grand_Total', isTotal: true }
+          title: 'Total',
+          columnTotals: [
+            { key: 'grand_Total', label: '', autoSum: true, format: 'decimal' }
+          ]
+        };
+
+      case 'counter-sales':
+        return {
+          title: 'Total',
+          columnTotals: [
+            { key: 'total_Bills', label: '', autoSum: true, format: 'integer' },
+            { key: 'cash_Amount', label: '', autoSum: true, format: 'decimal' },
+            { key: 'other_Amount', label: '', autoSum: true, format: 'decimal' },
+            { key: 'total_Amount', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'kot-pending':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'total_Items', label: 'Total Items', autoSum: true, format: 'integer' },
-            { key: 'total_Qty', label: 'Total Qty', autoSum: true, format: 'decimal', highlight: 'total' }
+            { key: 'total_Items', label: '', autoSum: true, format: 'integer' },
+            { key: 'total_Qty', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'kot-status':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'bill_Amount', label: 'Total Bill Amount', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'bill_Amount', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'gst-monthly':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'sub_Total', label: 'Sub Total', autoSum: true, format: 'currency' },
-            { key: 'cgst', label: 'CGST', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'sgst', label: 'SGST', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'igst', label: 'IGST', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'amount', label: 'Total Amount', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'sub_Total', label: '', autoSum: true, format: 'decimal' },
+            { key: 'cgst', label: '', autoSum: true, format: 'decimal' },
+            { key: 'sgst', label: '', autoSum: true, format: 'decimal' },
+            { key: 'igst', label: '', autoSum: true, format: 'decimal' },
+            { key: 'amount', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'gst-invoice':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'suB_TOTAL', label: 'Sub Total', autoSum: true, format: 'currency' },
-            { key: 'totaL_DISC', label: 'Total Disc', autoSum: true, format: 'currency' },
-            { key: 'less', label: 'Less', autoSum: true, format: 'currency' },
-            { key: 'taxablE_AMOUNT', label: 'Taxable', autoSum: true, format: 'currency' },
-            { key: 'totaL_CGST', label: 'CGST', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'totaL_SGST', label: 'SGST', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'totaL_IGST', label: 'IGST', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'net', label: 'Net Amount', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'suB_TOTAL', label: '', autoSum: true, format: 'decimal' },
+            { key: 'totaL_DISC', label: '', autoSum: true, format: 'decimal' },
+            { key: 'less', label: '', autoSum: true, format: 'decimal' },
+            { key: 'taxablE_AMOUNT', label: '', autoSum: true, format: 'decimal' },
+            { key: 'totaL_CGST', label: '', autoSum: true, format: 'decimal' },
+            { key: 'totaL_SGST', label: '', autoSum: true, format: 'decimal' },
+            { key: 'totaL_IGST', label: '', autoSum: true, format: 'decimal' },
+            { key: 'net', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'gst-breakup':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'qty', label: 'Qty', autoSum: true, format: 'decimal' },
-            { key: 'totaL_DISC', label: 'Total Disc', autoSum: true, format: 'currency' },
-            { key: 'taxablE_0', label: 'Taxable 0%', autoSum: true, format: 'currency' },
-            { key: 'totaL_0', label: 'Total 0%', autoSum: true, format: 'currency' },
-            { key: 'taxablE_5', label: 'Taxable 5%', autoSum: true, format: 'currency' },
-            { key: 'cgsT_2_5', label: 'CGST 2.5%', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'sgsT_2_5', label: 'SGST 2.5%', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'totaL_5', label: 'Total 5%', autoSum: true, format: 'currency' },
-            { key: 'taxablE_12', label: 'Taxable 12%', autoSum: true, format: 'currency' },
-            { key: 'cgsT_6', label: 'CGST 6%', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'sgsT_6', label: 'SGST 6%', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'totaL_12', label: 'Total 12%', autoSum: true, format: 'currency' },
-            { key: 'taxablE_18', label: 'Taxable 18%', autoSum: true, format: 'currency' },
-            { key: 'cgsT_9', label: 'CGST 9%', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'sgsT_9', label: 'SGST 9%', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'totaL_18', label: 'Total 18%', autoSum: true, format: 'currency' },
-            { key: 'taxablE_28', label: 'Taxable 28%', autoSum: true, format: 'currency' },
-            { key: 'cgsT_14', label: 'CGST 14%', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'sgsT_14', label: 'SGST 14%', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'totaL_28', label: 'Total 28%', autoSum: true, format: 'currency' },
-            { key: 'total', label: 'Grand Total', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'qty', label: '', autoSum: true, format: 'decimal' },
+            { key: 'totaL_DISC', label: '', autoSum: true, format: 'decimal' },
+            { key: 'taxablE_0', label: '', autoSum: true, format: 'decimal' },
+            { key: 'totaL_0', label: '', autoSum: true, format: 'decimal' },
+            { key: 'taxablE_5', label: '', autoSum: true, format: 'decimal' },
+            { key: 'cgsT_2_5', label: '', autoSum: true, format: 'decimal' },
+            { key: 'sgsT_2_5', label: '', autoSum: true, format: 'decimal' },
+            { key: 'totaL_5', label: '', autoSum: true, format: 'decimal' },
+            { key: 'taxablE_12', label: '', autoSum: true, format: 'decimal' },
+            { key: 'cgsT_6', label: '', autoSum: true, format: 'decimal' },
+            { key: 'sgsT_6', label: '', autoSum: true, format: 'decimal' },
+            { key: 'totaL_12', label: '', autoSum: true, format: 'decimal' },
+            { key: 'taxablE_18', label: '', autoSum: true, format: 'decimal' },
+            { key: 'cgsT_9', label: '', autoSum: true, format: 'decimal' },
+            { key: 'sgsT_9', label: '', autoSum: true, format: 'decimal' },
+            { key: 'totaL_18', label: '', autoSum: true, format: 'decimal' },
+            { key: 'taxablE_28', label: '', autoSum: true, format: 'decimal' },
+            { key: 'cgsT_14', label: '', autoSum: true, format: 'decimal' },
+            { key: 'sgsT_14', label: '', autoSum: true, format: 'decimal' },
+            { key: 'totaL_28', label: '', autoSum: true, format: 'decimal' },
+            { key: 'total', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'gst-hsn':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'qty', label: 'Total Qty', autoSum: true, format: 'decimal' },
-            { key: 'taxable', label: 'Taxable', autoSum: true, format: 'currency' },
-            { key: 'cgst', label: 'CGST', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'sgst', label: 'SGST', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'igst', label: 'IGST', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'gsT_VALUE', label: 'GST Value', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'amount', label: 'Total Amount', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'qty', label: '', autoSum: true, format: 'decimal' },
+            { key: 'taxable', label: '', autoSum: true, format: 'decimal' },
+            { key: 'cgst', label: '', autoSum: true, format: 'decimal' },
+            { key: 'sgst', label: '', autoSum: true, format: 'decimal' },
+            { key: 'igst', label: '', autoSum: true, format: 'decimal' },
+            { key: 'gsT_VALUE', label: '', autoSum: true, format: 'decimal' },
+            { key: 'amount', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'gst':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'sub_Total', label: 'Sub Total', autoSum: true, format: 'currency' },
-            { key: 'discount_Amount', label: 'Discount', autoSum: true, format: 'currency' },
-            { key: 'taxable_Value', label: 'Taxable', autoSum: true, format: 'currency' },
-            { key: 'cgst_Amount', label: 'CGST', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'sgst_Amount', label: 'SGST', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'tax_Amount', label: 'Tax (GST)', autoSum: true, format: 'currency', highlight: 'tax' },
-            { key: 'grand_Total', label: 'Grand Total', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'sub_Total', label: '', autoSum: true, format: 'decimal' },
+            { key: 'discount_Amount', label: '', autoSum: true, format: 'decimal' },
+            { key: 'taxable_Value', label: '', autoSum: true, format: 'decimal' },
+            { key: 'cgst_Amount', label: '', autoSum: true, format: 'decimal' },
+            { key: 'sgst_Amount', label: '', autoSum: true, format: 'decimal' },
+            { key: 'tax_Amount', label: '', autoSum: true, format: 'decimal' },
+            { key: 'grand_Total', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'stock-summary':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'current_Stock', label: 'Total Stock', autoSum: true, format: 'decimal' },
-            { key: 'stock_Value', label: 'Total Cost', autoSum: true, format: 'currency', highlight: 'total' },
-            { key: 'retail_Value', label: 'Total Retail', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'current_Stock', label: '', autoSum: true, format: 'decimal' },
+            { key: 'stock_Value', label: '', autoSum: true, format: 'decimal' },
+            { key: 'retail_Value', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'stock-datewise':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'opening_Stock', label: 'Opening Qty', autoSum: true, format: 'decimal' },
-            { key: 'inward_Qty', label: 'Inward Qty', autoSum: true, format: 'decimal' },
-            { key: 'inward_Value', label: 'Inward Value', autoSum: true, format: 'currency', highlight: 'total' },
-            { key: 'sales_Qty', label: 'Sales Qty', autoSum: true, format: 'decimal' },
-            { key: 'sales_Value', label: 'Sales Value', autoSum: true, format: 'currency', highlight: 'total' },
-            { key: 'closing_Stock', label: 'Closing Qty', autoSum: true, format: 'decimal' },
-            { key: 'live_Stock', label: 'Live Qty', autoSum: true, format: 'decimal' }
+            { key: 'opening_Stock', label: '', autoSum: true, format: 'decimal' },
+            { key: 'inward_Qty', label: '', autoSum: true, format: 'decimal' },
+            { key: 'inward_Value', label: '', autoSum: true, format: 'decimal' },
+            { key: 'sales_Qty', label: '', autoSum: true, format: 'decimal' },
+            { key: 'sales_Value', label: '', autoSum: true, format: 'decimal' },
+            { key: 'closing_Stock', label: '', autoSum: true, format: 'decimal' },
+            { key: 'live_Stock', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'stock-detailed':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'in_Qty', label: 'Total In', autoSum: true, format: 'decimal' },
-            { key: 'out_Qty', label: 'Total Out', autoSum: true, format: 'decimal' },
-            { key: 'total_Amount', label: 'Total Amount', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'in_Qty', label: '', autoSum: true, format: 'decimal' },
+            { key: 'out_Qty', label: '', autoSum: true, format: 'decimal' },
+            { key: 'total_Amount', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'stock-report':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'current_Stock', label: 'Total Stock', autoSum: true, format: 'decimal' },
-            { key: 'stock_Value', label: 'Stock Valuation', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'current_Stock', label: '', autoSum: true, format: 'decimal' },
+            { key: 'stock_Value', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'stock-group':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'total_Items', label: 'Total Items', autoSum: true, format: 'integer' },
-            { key: 'in_Stock_Items', label: 'In-Stock', autoSum: true, format: 'integer' },
-            { key: 'out_Of_Stock_Items', label: 'Nil-Stock', autoSum: true, format: 'integer' },
-            { key: 'total_Stock_Qty', label: 'Total Qty', autoSum: true, format: 'decimal' },
-            { key: 'total_Cost_Value', label: 'Total Cost', autoSum: true, format: 'currency', highlight: 'total' },
-            { key: 'total_Retail_Value', label: 'Total Retail', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'total_Items', label: '', autoSum: true, format: 'integer' },
+            { key: 'in_Stock_Items', label: '', autoSum: true, format: 'integer' },
+            { key: 'out_Of_Stock_Items', label: '', autoSum: true, format: 'integer' },
+            { key: 'total_Stock_Qty', label: '', autoSum: true, format: 'decimal' },
+            { key: 'total_Cost_Value', label: '', autoSum: true, format: 'decimal' },
+            { key: 'total_Retail_Value', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'stock-supplier':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'current_Stock', label: 'Current Stock', autoSum: true, format: 'decimal' },
-            { key: 'lifetime_Inward_Qty', label: 'Inward Qty', autoSum: true, format: 'decimal' },
-            { key: 'lifetime_Inward_Value', label: 'Inward Value', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'current_Stock', label: '', autoSum: true, format: 'decimal' },
+            { key: 'lifetime_Inward_Qty', label: '', autoSum: true, format: 'decimal' },
+            { key: 'lifetime_Inward_Value', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'stock-reorder':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'current_Stock', label: 'Current Stock', autoSum: true, format: 'decimal' },
-            { key: 'deficit_Qty', label: 'Total Deficit', autoSum: true, format: 'decimal' },
-            { key: 'estimated_Cost_To_Restock', label: 'Restock Cost', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'current_Stock', label: '', autoSum: true, format: 'decimal' },
+            { key: 'deficit_Qty', label: '', autoSum: true, format: 'decimal' },
+            { key: 'estimated_Cost_To_Restock', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
       case 'stock-reorder-product':
         return {
-          title: 'TOTAL SUMMARY',
+          title: 'Total',
           columnTotals: [
-            { key: 'current_Stock', label: 'Current Stock', autoSum: true, format: 'decimal' },
-            { key: 'suggested_Order_Qty', label: 'Suggested Qty', autoSum: true, format: 'decimal' },
-            { key: 'estimated_Cost', label: 'Est. PO Cost', autoSum: true, format: 'currency', highlight: 'total' }
+            { key: 'current_Stock', label: '', autoSum: true, format: 'decimal' },
+            { key: 'suggested_Order_Qty', label: '', autoSum: true, format: 'decimal' },
+            { key: 'estimated_Cost', label: '', autoSum: true, format: 'decimal' }
           ]
         };
 
@@ -2250,14 +2230,14 @@ export class ReportCategoryComponent implements OnInit, OnDestroy, AfterViewInit
           name: 'Bill-wise Report',
           columns: [
             { key: 'bill_No', label: 'Bill No' },
-            { key: 'kot_No', label: 'KOT No' },
+           // { key: 'kot_No', label: 'KOT No' },
             { key: 'bill_Time', label: 'Date Time', type: 'date' },
             { key: 'order_Type', label: 'Channel' },
             { key: 'table_Name', label: 'Table' },
             { key: 'customer_Name', label: 'Customer' },
             { key: 'sub_Total', label: 'Sub Total', type: 'number', alignment: 'right' },
             { key: 'tax_Amount', label: 'Tax Amount', type: 'number', alignment: 'right' },
-            { key: 'grand_Total', label: 'Grand Total', type: 'number', alignment: 'right', width: '250px' },
+            { key: 'grand_Total', label: 'Grand Total', type: 'number', alignment: 'right' },
             { key: 'payment_Mode', label: 'Payment Mode' },
             { key: 'billed_By', label: 'Billed By' }
           ],
@@ -2287,33 +2267,33 @@ export class ReportCategoryComponent implements OnInit, OnDestroy, AfterViewInit
           ],
           fetchMethod: (b, f, t, till, shift) => s.getSalesSummary(b, f, t, till, shift)
         },
-        {
-          id: 'executive-summary',
-          name: 'Executive Sales Summary',
-          columns: [
-            { key: 'bill_Date', label: 'Date', type: 'date', sortable: true },
-            { key: 'total_Revenue', label: 'Net Revenue', type: 'number', alignment: 'right' },
-            { key: 'total_Bills', label: 'Total Bills', type: 'number', alignment: 'center' },
-            { key: 'gross_Sales', label: 'Gross Sales', type: 'number', alignment: 'right' },
-            { key: 'total_Discounts', label: 'Total Discounts', type: 'number', alignment: 'right' },
-            { key: 'total_Tax', label: 'Total Tax', type: 'number', alignment: 'right' },
-            { key: 'average_Ticket_Value', label: 'Avg Ticket Value (ATV)', type: 'number', alignment: 'right' },
-            { key: 'discount_Ratio', label: 'Discount Ratio (%)', type: 'number', alignment: 'right' },
-            { key: 'cash_Amount', label: 'Cash Sales', type: 'number', alignment: 'right' },
-            { key: 'upi_Amount', label: 'UPI Sales', type: 'number', alignment: 'right' },
-            { key: 'card_Amount', label: 'Card Sales', type: 'number', alignment: 'right' },
-            { key: 'cancelled_Bills_Count', label: 'Cancelled Count', type: 'number', alignment: 'center' },
-            { key: 'cancelled_Bills_Amount', label: 'Cancelled Amount', type: 'number', alignment: 'right' },
-            { key: 'cancelled_Ratio', label: 'Cancelled Ratio (%)', type: 'number', alignment: 'right' }
-          ],
-          fetchMethod: (b, f, t, till, shift) => s.getExecutiveSalesSummary(b, f, t, till, shift)
-        },
+        // {
+        //   id: 'executive-summary',
+        //   name: 'Executive Sales Summary',
+        //   columns: [
+        //     { key: 'bill_Date', label: 'Date', type: 'date', sortable: true },
+        //     { key: 'total_Revenue', label: 'Net Revenue', type: 'number', alignment: 'right' },
+        //     { key: 'total_Bills', label: 'Total Bills', type: 'number', alignment: 'center' },
+        //     { key: 'gross_Sales', label: 'Gross Sales', type: 'number', alignment: 'right' },
+        //     { key: 'total_Discounts', label: 'Total Discounts', type: 'number', alignment: 'right' },
+        //     { key: 'total_Tax', label: 'Total Tax', type: 'number', alignment: 'right' },
+        //     { key: 'average_Ticket_Value', label: 'Avg Ticket Value (ATV)', type: 'number', alignment: 'right' },
+        //     { key: 'discount_Ratio', label: 'Discount Ratio (%)', type: 'number', alignment: 'right' },
+        //     { key: 'cash_Amount', label: 'Cash Sales', type: 'number', alignment: 'right' },
+        //     { key: 'upi_Amount', label: 'UPI Sales', type: 'number', alignment: 'right' },
+        //     { key: 'card_Amount', label: 'Card Sales', type: 'number', alignment: 'right' },
+        //     { key: 'cancelled_Bills_Count', label: 'Cancelled Count', type: 'number', alignment: 'center' },
+        //     { key: 'cancelled_Bills_Amount', label: 'Cancelled Amount', type: 'number', alignment: 'right' },
+        //     { key: 'cancelled_Ratio', label: 'Cancelled Ratio (%)', type: 'number', alignment: 'right' }
+        //   ],
+        //   fetchMethod: (b, f, t, till, shift) => s.getExecutiveSalesSummary(b, f, t, till, shift)
+        // },
         {
           id: 'item-wise',
           name: 'Item-wise Sales',
           columns: [
             { key: 'product_Name', label: 'Item Name' },
-            { key: 'variant_Name', label: 'Variant' },
+           // { key: 'variant_Name', label: 'Variant' },
             { key: 'total_Qty', label: 'Qty Sold', type: 'number', alignment: 'center' },
             { key: 'total_Amount', label: 'Total Revenue', type: 'number', alignment: 'right', width: '240px' }
           ],
@@ -2498,7 +2478,7 @@ export class ReportCategoryComponent implements OnInit, OnDestroy, AfterViewInit
           name: 'Cancelled Bills Report',
           columns: [
             { key: 'bill_No', label: 'Bill No' },
-            { key: 'kot_No', label: 'KOT No' },
+            //{ key: 'kot_No', label: 'KOT No' },
             { key: 'cancel_Type', label: 'Type', alignment: 'center' },
             { key: 'counter_Name', label: 'Counter' },
             { key: 'bill_Time', label: 'Bill Time', type: 'date' },
@@ -2528,7 +2508,7 @@ export class ReportCategoryComponent implements OnInit, OnDestroy, AfterViewInit
             { key: 'table_Name', label: 'Table Name' },
             { key: 'total_Bills', label: 'Bill Count', type: 'number', alignment: 'center' },
             { key: 'total_Revenue', label: 'Total Revenue', type: 'number', alignment: 'right', width: '250px' },
-            { key: 'avg_Spend_Per_Table', label: 'Avg Spend / Table', type: 'number', alignment: 'right' }
+            //{ key: 'avg_Spend_Per_Table', label: 'Avg Spend / Table', type: 'number', alignment: 'right' }
           ],
           fetchMethod: (b, f, t, till, shift) => s.getTableWiseRevenue(b, f, t, till, shift)
         },
